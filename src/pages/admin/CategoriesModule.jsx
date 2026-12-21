@@ -1,27 +1,34 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useDialogFocus } from '../../components/admin/useDialogFocus';
 import {
   Plus,
   Copy,
   Trash2,
-  Eye,
-  EyeOff,
   CheckCircle2,
   Smartphone,
   ShieldCheck,
   Phone,
   Search,
   ChevronDown,
-  SlidersHorizontal,
-  FileText,
+  ChevronUp,
+  ArrowUp,
+  ArrowDown,
+  Wrench,
+  Car,
+  GraduationCap,
+  Utensils,
+  Sparkles,
+  Check,
+  X,
+  AlertCircle,
 } from 'lucide-react';
 import { useMyCityStore } from '../../data/store';
 import { AVAILABLE_ICON_NAMES, CategoryIcon } from '../../components/common/CategoryIcon';
 
 const FIELD_TYPES = [
-  { value: 'text', label: 'Text' },
+  { value: 'text', label: 'Short Text' },
   { value: 'number', label: 'Number' },
-  { value: 'dropdown', label: 'Dropdown' },
+  { value: 'dropdown', label: 'Dropdown (Choices)' },
   { value: 'boolean', label: 'Yes / No' },
   { value: 'photo', label: 'Photo Upload' },
   { value: 'document', label: 'Document Upload' },
@@ -33,18 +40,216 @@ const QUICK_FIELD_PRESETS = [
   { label: 'Experience (Years)', key: 'experience', fieldType: 'text', required: true, showOnCard: true },
   { label: 'Work Hours / Day', key: 'work_hours', fieldType: 'text', required: true, showOnCard: true },
   { label: 'Visit / Base Charge (₹)', key: 'visit_charge', fieldType: 'number', required: false, showOnCard: true },
+  {
+    label: 'Working Days',
+    key: 'working_days',
+    fieldType: 'dropdown',
+    required: false,
+    showOnCard: true,
+    options: [
+      { en: 'Mon - Sat', mr: '' },
+      { en: 'All 7 Days', mr: '' },
+      { en: 'Weekends Only', mr: '' },
+    ],
+  },
+  { label: 'Service Area', key: 'service_area', fieldType: 'text', required: false, showOnCard: true },
+  {
+    label: 'Vehicle Type',
+    key: 'vehicle_type',
+    fieldType: 'dropdown',
+    required: true,
+    showOnCard: true,
+    options: [
+      { en: 'Auto / Rickshaw', mr: '' },
+      { en: 'Car / Cab', mr: '' },
+      { en: 'Tempo / Mini Truck', mr: '' },
+    ],
+  },
+  { label: 'License / Certificate', key: 'license_photo', fieldType: 'document', required: false, showOnCard: false },
 ];
+
+const STARTER_TEMPLATES = [
+  {
+    id: 'home_service',
+    title: 'Home Service',
+    subtitle: 'Plumber, Electrician, Painter, AC Repair',
+    icon: 'Wrench',
+    color: '#B45309',
+    type: 'service_profile',
+    subscriptionPrice: 199,
+    descriptionEn: 'Verified local home repair and maintenance professionals near you.',
+    IconComponent: Wrench,
+    fields: [
+      { key: 'experience', labelEn: 'Experience (Years)', fieldType: 'text', required: true, showOnCard: true, options: [] },
+      { key: 'work_hours', labelEn: 'Work Hours / Day', fieldType: 'text', required: true, showOnCard: true, options: [] },
+      { key: 'visit_charge', labelEn: 'Visit / Base Charge (₹)', fieldType: 'number', required: false, showOnCard: true, options: [] },
+    ],
+  },
+  {
+    id: 'vehicle_service',
+    title: 'Vehicle / Driver',
+    subtitle: 'Driver, Cab, Auto, Tempo & Goods',
+    icon: 'Car',
+    color: '#0369A1',
+    type: 'vehicle_service',
+    subscriptionPrice: 299,
+    descriptionEn: 'Reliable drivers and transport vehicles available for local and outstation trips.',
+    IconComponent: Car,
+    fields: [
+      {
+        key: 'vehicle_type',
+        labelEn: 'Vehicle Type',
+        fieldType: 'dropdown',
+        required: true,
+        showOnCard: true,
+        options: [
+          { en: 'Auto / Rickshaw', mr: '' },
+          { en: 'Car / Cab', mr: '' },
+          { en: 'Tempo / Mini Truck', mr: '' },
+        ],
+      },
+      { key: 'work_hours', labelEn: 'Work Hours / Day', fieldType: 'text', required: true, showOnCard: true, options: [] },
+      { key: 'service_area', labelEn: 'Service Area', fieldType: 'text', required: false, showOnCard: true, options: [] },
+    ],
+  },
+  {
+    id: 'tutor',
+    title: 'Tutor / Class',
+    subtitle: 'Tuition, Coaching, Music, Dance',
+    icon: 'GraduationCap',
+    color: '#6D28D9',
+    type: 'service_profile',
+    subscriptionPrice: 199,
+    descriptionEn: 'Experienced local teachers and coaching classes for students.',
+    IconComponent: GraduationCap,
+    fields: [
+      { key: 'subjects', labelEn: 'Subjects / Skills Taught', fieldType: 'text', required: true, showOnCard: true, options: [] },
+      { key: 'experience', labelEn: 'Experience (Years)', fieldType: 'text', required: true, showOnCard: true, options: [] },
+      {
+        key: 'working_days',
+        labelEn: 'Working Days',
+        fieldType: 'dropdown',
+        required: false,
+        showOnCard: true,
+        options: [
+          { en: 'Mon - Sat', mr: '' },
+          { en: 'All 7 Days', mr: '' },
+          { en: 'Weekends Only', mr: '' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'food',
+    title: 'Food / Catering',
+    subtitle: 'Tiffin, Cook, Catering, Bakery',
+    icon: 'Utensils',
+    color: '#BE123C',
+    type: 'service_profile',
+    subscriptionPrice: 249,
+    descriptionEn: 'Homemade tiffin services, cooks, and local event caterers.',
+    IconComponent: Utensils,
+    fields: [
+      {
+        key: 'food_type',
+        labelEn: 'Food Type',
+        fieldType: 'dropdown',
+        required: true,
+        showOnCard: true,
+        options: [
+          { en: 'Veg', mr: '' },
+          { en: 'Non-Veg', mr: '' },
+          { en: 'Veg & Non-Veg', mr: '' },
+        ],
+      },
+      { key: 'visit_charge', labelEn: 'Starting Price (₹)', fieldType: 'number', required: false, showOnCard: true, options: [] },
+      {
+        key: 'working_days',
+        labelEn: 'Working Days',
+        fieldType: 'dropdown',
+        required: false,
+        showOnCard: true,
+        options: [
+          { en: 'Mon - Sat', mr: '' },
+          { en: 'All 7 Days', mr: '' },
+          { en: 'Weekends Only', mr: '' },
+        ],
+      },
+    ],
+  },
+];
+
+function slugKey(label, fallback) {
+  const cleaned = String(label || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 32);
+  return cleaned || fallback;
+}
+
+function optionsToText(options) {
+  if (!Array.isArray(options)) return '';
+  return options
+    .map((o) => (typeof o === 'string' ? o : o?.en || ''))
+    .filter(Boolean)
+    .join(', ');
+}
+
+function textToOptions(raw) {
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((en) => ({ en, mr: '' }));
+}
+
+function snapshot(cat, fields) {
+  return JSON.stringify({
+    nameEn: cat?.nameEn || '',
+    descriptionEn: cat?.descriptionEn || '',
+    icon: cat?.icon || 'Wrench',
+    color: cat?.color || '#B45309',
+    type: cat?.type || 'service_profile',
+    parentId: cat?.parentId || null,
+    subscriptionPrice: Number(cat?.subscriptionPrice ?? 199),
+    pricePerDay: Number(cat?.pricePerDay ?? 0),
+    aadhaarRequired: Boolean(cat?.aadhaarRequired),
+    allTowns: Boolean(cat?.allTowns),
+    townIds: Array.isArray(cat?.townIds) ? [...cat.townIds].sort() : [],
+    fields: (fields || []).map((f) => ({
+      id: f.id,
+      key: f.key,
+      labelEn: f.labelEn || '',
+      fieldType: f.fieldType || 'text',
+      required: Boolean(f.required),
+      showOnCard: Boolean(f.showOnCard),
+      options: (f.options || []).map((o) => (typeof o === 'string' ? o : o?.en || '')),
+    })),
+  });
+}
+
+function statusLabel(status) {
+  if (status === 'published') return 'Live';
+  if (status === 'hidden') return 'Hidden';
+  return 'Draft';
+}
 
 export function CategoriesModule() {
   const { db, saveCategory, toggleCategoryStatus, deleteCategory } = useMyCityStore();
   const [selectedId, setSelectedId] = useState(db.categories[0]?.id || null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [editorTab, setEditorTab] = useState('basic'); // 'basic' | 'fields' | 'preview'
   const [previewTab, setPreviewTab] = useState('form');
+  const [showPreviewMobile, setShowPreviewMobile] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [savedToast, setSavedToast] = useState('');
   const [confirmDeleteCat, setConfirmDeleteCat] = useState(null);
+  const [showTemplateModal, setShowTemplateModal] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null); // () => void
+
   const deleteDialogRef = useDialogFocus(!!confirmDeleteCat, () => setConfirmDeleteCat(null));
+  const templateDialogRef = useDialogFocus(showTemplateModal, () => setShowTemplateModal(false));
+  const unsavedDialogRef = useDialogFocus(!!pendingAction, () => setPendingAction(null));
 
   const activeCategory = db.categories.find((c) => c.id === selectedId) || db.categories[0];
 
@@ -52,6 +257,20 @@ export function CategoriesModule() {
   const [draftFields, setDraftFields] = useState(() =>
     activeCategory ? db.categoryFields.filter((f) => f.categoryId === activeCategory.id) : []
   );
+  const [baselineSnap, setBaselineSnap] = useState(() =>
+    snapshot(
+      activeCategory || {},
+      activeCategory ? db.categoryFields.filter((f) => f.categoryId === activeCategory.id) : []
+    )
+  );
+
+  const isNew = selectedId === '__new__' || !draftCat.id;
+  const isDirty = useMemo(() => snapshot(draftCat, draftFields) !== baselineSnap, [draftCat, draftFields, baselineSnap]);
+
+  const availableLocations = useMemo(() => {
+    const locs = Array.isArray(db.locations) ? db.locations : [];
+    return locs.filter((l) => l.active !== false);
+  }, [db.locations]);
 
   const filteredCategories = db.categories.filter((cat) => {
     const q = searchQuery.trim().toLowerCase();
@@ -62,26 +281,41 @@ export function CategoriesModule() {
     );
   });
 
-  const selectCategory = (cat) => {
+  const guardUnsaved = (action) => {
+    if (isDirty) {
+      setPendingAction(() => action);
+    } else {
+      action();
+    }
+  };
+
+  const loadCategory = (cat) => {
+    const nextFields = db.categoryFields
+      .filter((f) => f.categoryId === cat.id)
+      .sort((a, b) => (a.order || 0) - (b.order || 0));
     setSelectedId(cat.id);
     setDraftCat({ ...cat });
-    setDraftFields(db.categoryFields.filter((f) => f.categoryId === cat.id));
+    setDraftFields(nextFields);
+    setBaselineSnap(snapshot(cat, nextFields));
     setSavedToast('');
   };
 
-  const handleNewCategory = () => {
+  const startFromTemplate = (template) => {
+    const now = Date.now();
     const newCat = {
       id: '',
-      nameEn: 'New Service',
+      nameEn: template ? template.title : 'New Service',
       nameMr: '',
-      descriptionEn: 'Verified local service professionals available in your town.',
+      descriptionEn: template
+        ? template.descriptionEn
+        : 'Verified local service professionals available in your town.',
       descriptionMr: '',
-      icon: 'Wrench',
-      color: '#B45309',
-      type: 'service_profile',
+      icon: template ? template.icon : 'Wrench',
+      color: template ? template.color : '#B45309',
+      type: template ? template.type : 'service_profile',
       parentId: null,
       order: db.categories.length + 1,
-      subscriptionPrice: 199,
+      subscriptionPrice: template ? template.subscriptionPrice : 199,
       pricePerDay: 0,
       aadhaarRequired: true,
       allTowns: true,
@@ -89,27 +323,42 @@ export function CategoriesModule() {
       status: 'draft',
       schemaVersion: 0,
     };
+    const newFields = template
+      ? template.fields.map((f, idx) => ({
+          id: `cf_new_${idx}_${now}`,
+          key: f.key,
+          labelEn: f.labelEn,
+          labelMr: '',
+          fieldType: f.fieldType,
+          required: f.required,
+          showOnCard: f.showOnCard,
+          options: f.options || [],
+        }))
+      : [
+          {
+            id: `cf_new_0_${now}`,
+            key: 'experience',
+            labelEn: 'Experience (Years)',
+            labelMr: '',
+            fieldType: 'text',
+            required: true,
+            showOnCard: true,
+            options: [],
+          },
+        ];
     setSelectedId('__new__');
     setDraftCat(newCat);
-    setDraftFields([
-      {
-        id: `cf_new_1_${Date.now()}`,
-        key: 'experience',
-        labelEn: 'Experience (Years)',
-        labelMr: '',
-        fieldType: 'text',
-        required: true,
-        showOnCard: true,
-        options: [],
-      },
-    ]);
-    setEditorTab('basic');
+    setDraftFields(newFields);
+    setBaselineSnap(snapshot({}, [])); // immediately mark as dirty so Save is obvious
+    setShowTemplateModal(false);
+    setSavedToast('');
   };
 
   const handleDuplicateTemplate = (sourceCat) => {
-    const sourceFields = db.categoryFields.filter((f) => f.categoryId === sourceCat.id);
-    setSelectedId('__new__');
-    setDraftCat({
+    const sourceFields = db.categoryFields
+      .filter((f) => f.categoryId === sourceCat.id)
+      .sort((a, b) => (a.order || 0) - (b.order || 0));
+    const dupCat = {
       ...sourceCat,
       id: '',
       nameEn: `${sourceCat.nameEn} Copy`,
@@ -117,52 +366,121 @@ export function CategoriesModule() {
       status: 'draft',
       order: db.categories.length + 1,
       schemaVersion: 0,
-    });
-    setDraftFields(
-      sourceFields.map((f, idx) => ({
-        ...f,
-        id: `cf_dup_${idx}_${Date.now()}`,
-        categoryId: '',
-      }))
-    );
-    setEditorTab('basic');
+    };
+    const dupFields = sourceFields.map((f, idx) => ({
+      ...f,
+      id: `cf_dup_${idx}_${Date.now()}`,
+      categoryId: '',
+    }));
+    setSelectedId('__new__');
+    setDraftCat(dupCat);
+    setDraftFields(dupFields);
+    setBaselineSnap(snapshot({}, []));
+    setShowTemplateModal(false);
+    setSavedToast('');
   };
 
   const addField = (preset = null) => {
+    const existsKey = preset && draftFields.some((f) => f.key === preset.key);
+    if (existsKey) return;
     setDraftFields((prev) => [
       ...prev,
       {
         id: `cf_tmp_${Date.now()}_${prev.length}`,
         key: preset?.key || `field_${prev.length + 1}`,
-        labelEn: preset?.label || 'New Field',
+        labelEn: preset?.label || '',
         labelMr: '',
         fieldType: preset?.fieldType || 'text',
         required: preset?.required ?? false,
-        showOnCard: preset?.showOnCard ?? false,
-        options: [],
+        showOnCard: preset?.showOnCard ?? true,
+        options: preset?.options ? preset.options.map((o) => ({ ...o })) : [],
+        isCustomNew: !preset,
       },
     ]);
   };
 
   const updateField = (idx, patch) => {
-    setDraftFields((prev) => prev.map((f, i) => (i === idx ? { ...f, ...patch } : f)));
+    setDraftFields((prev) =>
+      prev.map((f, i) => {
+        if (i !== idx) return f;
+        const next = { ...f, ...patch };
+        if (patch.labelEn !== undefined && f.isCustomNew) {
+          next.key = slugKey(patch.labelEn, `field_${idx + 1}`);
+        }
+        return next;
+      })
+    );
+  };
+
+  const moveField = (idx, dir) => {
+    const target = idx + dir;
+    if (target < 0 || target >= draftFields.length) return;
+    setDraftFields((prev) => {
+      const next = [...prev];
+      const temp = next[idx];
+      next[idx] = next[target];
+      next[target] = temp;
+      return next;
+    });
   };
 
   const removeField = (idx) => {
     setDraftFields((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const handleSave = (publishStatus) => {
-    const payload = { ...draftCat, status: publishStatus || draftCat.status };
-    const savedId = saveCategory(payload, draftFields);
+  const toggleTown = (townId) => {
+    setDraftCat((prev) => {
+      const current = Array.isArray(prev.townIds) ? prev.townIds : [];
+      const exists = current.includes(townId);
+      return {
+        ...prev,
+        townIds: exists ? current.filter((id) => id !== townId) : [...current, townId],
+      };
+    });
+  };
+
+  const handleSave = (overrideStatus) => {
+    if (!draftCat.nameEn?.trim()) {
+      setSavedToast('Please enter a category name first.');
+      setTimeout(() => setSavedToast(''), 3500);
+      return;
+    }
+    const statusToSave = overrideStatus || (isNew ? 'published' : draftCat.status || 'published');
+    const cleanFields = draftFields
+      .filter((f) => f.labelEn?.trim())
+      .map(({ isCustomNew, ...rest }, idx) => ({
+        ...rest,
+        labelEn: rest.labelEn.trim(),
+        key: rest.key || slugKey(rest.labelEn, `field_${idx + 1}`),
+      }));
+    const payload = { ...draftCat, nameEn: draftCat.nameEn.trim(), status: statusToSave };
+    const savedId = saveCategory(payload, cleanFields);
+    const updatedCat = { ...payload, id: savedId || payload.id };
     if (savedId && !draftCat.id) {
       setSelectedId(savedId);
-      setDraftCat((prev) => ({ ...prev, id: savedId, status: payload.status }));
-    } else {
-      setDraftCat((prev) => ({ ...prev, status: payload.status }));
     }
-    setSavedToast(`Saved "${payload.nameEn}" as ${payload.status}!`);
-    setTimeout(() => setSavedToast(''), 3000);
+    setDraftCat(updatedCat);
+    setDraftFields(cleanFields);
+    setBaselineSnap(snapshot(updatedCat, cleanFields));
+    setSavedToast(
+      statusToSave === 'published'
+        ? `Saved "${updatedCat.nameEn}" — live in app!`
+        : `Saved "${updatedCat.nameEn}" as ${statusLabel(statusToSave)}.`
+    );
+    setTimeout(() => setSavedToast(''), 4000);
+  };
+
+  const handleToggleLive = () => {
+    if (isNew || !draftCat.id) return;
+    const nextStatus = draftCat.status === 'published' ? 'hidden' : 'published';
+    toggleCategoryStatus(draftCat.id, nextStatus);
+    setDraftCat((prev) => ({ ...prev, status: nextStatus }));
+    setSavedToast(
+      nextStatus === 'published'
+        ? `"${draftCat.nameEn}" is now Live in the app.`
+        : `"${draftCat.nameEn}" is now Hidden from the app.`
+    );
+    setTimeout(() => setSavedToast(''), 3500);
   };
 
   const handleConfirmDelete = () => {
@@ -171,13 +489,16 @@ export function CategoriesModule() {
     deleteCategory(confirmDeleteCat.id);
     const remaining = db.categories.filter((c) => c.id !== confirmDeleteCat.id);
     if (remaining[0]) {
-      setSelectedId(remaining[0].id);
-      setDraftCat({ ...remaining[0] });
-      setDraftFields(db.categoryFields.filter((f) => f.categoryId === remaining[0].id));
+      loadCategory(remaining[0]);
+    } else {
+      setSelectedId(null);
+      setDraftCat({});
+      setDraftFields([]);
+      setBaselineSnap(snapshot({}, []));
     }
     setConfirmDeleteCat(null);
-    setSavedToast(`Deleted "${deletedName}"`);
-    setTimeout(() => setSavedToast(''), 3000);
+    setSavedToast(`Deleted "${deletedName}".`);
+    setTimeout(() => setSavedToast(''), 3500);
   };
 
   const statusPill = (status) => {
@@ -186,25 +507,39 @@ export function CategoriesModule() {
     return 'bg-white/10 text-slate-300 border-white/15';
   };
 
+  const isErrorToast = savedToast.toLowerCase().startsWith('please ');
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs sm:text-sm text-slate-300">
-          Pick a category on the left to edit its name, price, or signup questions.
+          Select a service category to update its name, price, icon, or signup questions.
         </p>
-        <button
-          type="button"
-          onClick={handleNewCategory}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full coral-pill-glow text-white text-xs font-bold"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Category</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowPreviewMobile((v) => !v)}
+            className="xl:hidden inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/[0.06] border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
+          >
+            <Smartphone className="w-3.5 h-3.5" />
+            <span>{showPreviewMobile ? 'Hide Preview' : 'App Preview'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => guardUnsaved(() => setShowTemplateModal(true))}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full coral-pill-glow text-white text-xs font-bold"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Category</span>
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left: Clean Category List */}
-        <div className="lg:col-span-4 glass-card rounded-[22px] p-4 space-y-3">
+      {/* Main 3-Column Layout: List | Single-Screen Editor | Sticky Live Phone Preview */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* Left: Categories List */}
+        <div className="lg:col-span-3 glass-card rounded-[22px] p-3.5 space-y-3">
           <div className="flex items-center justify-between px-1">
             <h2 className="font-heading font-bold text-sm text-white">
               Categories ({db.categories.length})
@@ -217,12 +552,12 @@ export function CategoriesModule() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search category..."
+              placeholder="Search..."
               className="w-full pl-8 pr-3 py-2 rounded-xl glass-input text-xs"
             />
           </div>
 
-          <div className="space-y-1.5 max-h-[65vh] overflow-y-auto thin-scroll pr-1">
+          <div className="space-y-1.5 max-h-[68vh] overflow-y-auto thin-scroll pr-1">
             {filteredCategories.map((cat) => {
               const active = selectedId === cat.id;
               const fieldCount = db.categoryFields.filter((f) => f.categoryId === cat.id).length;
@@ -230,32 +565,35 @@ export function CategoriesModule() {
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => selectCategory(cat)}
-                  className={`w-full text-left p-3 rounded-2xl border transition-all flex items-center gap-3 ${
+                  onClick={() => {
+                    if (cat.id === selectedId) return;
+                    guardUnsaved(() => loadCategory(cat));
+                  }}
+                  className={`w-full text-left p-2.5 rounded-2xl border transition-all flex items-center gap-2.5 ${
                     active
                       ? 'coral-pill-glow border-transparent text-white'
                       : 'bg-white/[0.04] border-white/10 text-slate-200 hover:bg-white/[0.08]'
                   }`}
                 >
                   <div
-                    className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0 border border-white/15"
+                    className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 border border-white/15"
                     style={{ backgroundColor: cat.color || '#1E1B4B' }}
                   >
                     <CategoryIcon name={cat.icon} className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-xs truncate">{cat.nameEn}</p>
-                    <p className={`text-[11px] truncate ${active ? 'text-white/80' : 'text-slate-400'}`}>
-                      {fieldCount} fields • ₹
+                    <p className={`text-[10px] truncate ${active ? 'text-white/80' : 'text-slate-400'}`}>
+                      {fieldCount} Qs • ₹
                       {cat.type === 'job_ad' ? `${cat.pricePerDay || 100}/day` : `${cat.subscriptionPrice ?? 199}/mo`}
                     </p>
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold capitalize border shrink-0 ${
+                    className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold border shrink-0 ${
                       active ? 'bg-black/25 text-white border-white/25' : statusPill(cat.status)
                     }`}
                   >
-                    {cat.status}
+                    {statusLabel(cat.status)}
                   </span>
                 </button>
               );
@@ -266,9 +604,9 @@ export function CategoriesModule() {
           </div>
         </div>
 
-        {/* Right: Focused 3-Tab Editor */}
-        <div className="lg:col-span-8 glass-card rounded-[22px] p-5 sm:p-6 space-y-5">
-          {/* Header with quick actions */}
+        {/* Center: Simplified Single-Screen Editor */}
+        <div className="lg:col-span-9 xl:col-span-6 glass-card rounded-[22px] p-4 sm:p-6 space-y-6">
+          {/* Header with Live Toggle & Quick Actions */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div className="flex items-center gap-3 min-w-0">
               <div
@@ -282,178 +620,196 @@ export function CategoriesModule() {
                   <h2 className="font-heading font-bold text-base text-white truncate">
                     {draftCat.nameEn || 'New Category'}
                   </h2>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold capitalize border ${statusPill(
-                      draftCat.status
-                    )}`}
-                  >
-                    {draftCat.status || 'draft'}
-                  </span>
+                  {isNew ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30">
+                      New
+                    </span>
+                  ) : (
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusPill(draftCat.status)}`}>
+                      {statusLabel(draftCat.status)}
+                    </span>
+                  )}
+                  {isDirty && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">
+                      Unsaved changes
+                    </span>
+                  )}
                 </div>
-                {savedToast && (
-                  <p className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400 mt-0.5">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> {savedToast}
-                  </p>
-                )}
               </div>
             </div>
 
-            {draftCat.id && (
+            {!isNew && draftCat.id && (
               <div className="flex flex-wrap items-center gap-2">
+                {/* Simple Live in App Toggle */}
                 <button
                   type="button"
-                  onClick={() => handleDuplicateTemplate(draftCat)}
+                  role="switch"
+                  aria-checked={draftCat.status === 'published'}
+                  onClick={handleToggleLive}
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors ${
+                    draftCat.status === 'published'
+                      ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200 hover:bg-emerald-500/25'
+                      : 'bg-white/[0.05] border-white/15 text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  <span
+                    className={`w-7 h-4 rounded-full p-0.5 flex items-center transition-colors ${
+                      draftCat.status === 'published' ? 'bg-emerald-500 justify-end' : 'bg-slate-600 justify-start'
+                    }`}
+                  >
+                    <span className="w-3 h-3 rounded-full bg-white shadow" />
+                  </span>
+                  <span>{draftCat.status === 'published' ? 'Live in App' : 'Hidden'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => guardUnsaved(() => handleDuplicateTemplate(draftCat))}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200"
+                  title="Make a copy of this category"
                 >
-                  <Copy className="w-3.5 h-3.5" /> Copy
+                  <Copy className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Copy</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nextStatus = draftCat.status === 'published' ? 'hidden' : 'published';
-                    toggleCategoryStatus(draftCat.id, nextStatus);
-                    setDraftCat((prev) => ({ ...prev, status: nextStatus }));
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-xs font-semibold text-amber-200"
-                >
-                  {draftCat.status === 'published' ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  {draftCat.status === 'published' ? 'Hide' : 'Publish'}
-                </button>
+
                 {draftCat.type !== 'job_ad' && (
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteCat(draftCat)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-xs font-semibold text-rose-300"
+                    title="Delete category"
                   >
-                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
             )}
           </div>
 
-          {/* 3 Clean Step/Section Tabs */}
-          <div className="flex flex-wrap gap-2">
-            {[
-              { id: 'basic', label: '1. Basic Info', icon: SlidersHorizontal },
-              { id: 'fields', label: `2. Form Questions (${draftFields.length})`, icon: FileText },
-              { id: 'preview', label: '3. App Preview', icon: Smartphone },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const isActive = editorTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setEditorTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all ${
-                    isActive
-                      ? 'coral-pill-glow text-white'
-                      : 'bg-white/[0.05] border border-white/10 text-slate-300 hover:bg-white/10'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Inline Toast Banner */}
+          {savedToast && (
+            <div
+              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold border ${
+                isErrorToast
+                  ? 'bg-rose-500/15 border-rose-400/30 text-rose-200'
+                  : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-200'
+              }`}
+            >
+              {isErrorToast ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
+              <span>{savedToast}</span>
+            </div>
+          )}
 
-          {/* TAB 1: Basic Info */}
-          {editorTab === 'basic' && (
-            <div className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="sm:col-span-2">
-                  <label className="block font-semibold text-slate-300 mb-1.5">Category Name</label>
-                  <input
-                    type="text"
-                    value={draftCat.nameEn || ''}
-                    onChange={(e) => setDraftCat({ ...draftCat, nameEn: e.target.value, nameMr: '' })}
-                    placeholder="e.g. Plumber, Electrician, Solar Cleaning"
-                    className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm"
-                  />
-                </div>
+          {/* Section 1: Basic Info */}
+          <section className="space-y-4 text-xs">
+            <h3 className="font-heading font-bold text-sm text-white">1. Category Details</h3>
 
-                <div className="sm:col-span-2">
-                  <label className="block font-semibold text-slate-300 mb-1.5">Short Description (shown in app)</label>
-                  <input
-                    type="text"
-                    value={draftCat.descriptionEn || ''}
-                    onChange={(e) => setDraftCat({ ...draftCat, descriptionEn: e.target.value, descriptionMr: '' })}
-                    placeholder="Short service summary shown to customers"
-                    className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-300 mb-1.5">Icon</label>
-                  <select
-                    value={draftCat.icon || 'Wrench'}
-                    onChange={(e) => setDraftCat({ ...draftCat, icon: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm"
-                  >
-                    {AVAILABLE_ICON_NAMES.map((name) => (
-                      <option key={name} value={name} className="bg-slate-900">
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-300 mb-1.5">
-                    {draftCat.type === 'job_ad' ? 'Price / Day (₹)' : 'Monthly Price (₹)'}
-                  </label>
-                  <input
-                    type="number"
-                    value={draftCat.type === 'job_ad' ? draftCat.pricePerDay : draftCat.subscriptionPrice ?? 199}
-                    onChange={(e) =>
-                      draftCat.type === 'job_ad'
-                        ? setDraftCat({ ...draftCat, pricePerDay: Number(e.target.value) })
-                        : setDraftCat({ ...draftCat, subscriptionPrice: Number(e.target.value) })
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm"
-                  />
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="sm:col-span-2">
+                <label className="block font-semibold text-slate-300 mb-1.5">Category Name</label>
+                <input
+                  type="text"
+                  value={draftCat.nameEn || ''}
+                  onChange={(e) => setDraftCat({ ...draftCat, nameEn: e.target.value, nameMr: '' })}
+                  placeholder="e.g. Plumber, Electrician, Tutor"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-medium"
+                />
               </div>
 
-              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-white/[0.04] border border-white/10 font-semibold text-slate-200 cursor-pointer">
+              <div>
+                <label className="block font-semibold text-slate-300 mb-1.5">
+                  {draftCat.type === 'job_ad' ? 'Price / Day (₹)' : 'Monthly Price (₹)'}
+                </label>
                 <input
-                  type="checkbox"
-                  checked={!!draftCat.aadhaarRequired}
-                  onChange={(e) => setDraftCat({ ...draftCat, aadhaarRequired: e.target.checked })}
-                  className="accent-[#B45309] w-4 h-4"
+                  type="number"
+                  min={0}
+                  value={draftCat.type === 'job_ad' ? draftCat.pricePerDay ?? 100 : draftCat.subscriptionPrice ?? 199}
+                  onChange={(e) =>
+                    draftCat.type === 'job_ad'
+                      ? setDraftCat({ ...draftCat, pricePerDay: Number(e.target.value) })
+                      : setDraftCat({ ...draftCat, subscriptionPrice: Number(e.target.value) })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-medium"
                 />
-                <span>Require Aadhaar Card Upload during provider signup</span>
-              </label>
+              </div>
 
-              {/* Collapsible Advanced Settings */}
-              <div className="rounded-xl border border-white/10 bg-white/[0.02]">
-                <button
-                  type="button"
-                  onClick={() => setShowAdvanced((v) => !v)}
-                  className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-slate-300 hover:text-white"
-                >
-                  <span>Advanced Settings (Category Type, Parent, Towns)</span>
-                  <ChevronDown className={`w-4 h-4 transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
-                </button>
-                {showAdvanced && (
-                  <div className="px-4 pb-4 pt-2 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-3">
+                <label className="block font-semibold text-slate-300 mb-1.5">Short Description (shown to customers)</label>
+                <input
+                  type="text"
+                  value={draftCat.descriptionEn || ''}
+                  onChange={(e) => setDraftCat({ ...draftCat, descriptionEn: e.target.value, descriptionMr: '' })}
+                  placeholder="Short summary of what this service includes"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm"
+                />
+              </div>
+            </div>
+
+            {/* Visual Icon Grid Picker */}
+            <div>
+              <label className="block font-semibold text-slate-300 mb-2">Pick an Icon</label>
+              <div className="grid grid-cols-6 sm:grid-cols-12 gap-2">
+                {AVAILABLE_ICON_NAMES.map((name) => {
+                  const active = (draftCat.icon || 'Wrench') === name;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => setDraftCat({ ...draftCat, icon: name })}
+                      title={name}
+                      aria-label={`Select ${name} icon`}
+                      aria-pressed={active}
+                      className={`h-9 rounded-xl border flex items-center justify-center transition-all ${
+                        active
+                          ? 'bg-[#B45309] border-[#FBBF24] text-white shadow-lg scale-105'
+                          : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      <CategoryIcon name={name} className="w-4 h-4" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2.5 p-3 rounded-xl bg-white/[0.04] border border-white/10 font-semibold text-slate-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!!draftCat.aadhaarRequired}
+                onChange={(e) => setDraftCat({ ...draftCat, aadhaarRequired: e.target.checked })}
+                className="accent-[#B45309] w-4 h-4"
+              />
+              <span>Ask providers to upload Aadhaar Card when signing up</span>
+            </label>
+
+            {/* Collapsible More Options */}
+            <div className="rounded-xl border border-white/10 bg-white/[0.02]">
+              <button
+                type="button"
+                onClick={() => setShowAdvanced((v) => !v)}
+                className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-slate-300 hover:text-white"
+              >
+                <span>More Options (Type, Parent, Specific Towns)</span>
+                {showAdvanced ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
+              {showAdvanced && (
+                <div className="px-4 pb-4 pt-3 border-t border-white/10 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-semibold text-slate-300 mb-1">Category Type</label>
+                      <label className="block font-semibold text-slate-300 mb-1">Service Type</label>
                       <select
-                        value={draftCat.type}
+                        value={draftCat.type || 'service_profile'}
                         onChange={(e) => setDraftCat({ ...draftCat, type: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl glass-input"
                       >
-                        <option value="service_profile" className="bg-slate-900">Service Profile</option>
-                        <option value="vehicle_service" className="bg-slate-900">Vehicle Service (Driver / Tempo)</option>
-                        <option value="job_ad" className="bg-slate-900">Job Ad</option>
+                        <option value="service_profile" className="bg-slate-900">Local Service (default)</option>
+                        <option value="vehicle_service" className="bg-slate-900">Vehicle / Driver Service</option>
+                        <option value="job_ad" className="bg-slate-900">Job Listing</option>
                       </select>
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-slate-300 mb-1">Parent Category (Optional)</label>
+                      <label className="block font-semibold text-slate-300 mb-1">Show Inside Another Category (Optional)</label>
                       <select
                         value={draftCat.parentId || ''}
                         onChange={(e) => setDraftCat({ ...draftCat, parentId: e.target.value || null })}
@@ -469,69 +825,124 @@ export function CategoriesModule() {
                           ))}
                       </select>
                     </div>
+                  </div>
 
-                    <label className="sm:col-span-2 inline-flex items-center gap-2 font-semibold text-slate-300 cursor-pointer pt-1">
+                  <div className="space-y-2 pt-1">
+                    <label className="inline-flex items-center gap-2 font-semibold text-slate-200 cursor-pointer">
                       <input
                         type="checkbox"
-                        checked={!!draftCat.allTowns}
+                        checked={draftCat.allTowns !== false}
                         onChange={(e) => setDraftCat({ ...draftCat, allTowns: e.target.checked })}
-                        className="accent-[#B45309]"
+                        className="accent-[#B45309] w-4 h-4"
                       />
                       <span>Available in All Towns</span>
                     </label>
+
+                    {draftCat.allTowns === false && (
+                      <div className="p-3 rounded-xl bg-black/20 border border-white/10 space-y-2">
+                        <p className="text-[11px] text-slate-300 font-medium">Choose which towns can see this category:</p>
+                        {availableLocations.length > 0 ? (
+                          <div className="flex flex-wrap gap-2">
+                            {availableLocations.map((loc) => {
+                              const checked = Array.isArray(draftCat.townIds) && draftCat.townIds.includes(loc.id);
+                              return (
+                                <button
+                                  key={loc.id}
+                                  type="button"
+                                  onClick={() => toggleTown(loc.id)}
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                                    checked
+                                      ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
+                                      : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/10'
+                                  }`}
+                                >
+                                  {checked && <Check className="w-3 h-3" />}
+                                  <span>{loc.nameEn}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-amber-300">
+                            No locations configured yet. Add towns in the Locations section first.
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
-          )}
+          </section>
 
-          {/* TAB 2: Form Questions */}
-          {editorTab === 'fields' && (
-            <div className="space-y-4 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-slate-300">
-                  Name, Mobile, Photo &amp; Address are always asked automatically. Add extra questions below:
+          {/* Section 2: Signup Questions */}
+          <section className="space-y-3.5 text-xs border-t border-white/10 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-heading font-bold text-sm text-white">
+                  2. Extra Signup Questions ({draftFields.length})
+                </h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Name, Mobile, Photo &amp; Address are already asked automatically.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => addField()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#B45309]/20 border border-[#B45309]/35 text-[#FDE68A] font-bold"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Custom Question
-                </button>
               </div>
+              <button
+                type="button"
+                onClick={() => addField()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#B45309]/25 hover:bg-[#B45309]/35 border border-[#B45309]/40 text-[#FDE68A] font-bold"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Question
+              </button>
+            </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] text-slate-400">Quick add:</span>
-                {QUICK_FIELD_PRESETS.map((preset) => (
+            {/* Quick Add Presets */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-slate-400 mr-1">Quick add:</span>
+              {QUICK_FIELD_PRESETS.map((preset) => {
+                const alreadyAdded = draftFields.some((f) => f.key === preset.key);
+                return (
                   <button
                     key={preset.key}
                     type="button"
+                    disabled={alreadyAdded}
                     onClick={() => addField(preset)}
-                    className="px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/10 border border-white/10 text-[11px] font-semibold text-slate-200"
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold transition-colors ${
+                      alreadyAdded
+                        ? 'bg-emerald-500/10 border-emerald-400/25 text-emerald-300/80 cursor-default'
+                        : 'bg-white/[0.06] hover:bg-white/10 border-white/10 text-slate-200'
+                    }`}
                   >
-                    + {preset.label}
+                    {alreadyAdded ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                    <span>{preset.label}</span>
                   </button>
-                ))}
-              </div>
+                );
+              })}
+            </div>
 
-              <div className="space-y-2.5">
-                {draftFields.map((field, idx) => (
-                  <div
-                    key={field.id}
-                    className="p-3 rounded-2xl bg-white/[0.04] border border-white/10 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
-                  >
-                    <input
-                      type="text"
-                      value={field.labelEn}
-                      onChange={(e) => updateField(idx, { labelEn: e.target.value, labelMr: '' })}
-                      placeholder="Question label (e.g. Experience)"
-                      className="sm:col-span-5 px-3 py-2 rounded-lg glass-input"
-                    />
+            {/* Question Cards */}
+            <div className="space-y-2.5">
+              {draftFields.map((field, idx) => (
+                <div
+                  key={field.id}
+                  className="p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                    <div className="sm:col-span-6 flex items-center gap-2">
+                      <span className="text-[10px] font-bold text-slate-400 w-5 shrink-0 text-center">
+                        {idx + 1}.
+                      </span>
+                      <input
+                        type="text"
+                        value={field.labelEn}
+                        onChange={(e) => updateField(idx, { labelEn: e.target.value, labelMr: '' })}
+                        placeholder="Question (e.g. Years of Experience)"
+                        className="w-full px-3 py-2 rounded-lg glass-input font-medium"
+                      />
+                    </div>
                     <select
                       value={field.fieldType}
                       onChange={(e) => updateField(idx, { fieldType: e.target.value })}
-                      className="sm:col-span-3 px-2.5 py-2 rounded-lg glass-input"
+                      className="sm:col-span-4 px-2.5 py-2 rounded-lg glass-input"
                     >
                       {FIELD_TYPES.map((ft) => (
                         <option key={ft.value} value={ft.value} className="bg-slate-900">
@@ -539,189 +950,390 @@ export function CategoriesModule() {
                         </option>
                       ))}
                     </select>
-                    <label className="sm:col-span-2 inline-flex items-center gap-1.5 font-medium text-slate-200 cursor-pointer">
+                    <div className="sm:col-span-2 flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveField(idx, -1)}
+                        className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none"
+                        aria-label="Move question up"
+                        title="Move up"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === draftFields.length - 1}
+                        onClick={() => moveField(idx, 1)}
+                        className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none"
+                        aria-label="Move question down"
+                        title="Move down"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeField(idx)}
+                        className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/15"
+                        aria-label="Remove question"
+                        title="Remove question"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Dropdown choices editor */}
+                  {field.fieldType === 'dropdown' && (
+                    <div className="pl-7 space-y-1.5">
+                      <label className="block text-[11px] font-semibold text-amber-200">
+                        Dropdown Choices (separate with commas)
+                      </label>
+                      <input
+                        type="text"
+                        value={optionsToText(field.options)}
+                        onChange={(e) => updateField(idx, { options: textToOptions(e.target.value) })}
+                        placeholder="e.g. Morning, Afternoon, Evening"
+                        className="w-full px-3 py-1.5 rounded-lg glass-input text-xs"
+                      />
+                      {(field.options || []).length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {field.options.map((opt, oi) => (
+                            <span
+                              key={oi}
+                              className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/25 text-[10px] text-amber-100 font-medium"
+                            >
+                              {typeof opt === 'string' ? opt : opt?.en}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Friendly switches */}
+                  <div className="pl-7 flex flex-wrap items-center gap-4 text-[11px]">
+                    <label className="inline-flex items-center gap-1.5 font-medium text-slate-200 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={!!field.required}
                         onChange={(e) => updateField(idx, { required: e.target.checked })}
                         className="accent-[#B45309]"
                       />
-                      Required
+                      <span>Required to fill</span>
                     </label>
-                    <div className="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2">
-                      <label className="inline-flex items-center gap-1 font-medium text-slate-300 cursor-pointer" title="Show this answer on the customer listing card">
-                        <input
-                          type="checkbox"
-                          checked={!!field.showOnCard}
-                          onChange={(e) => updateField(idx, { showOnCard: e.target.checked })}
-                          className="accent-[#B45309]"
-                        />
-                        Card
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => removeField(idx)}
-                        className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/15"
-                        aria-label="Remove field"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
+                    <label
+                      className="inline-flex items-center gap-1.5 font-medium text-slate-200 cursor-pointer"
+                      title="Show this answer on the customer-facing listing card"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={!!field.showOnCard}
+                        onChange={(e) => updateField(idx, { showOnCard: e.target.checked })}
+                        className="accent-[#B45309]"
+                      />
+                      <span>Show to customers</span>
+                    </label>
                   </div>
-                ))}
-                {draftFields.length === 0 && (
-                  <p className="text-center text-slate-400 py-6 border border-dashed border-white/10 rounded-2xl">
-                    No extra questions yet. Use Quick add or Custom Question above.
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: Live App Preview */}
-          {editorTab === 'preview' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FBBF24]">
-                  <Smartphone className="w-4 h-4" /> Mobile App Preview
-                </span>
-                <div className="inline-flex rounded-full bg-white/10 p-0.5 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewTab('form')}
-                    className={`px-3 py-1 rounded-full font-semibold ${
-                      previewTab === 'form' ? 'coral-pill-glow text-white' : 'text-slate-300'
-                    }`}
-                  >
-                    Join Form
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewTab('card')}
-                    className={`px-3 py-1 rounded-full font-semibold ${
-                      previewTab === 'card' ? 'coral-pill-glow text-white' : 'text-slate-300'
-                    }`}
-                  >
-                    Customer Card
-                  </button>
                 </div>
-              </div>
+              ))}
 
-              <div className="max-w-md mx-auto rounded-[26px] bg-[#FFFBF5] text-[#1E1B4B] p-4 space-y-3 min-h-[360px] shadow-2xl">
-                {previewTab === 'form' ? (
+              {draftFields.length === 0 && (
+                <p className="text-center text-slate-400 py-6 border border-dashed border-white/10 rounded-2xl">
+                  No extra questions yet. Tap a Quick Add button above or click <strong>Add Question</strong>.
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* Clean Save Footer */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/10">
+            <span className="text-[11px] font-medium text-slate-400">
+              {isDirty ? (
+                <span className="text-amber-300 font-semibold">You have unsaved changes</span>
+              ) : isNew ? (
+                'Fill in details and publish when ready'
+              ) : (
+                'All changes saved'
+              )}
+            </span>
+            <div className="flex items-center gap-2.5">
+              {isNew && (
+                <button
+                  type="button"
+                  onClick={() => handleSave('draft')}
+                  className="px-4 py-2.5 rounded-full border border-white/20 text-xs font-bold text-slate-200 hover:bg-white/10"
+                >
+                  Save as Draft
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => handleSave(isNew ? 'published' : draftCat.status)}
+                disabled={!isDirty && !isNew}
+                className="px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-45 disabled:hover:bg-emerald-500 text-slate-950 text-xs font-bold shadow-sm transition-all"
+              >
+                {isNew ? 'Save & Publish' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Sticky Live App Preview (always visible on xl, toggled on smaller screens) */}
+        <div
+          className={`${
+            showPreviewMobile ? 'block' : 'hidden'
+          } xl:block lg:col-span-9 xl:col-span-3 xl:sticky xl:top-20 glass-card rounded-[22px] p-4 space-y-3`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FBBF24]">
+              <Smartphone className="w-3.5 h-3.5" /> Live Preview
+            </span>
+            <div className="inline-flex rounded-full bg-white/10 p-0.5 text-[10px]">
+              <button
+                type="button"
+                onClick={() => setPreviewTab('form')}
+                className={`px-2.5 py-1 rounded-full font-semibold ${
+                  previewTab === 'form' ? 'coral-pill-glow text-white' : 'text-slate-300'
+                }`}
+              >
+                Form
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewTab('card')}
+                className={`px-2.5 py-1 rounded-full font-semibold ${
+                  previewTab === 'card' ? 'coral-pill-glow text-white' : 'text-slate-300'
+                }`}
+              >
+                Listing
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-[24px] bg-[#FFFBF5] text-[#1E1B4B] p-3.5 space-y-2.5 shadow-xl">
+            {previewTab === 'form' ? (
+              <>
+                <div className="flex items-center gap-2 border-b border-[#1E1B4B]/10 pb-2">
+                  <div
+                    className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0"
+                    style={{ backgroundColor: draftCat.color || '#1E1B4B' }}
+                  >
+                    <CategoryIcon name={draftCat.icon} className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-heading font-bold text-xs truncate">
+                      Join as {draftCat.nameEn || 'Service'}
+                    </p>
+                    <p className="text-[9px] text-[#1E1B4B]/60">Auto-translated to Marathi</p>
+                  </div>
+                </div>
+
+                <p className="text-[9px] font-bold uppercase text-[#1E1B4B]/50">Always Asked</p>
+                <div className="grid grid-cols-2 gap-1 text-[10px]">
+                  <span className="px-2 py-1 rounded-lg bg-white border border-[#1E1B4B]/10 truncate">Full Name *</span>
+                  <span className="px-2 py-1 rounded-lg bg-white border border-[#1E1B4B]/10 truncate">Mobile No *</span>
+                  <span className="px-2 py-1 rounded-lg bg-white border border-[#1E1B4B]/10 truncate">Photo *</span>
+                  <span className="px-2 py-1 rounded-lg bg-white border border-[#1E1B4B]/10 truncate">Address *</span>
+                </div>
+
+                {draftFields.length > 0 && (
                   <>
-                    <div className="flex items-center gap-2 border-b border-[#1E1B4B]/10 pb-2.5">
-                      <div
-                        className="w-8 h-8 rounded-xl flex items-center justify-center text-white"
-                        style={{ backgroundColor: draftCat.color || '#1E1B4B' }}
-                      >
-                        <CategoryIcon name={draftCat.icon} className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className="font-heading font-bold text-xs">Join as {draftCat.nameEn}</p>
-                        <p className="text-[10px] text-[#1E1B4B]/60">Auto-translated to Marathi in app</p>
-                      </div>
-                    </div>
-
-                    <p className="text-[10px] font-bold uppercase text-[#1E1B4B]/50">Base Fields</p>
-                    <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                      <span className="px-2.5 py-1.5 rounded-lg bg-white border border-[#1E1B4B]/10">Full Name *</span>
-                      <span className="px-2.5 py-1.5 rounded-lg bg-white border border-[#1E1B4B]/10">Mobile No *</span>
-                      <span className="px-2.5 py-1.5 rounded-lg bg-white border border-[#1E1B4B]/10">Profile Photo *</span>
-                      <span className="px-2.5 py-1.5 rounded-lg bg-white border border-[#1E1B4B]/10">Address *</span>
-                    </div>
-
-                    <p className="text-[10px] font-bold uppercase text-[#1E1B4B]/50 pt-1">Custom Category Fields</p>
-                    <div className="space-y-1.5">
+                    <p className="text-[9px] font-bold uppercase text-[#1E1B4B]/50 pt-1">Extra Questions</p>
+                    <div className="space-y-1">
                       {draftFields.map((f) => (
                         <div
                           key={f.id}
-                          className="px-3 py-2 rounded-xl bg-white border border-[#1E1B4B]/15 flex items-center justify-between text-xs"
+                          className="px-2.5 py-1.5 rounded-lg bg-white border border-[#1E1B4B]/15 text-[11px] space-y-1"
                         >
-                          <span>
-                            {f.labelEn} {f.required && <span className="text-rose-500">*</span>}
-                          </span>
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-[#1E1B4B]/10 font-semibold">
-                            {f.fieldType}
-                          </span>
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="truncate font-medium">
+                              {f.labelEn || 'Untitled'} {f.required && <span className="text-rose-500">*</span>}
+                            </span>
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#1E1B4B]/10 font-semibold shrink-0">
+                              {FIELD_TYPES.find((t) => t.value === f.fieldType)?.label.split(' ')[0] || f.fieldType}
+                            </span>
+                          </div>
+                          {f.fieldType === 'dropdown' && (f.options || []).length > 0 && (
+                            <p className="text-[9px] text-[#1E1B4B]/55 truncate">
+                              Choices: {optionsToText(f.options)}
+                            </p>
+                          )}
                         </div>
                       ))}
                     </div>
-
-                    {draftCat.aadhaarRequired && (
-                      <div className="p-2.5 rounded-xl bg-[#10B981]/15 border border-[#10B981]/30 text-[11px] font-semibold text-[#059669]">
-                        + Aadhaar Card Upload Required
-                      </div>
-                    )}
-
-                    <div className="pt-2 space-y-1.5">
-                      <div className="w-full py-2.5 rounded-full bg-[#F59E0B] text-[#1E1B4B] font-bold text-xs text-center">
-                        {draftCat.type === 'job_ad'
-                          ? `Pay ₹${draftCat.pricePerDay}/day & Advertise`
-                          : `Subscribe ₹${draftCat.subscriptionPrice ?? 199}/mo & Add Service`}
-                      </div>
-                      {draftCat.type !== 'job_ad' && (
-                        <p className="text-[10px] text-center text-[#1E1B4B]/60">
-                          Goes live immediately on payment • Admin can inspect added details
-                        </p>
-                      )}
-                    </div>
                   </>
-                ) : (
-                  <div className="space-y-3">
-                    <p className="text-[11px] font-semibold text-[#1E1B4B]/60">
-                      Customer Listing Preview ({draftCat.nameEn})
-                    </p>
-                    <div className="p-4 rounded-2xl bg-white border border-[#10B981]/40 shadow-sm space-y-2.5">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <p className="font-heading font-bold text-sm">Sample Provider Name</p>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#059669] bg-[#10B981]/15 px-2 py-0.5 rounded-full">
-                            <ShieldCheck className="w-3 h-3" /> Verified Profile
-                          </span>
-                        </div>
-                        <span className="px-3 py-1.5 rounded-full bg-[#10B981] text-white text-[11px] font-bold inline-flex items-center gap-1">
-                          <Phone className="w-3 h-3" /> Call
-                        </span>
-                      </div>
-                      <div className="space-y-1 text-xs text-[#1E1B4B]/75 pt-2 border-t border-[#1E1B4B]/10">
-                        {draftFields
-                          .filter((f) => f.showOnCard)
-                          .map((f) => (
-                            <p key={f.id}>
-                              <strong>{f.labelEn}:</strong> Sample value
-                            </p>
-                          ))}
-                        <p>
-                          <strong>Address:</strong> Sangli, Maharashtra
-                        </p>
-                      </div>
-                    </div>
+                )}
+
+                {draftCat.aadhaarRequired && (
+                  <div className="p-2 rounded-lg bg-[#10B981]/15 border border-[#10B981]/30 text-[10px] font-semibold text-[#059669]">
+                    + Aadhaar Card Upload
                   </div>
                 )}
-              </div>
-            </div>
-          )}
 
-          {/* Save / Publish Footer */}
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-white/10">
-            <button
-              type="button"
-              onClick={() => handleSave('draft')}
-              className="px-4 py-2.5 rounded-full border border-white/20 text-xs font-bold text-slate-200 hover:bg-white/10"
-            >
-              Save as Draft
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSave('published')}
-              className="px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-sm"
-            >
-              Publish Category
-            </button>
+                <div className="pt-1">
+                  <div className="w-full py-2 rounded-full bg-[#F59E0B] text-[#1E1B4B] font-bold text-[11px] text-center">
+                    {draftCat.type === 'job_ad'
+                      ? `Pay ₹${draftCat.pricePerDay ?? 100}/day`
+                      : `Subscribe ₹${draftCat.subscriptionPrice ?? 199}/mo`}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-2.5">
+                <p className="text-[10px] font-semibold text-[#1E1B4B]/60">
+                  Customer Listing ({draftCat.nameEn || 'Service'})
+                </p>
+                <div className="p-3 rounded-2xl bg-white border border-[#10B981]/40 shadow-sm space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-heading font-bold text-xs truncate">Sample Provider</p>
+                      <span className="inline-flex items-center gap-1 text-[9px] font-bold text-[#059669] bg-[#10B981]/15 px-1.5 py-0.5 rounded-full">
+                        <ShieldCheck className="w-2.5 h-2.5" /> Verified
+                      </span>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-[#10B981] text-white text-[10px] font-bold inline-flex items-center gap-1 shrink-0">
+                      <Phone className="w-2.5 h-2.5" /> Call
+                    </span>
+                  </div>
+                  <div className="space-y-1 text-[11px] text-[#1E1B4B]/75 pt-2 border-t border-[#1E1B4B]/10">
+                    {draftFields
+                      .filter((f) => f.showOnCard)
+                      .map((f) => (
+                        <p key={f.id} className="truncate">
+                          <strong>{f.labelEn || 'Field'}:</strong>{' '}
+                          {f.fieldType === 'dropdown' && f.options?.[0]?.en
+                            ? f.options[0].en
+                            : 'Sample'}
+                        </p>
+                      ))}
+                    <p>
+                      <strong>Address:</strong> Sangli
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Starter Template Picker Modal */}
+      {showTemplateModal && (
+        <div
+          ref={templateDialogRef}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="template-modal-title"
+        >
+          <div className="w-full max-w-xl glass-panel rounded-[24px] p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 id="template-modal-title" className="font-heading font-bold text-lg text-white">
+                  Choose a Starting Template
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Pick the closest match — you can change the name, price, icon, and questions right after.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTemplateModal(false)}
+                className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {STARTER_TEMPLATES.map((tpl) => {
+                const Icon = tpl.IconComponent;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => startFromTemplate(tpl)}
+                    className="text-left p-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 hover:border-amber-400/40 transition-all flex items-start gap-3"
+                  >
+                    <div
+                      className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0"
+                      style={{ backgroundColor: tpl.color }}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-xs text-white">{tpl.title}</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">{tpl.subtitle}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => startFromTemplate(null)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200"
+              >
+                <Sparkles className="w-3.5 h-3.5" /> Start from Blank
+              </button>
+              {!isNew && draftCat.id && (
+                <button
+                  type="button"
+                  onClick={() => handleDuplicateTemplate(draftCat)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Copy &ldquo;{draftCat.nameEn}&rdquo;
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Unsaved Changes Confirmation Dialog */}
+      {pendingAction && (
+        <div
+          ref={unsavedDialogRef}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="unsaved-modal-title"
+        >
+          <div className="w-full max-w-md glass-panel rounded-[22px] p-6 space-y-4">
+            <h3 id="unsaved-modal-title" className="font-heading font-bold text-lg text-white">
+              Unsaved changes
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-300">
+              You have unsaved edits in <strong className="text-white">{draftCat.nameEn || 'this category'}</strong>.
+              If you leave now, those changes will be lost.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPendingAction(null)}
+                className="px-4 py-2 rounded-full border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
+              >
+                Stay &amp; Save
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const fn = pendingAction;
+                  setPendingAction(null);
+                  fn();
+                }}
+                className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
+              >
+                Discard Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete Confirmation Dialog */}
       {confirmDeleteCat && (
@@ -741,7 +1353,7 @@ export function CategoriesModule() {
               <strong className="text-white">
                 {db.categoryFields.filter((f) => f.categoryId === confirmDeleteCat.id).length}
               </strong>{' '}
-              custom form fields from the app.{' '}
+              custom questions from the app.{' '}
               {db.providers.filter((p) => p.categoryId === confirmDeleteCat.id).length > 0 && (
                 <span className="text-rose-300 font-semibold">
                   ({db.providers.filter((p) => p.categoryId === confirmDeleteCat.id).length} existing provider record(s)
