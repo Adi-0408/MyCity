@@ -1,0 +1,418 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-indigo: #1E1B4B;
+    --color-saffron: #F59E0B;
+    --color-cream: #FFFBF5;
+    --color-mint: #10B981;
+    --color-admin-bg: #0B1020;
+    --color-admin-surface: #141C32;
+    --color-admin-raised: #1B2540;
+    --color-admin-border: rgba(189, 202, 231, 0.16);
+    --color-admin-muted: #B4C1DA;
+    --motion-quick: 160ms;
+    --motion-standard: 240ms;
+    --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html {
+    scroll-behavior: auto;
+    background-color: var(--color-cream);
+    color: var(--color-indigo);
+    font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-cream);
+    color: var(--color-indigo);
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4, .font-heading {
+    font-family: 'Poppins', 'Noto Sans Devanagari', system-ui, sans-serif;
+  }
+
+  /* Give Devanagari matras generous vertical room on 360px+ viewports */
+  html[lang='mr'] body {
+    font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
+    line-height: 1.65;
+  }
+
+  html[lang='mr'] h1,
+  html[lang='mr'] h2,
+  html[lang='mr'] h3 {
+    font-family: 'Noto Sans Devanagari', 'Poppins', system-ui, sans-serif;
+    line-height: 1.32;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #F59E0B;
+    outline-offset: 2px;
+  }
+}
+
+/* Subtle warm grain texture via inline SVG pattern */
+.bg-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
+}
+
+/* Lenis recommended styles */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* All professions remain visible; motion stays inside the category panel. */
+.profession-showcase {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid rgba(30, 27, 75, 0.11);
+  border-radius: 24px;
+  background: linear-gradient(130deg, rgba(255, 255, 255, 0.96), rgba(255, 246, 232, 0.85));
+  box-shadow: 0 18px 45px -28px rgba(30, 27, 75, 0.22);
+}
+.profession-showcase::before {
+  content: '';
+  position: absolute;
+  width: 22rem;
+  height: 22rem;
+  right: -8rem;
+  top: -12rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.13), transparent 70%);
+  pointer-events: none;
+}
+.profession-chip-row {
+  min-width: 0;
+}
+@keyframes professionFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.profession-chip {
+  animation: professionFloat 5.5s ease-in-out infinite;
+}
+.profession-showcase[data-paused='true'] .profession-chip,
+.profession-showcase:hover .profession-chip,
+.profession-showcase:focus-within .profession-chip {
+  animation-play-state: paused;
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spinSlow 22s linear infinite;
+}
+
+.animate-spin-slow-reverse {
+  animation: spinSlow 22s linear infinite reverse;
+}
+
+/* Subtle CTA sheen sweep */
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn-shimmer:hover::after {
+    animation: shimmerSweep 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+/* Subtle architectural dot grid for hero & feature backdrops */
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(30, 27, 75, 0.11) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Call waveform bar pulse */
+@keyframes waveBar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-wave-bar {
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-wave-bar {
+    animation: waveBar 1.1s ease-in-out infinite;
+  }
+}
+
+/* Custom scrollbar for admin tables */
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 9999px;
+}
+
+/* Dark Frosted Glassmorphism surface utilities (Admin Portal) */
+/* Single composited blur on outer glass-panel; crisp non-nested translucent cards inside for 60fps smoothness */
+.glass-panel {
+  background: linear-gradient(155deg, rgba(16, 22, 36, 0.86) 0%, rgba(10, 15, 26, 0.90) 100%);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 24px 60px -15px rgba(0, 0, 0, 0.65);
+}
+
+.glass-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.02) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.095);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 12px 28px -12px rgba(0, 0, 0, 0.45);
+}
+
+.glass-input {
+  background: rgba(8, 12, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: #f8fafc;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.glass-input::placeholder {
+  color: rgba(248, 250, 252, 0.44);
+}
+.glass-input:focus {
+  border-color: rgba(255, 107, 74, 0.8);
+  box-shadow: 0 0 0 3px rgba(255, 94, 58, 0.15);
+  outline: none;
+}
+
+.coral-pill-glow {
+  background: linear-gradient(135deg, #92400E 0%, #B45309 100%);
+  box-shadow: 0 8px 22px -8px rgba(180, 83, 9, 0.5);
+}
+
+/* Shared page language: one warm landing, one focused admin workspace. */
+.landing-app {
+  background: #FFFBF5;
+}
+.landing-app main > section {
+  isolation: isolate;
+  scroll-margin-top: 82px;
+}
+.landing-app main > section:not(#hero) {
+  position: relative;
+}
+.landing-app main > section:not(#hero)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(30, 27, 75, 0.11), transparent);
+  pointer-events: none;
+}
+.hero-section {
+  background: radial-gradient(circle at 72% 45%, rgba(245, 158, 11, 0.12), transparent 37%),
+    radial-gradient(circle at 8% 88%, rgba(16, 185, 129, 0.08), transparent 30%), #FFFBF5;
+}
+.hero-copy h1 {
+  text-wrap: balance;
+}
+.hero-copy p {
+  text-wrap: pretty;
+}
+.hero-phone-stage {
+  min-width: 0;
+}
+.hero-phone-card {
+  filter: drop-shadow(0 26px 32px rgba(30, 27, 75, 0.16));
+}
+.landing-app main > section h2 {
+  text-wrap: balance;
+}
+.landing-app main > section p {
+  text-wrap: pretty;
+}
+.landing-app button,
+.landing-app a,
+.admin-app button,
+.admin-app a {
+  -webkit-tap-highlight-color: transparent;
+}
+.landing-app button:focus-visible,
+.landing-app a:focus-visible,
+.admin-app button:focus-visible,
+.admin-app a:focus-visible,
+.admin-app input:focus-visible,
+.admin-app select:focus-visible,
+.admin-app textarea:focus-visible {
+  outline: 2px solid var(--color-saffron);
+  outline-offset: 3px;
+}
+
+.admin-app {
+  background: radial-gradient(circle at 8% 0%, rgba(49, 46, 129, 0.23), transparent 35%),
+    linear-gradient(145deg, #0B1020, #10182C 65%, #0B1020);
+  color: #F7F8FC;
+}
+.admin-app .glass-panel {
+  background: linear-gradient(155deg, rgba(22, 31, 53, 0.97), rgba(14, 22, 39, 0.98));
+  border-color: var(--color-admin-border);
+  box-shadow: 0 20px 55px -25px rgba(0, 0, 0, 0.55), inset 0 1px rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.admin-app .glass-card {
+  background: linear-gradient(165deg, rgba(35, 48, 77, 0.74), rgba(22, 32, 55, 0.84));
+  border-color: var(--color-admin-border);
+  box-shadow: 0 14px 34px -26px rgba(0, 0, 0, 0.65), inset 0 1px rgba(255, 255, 255, 0.04);
+}
+.admin-app .glass-input,
+.admin-app input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+.admin-app select,
+.admin-app textarea {
+  min-height: 40px;
+  border-color: rgba(189, 202, 231, 0.22);
+}
+.admin-app .glass-input:focus,
+.admin-app input:focus,
+.admin-app select:focus,
+.admin-app textarea:focus {
+  border-color: rgba(245, 158, 11, 0.76);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.13);
+}
+.admin-app .admin-module {
+  max-width: 1400px;
+  margin-inline: auto;
+  padding-bottom: 2rem;
+}
+.admin-login .glass-panel {
+  background: linear-gradient(145deg, rgba(27, 38, 66, 0.98), rgba(17, 27, 49, 0.98));
+}
+.admin-login .glass-card {
+  background: linear-gradient(155deg, rgba(27, 38, 66, 0.85), rgba(18, 28, 49, 0.9));
+}
+.admin-app .admin-module .glass-card {
+  transition: border-color var(--motion-standard) var(--motion-ease),
+    background-color var(--motion-standard) var(--motion-ease),
+    box-shadow var(--motion-standard) var(--motion-ease);
+}
+.admin-app .admin-module h2,
+.admin-app .admin-module h3 {
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.admin-app .admin-module table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.admin-app .admin-module th {
+  color: #C4CEE0;
+  font-size: 0.7rem;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.admin-app .admin-module td {
+  vertical-align: middle;
+}
+.admin-app .admin-module tbody tr {
+  transition: background-color var(--motion-quick) ease;
+}
+.admin-app .admin-module tbody tr:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+.admin-app .admin-module :is(button, a) {
+  transition-duration: var(--motion-quick);
+}
+.admin-app .admin-module :is(button, a):disabled {
+  cursor: not-allowed;
+}
+.admin-app [role='alert'] {
+  line-height: 1.5;
+}
+.admin-app [role='dialog'] {
+  overscroll-behavior: contain;
+}
+@media (max-width: 639px) {
+  .admin-app .admin-module .glass-card {
+    border-radius: 18px;
+  }
+  .admin-app .admin-module .overflow-x-auto {
+    scrollbar-width: thin;
+  }
+  .hero-copy h1 {
+    max-width: 15ch;
+    margin-inline: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  html.lenis,
+  html.lenis body {
+    scroll-behavior: auto !important;
+  }
+  .landing-app *,
+  .landing-app *::before,
+  .landing-app *::after,
+  .admin-app *,
+  .admin-app *::before,
+  .admin-app *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .profession-chip,
+  .animate-spin-slow,
+  .animate-spin-slow-reverse {
+    animation: none !important;
+  }
+}
