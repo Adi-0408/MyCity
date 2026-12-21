@@ -512,25 +512,25 @@ export function CategoriesModule() {
   return (
     <div className="space-y-4">
       {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs sm:text-sm text-slate-300">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
           Select a service category to update its name, price, icon, or signup questions.
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => setShowPreviewMobile((v) => !v)}
-            className="xl:hidden inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/[0.06] border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
+            className="xl:hidden flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/[0.06] border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10 min-h-[42px]"
           >
-            <Smartphone className="w-3.5 h-3.5" />
+            <Smartphone className="w-3.5 h-3.5 shrink-0" />
             <span>{showPreviewMobile ? 'Hide Preview' : 'App Preview'}</span>
           </button>
           <button
             type="button"
             onClick={() => guardUnsaved(() => setShowTemplateModal(true))}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full coral-pill-glow text-white text-xs font-bold"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full coral-pill-glow text-white text-xs font-bold min-h-[42px]"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 shrink-0" />
             <span>Add Category</span>
           </button>
         </div>
@@ -539,7 +539,7 @@ export function CategoriesModule() {
       {/* Main 3-Column Layout: List | Single-Screen Editor | Sticky Live Phone Preview */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Categories List */}
-        <div className="lg:col-span-3 glass-card rounded-[22px] p-3.5 space-y-3">
+        <div className="lg:col-span-3 min-w-0 glass-card rounded-[22px] p-3.5 space-y-3">
           <div className="flex items-center justify-between px-1">
             <h2 className="font-heading font-bold text-sm text-white">
               Categories ({db.categories.length})
@@ -547,7 +547,7 @@ export function CategoriesModule() {
           </div>
 
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={searchQuery}
@@ -557,7 +557,7 @@ export function CategoriesModule() {
             />
           </div>
 
-          <div className="space-y-1.5 max-h-[68vh] overflow-y-auto thin-scroll pr-1">
+          <div className="space-y-1.5 max-h-[240px] lg:max-h-[68vh] overflow-y-auto thin-scroll pr-1">
             {filteredCategories.map((cat) => {
               const active = selectedId === cat.id;
               const fieldCount = db.categoryFields.filter((f) => f.categoryId === cat.id).length;
@@ -605,9 +605,9 @@ export function CategoriesModule() {
         </div>
 
         {/* Center: Simplified Single-Screen Editor */}
-        <div className="lg:col-span-9 xl:col-span-6 glass-card rounded-[22px] p-4 sm:p-6 space-y-6">
+        <div className="lg:col-span-9 xl:col-span-6 min-w-0 glass-card rounded-[22px] p-4 sm:p-6 space-y-5 sm:space-y-6">
           {/* Header with Live Toggle & Quick Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/10 pb-4">
             <div className="flex items-center gap-3 min-w-0">
               <div
                 className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0 border border-white/15"
@@ -615,22 +615,22 @@ export function CategoriesModule() {
               >
                 <CategoryIcon name={draftCat.icon} className="w-5 h-5" />
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="font-heading font-bold text-base text-white truncate">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                  <h2 className="font-heading font-bold text-base text-white truncate max-w-full">
                     {draftCat.nameEn || 'New Category'}
                   </h2>
                   {isNew ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30 shrink-0">
                       New
                     </span>
                   ) : (
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusPill(draftCat.status)}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${statusPill(draftCat.status)}`}>
                       {statusLabel(draftCat.status)}
                     </span>
                   )}
                   {isDirty && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30 shrink-0">
                       Unsaved changes
                     </span>
                   )}
@@ -639,49 +639,53 @@ export function CategoriesModule() {
             </div>
 
             {!isNew && draftCat.id && (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
                 {/* Simple Live in App Toggle */}
                 <button
                   type="button"
                   role="switch"
                   aria-checked={draftCat.status === 'published'}
                   onClick={handleToggleLive}
-                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors min-h-[38px] ${
                     draftCat.status === 'published'
                       ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200 hover:bg-emerald-500/25'
                       : 'bg-white/[0.05] border-white/15 text-slate-300 hover:bg-white/10'
                   }`}
                 >
                   <span
-                    className={`w-7 h-4 rounded-full p-0.5 flex items-center transition-colors ${
+                    className={`w-7 h-4 rounded-full p-0.5 flex items-center transition-colors shrink-0 ${
                       draftCat.status === 'published' ? 'bg-emerald-500 justify-end' : 'bg-slate-600 justify-start'
                     }`}
                   >
                     <span className="w-3 h-3 rounded-full bg-white shadow" />
                   </span>
-                  <span>{draftCat.status === 'published' ? 'Live in App' : 'Hidden'}</span>
+                  <span className="whitespace-nowrap">{draftCat.status === 'published' ? 'Live in App' : 'Hidden'}</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => guardUnsaved(() => handleDuplicateTemplate(draftCat))}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200"
-                  title="Make a copy of this category"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Copy</span>
-                </button>
-
-                {draftCat.type !== 'job_ad' && (
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setConfirmDeleteCat(draftCat)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-xs font-semibold text-rose-300"
-                    title="Delete category"
+                    onClick={() => guardUnsaved(() => handleDuplicateTemplate(draftCat))}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 min-h-[38px] min-w-[38px]"
+                    title="Make a copy of this category"
+                    aria-label="Make a copy of this category"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Copy className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Copy</span>
                   </button>
-                )}
+
+                  {draftCat.type !== 'job_ad' && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteCat(draftCat)}
+                      className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-xs font-semibold text-rose-300 min-h-[38px] min-w-[38px]"
+                      title="Delete category"
+                      aria-label="Delete category"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -748,7 +752,7 @@ export function CategoriesModule() {
             {/* Visual Icon Grid Picker */}
             <div>
               <label className="block font-semibold text-slate-300 mb-2">Pick an Icon</label>
-              <div className="grid grid-cols-6 sm:grid-cols-12 gap-2">
+              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-12 gap-2">
                 {AVAILABLE_ICON_NAMES.map((name) => {
                   const active = (draftCat.icon || 'Wrench') === name;
                   return (
@@ -759,9 +763,9 @@ export function CategoriesModule() {
                       title={name}
                       aria-label={`Select ${name} icon`}
                       aria-pressed={active}
-                      className={`h-9 rounded-xl border flex items-center justify-center transition-all ${
+                      className={`h-11 sm:h-9 rounded-xl border flex items-center justify-center transition-colors ${
                         active
-                          ? 'bg-[#B45309] border-[#FBBF24] text-white shadow-lg scale-105'
+                          ? 'bg-[#B45309] border-[#FBBF24] text-white ring-2 ring-[#FBBF24]/40'
                           : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
                       }`}
                     >
@@ -927,8 +931,8 @@ export function CategoriesModule() {
                   className="p-3 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                    <div className="sm:col-span-6 flex items-center gap-2">
-                      <span className="text-[10px] font-bold text-slate-400 w-5 shrink-0 text-center">
+                    <div className="sm:col-span-6 flex items-center gap-2 min-w-0">
+                      <span className="text-[11px] font-bold text-slate-400 w-5 shrink-0 text-center">
                         {idx + 1}.
                       </span>
                       <input
@@ -936,56 +940,58 @@ export function CategoriesModule() {
                         value={field.labelEn}
                         onChange={(e) => updateField(idx, { labelEn: e.target.value, labelMr: '' })}
                         placeholder="Question (e.g. Years of Experience)"
-                        className="w-full px-3 py-2 rounded-lg glass-input font-medium"
+                        className="w-full min-w-0 px-3 py-2 rounded-lg glass-input font-medium"
                       />
                     </div>
-                    <select
-                      value={field.fieldType}
-                      onChange={(e) => updateField(idx, { fieldType: e.target.value })}
-                      className="sm:col-span-4 px-2.5 py-2 rounded-lg glass-input"
-                    >
-                      {FIELD_TYPES.map((ft) => (
-                        <option key={ft.value} value={ft.value} className="bg-slate-900">
-                          {ft.label}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="sm:col-span-2 flex items-center justify-end gap-1">
-                      <button
-                        type="button"
-                        disabled={idx === 0}
-                        onClick={() => moveField(idx, -1)}
-                        className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none"
-                        aria-label="Move question up"
-                        title="Move up"
+                    <div className="sm:col-span-6 flex items-center gap-2 min-w-0">
+                      <select
+                        value={field.fieldType}
+                        onChange={(e) => updateField(idx, { fieldType: e.target.value })}
+                        className="flex-1 min-w-0 px-2.5 py-2 rounded-lg glass-input"
                       >
-                        <ArrowUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={idx === draftFields.length - 1}
-                        onClick={() => moveField(idx, 1)}
-                        className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none"
-                        aria-label="Move question down"
-                        title="Move down"
-                      >
-                        <ArrowDown className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeField(idx)}
-                        className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/15"
-                        aria-label="Remove question"
-                        title="Remove question"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                        {FIELD_TYPES.map((ft) => (
+                          <option key={ft.value} value={ft.value} className="bg-slate-900">
+                            {ft.label}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveField(idx, -1)}
+                          className="p-2 sm:p-1.5 rounded-lg bg-white/[0.04] sm:bg-transparent text-slate-300 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none"
+                          aria-label="Move question up"
+                          title="Move up"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === draftFields.length - 1}
+                          onClick={() => moveField(idx, 1)}
+                          className="p-2 sm:p-1.5 rounded-lg bg-white/[0.04] sm:bg-transparent text-slate-300 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none"
+                          aria-label="Move question down"
+                          title="Move down"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeField(idx)}
+                          className="p-2 sm:p-1.5 rounded-lg bg-rose-500/10 sm:bg-transparent text-rose-400 hover:bg-rose-500/20"
+                          aria-label="Remove question"
+                          title="Remove question"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
 
                   {/* Dropdown choices editor */}
                   {field.fieldType === 'dropdown' && (
-                    <div className="pl-7 space-y-1.5">
+                    <div className="pl-0 sm:pl-7 space-y-1.5">
                       <label className="block text-[11px] font-semibold text-amber-200">
                         Dropdown Choices (separate with commas)
                       </label>
@@ -1012,7 +1018,7 @@ export function CategoriesModule() {
                   )}
 
                   {/* Friendly switches */}
-                  <div className="pl-7 flex flex-wrap items-center gap-4 text-[11px]">
+                  <div className="pl-0 sm:pl-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-[11px]">
                     <label className="inline-flex items-center gap-1.5 font-medium text-slate-200 cursor-pointer">
                       <input
                         type="checkbox"
@@ -1047,8 +1053,8 @@ export function CategoriesModule() {
           </section>
 
           {/* Clean Save Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/10">
-            <span className="text-[11px] font-medium text-slate-400">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-white/10">
+            <span className="text-[11px] font-medium text-slate-400 text-center sm:text-left">
               {isDirty ? (
                 <span className="text-amber-300 font-semibold">You have unsaved changes</span>
               ) : isNew ? (
@@ -1057,12 +1063,12 @@ export function CategoriesModule() {
                 'All changes saved'
               )}
             </span>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
               {isNew && (
                 <button
                   type="button"
                   onClick={() => handleSave('draft')}
-                  className="px-4 py-2.5 rounded-full border border-white/20 text-xs font-bold text-slate-200 hover:bg-white/10"
+                  className="px-4 py-2.5 rounded-full border border-white/20 text-xs font-bold text-slate-200 hover:bg-white/10 min-h-[42px]"
                 >
                   Save as Draft
                 </button>
@@ -1071,7 +1077,7 @@ export function CategoriesModule() {
                 type="button"
                 onClick={() => handleSave(isNew ? 'published' : draftCat.status)}
                 disabled={!isDirty && !isNew}
-                className="px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-45 disabled:hover:bg-emerald-500 text-slate-950 text-xs font-bold shadow-sm transition-all"
+                className="px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-45 disabled:hover:bg-emerald-500 text-slate-950 text-xs font-bold shadow-sm transition-all min-h-[42px]"
               >
                 {isNew ? 'Save & Publish' : 'Save Changes'}
               </button>
@@ -1079,11 +1085,11 @@ export function CategoriesModule() {
           </div>
         </div>
 
-        {/* Right: Sticky Live App Preview (always visible on xl, toggled on smaller screens) */}
+        {/* Right: Sticky Live App Preview (always visible on xl, toggled full-width below on smaller screens) */}
         <div
           className={`${
             showPreviewMobile ? 'block' : 'hidden'
-          } xl:block lg:col-span-9 xl:col-span-3 xl:sticky xl:top-20 glass-card rounded-[22px] p-4 space-y-3`}
+          } xl:block lg:col-span-12 xl:col-span-3 min-w-0 xl:sticky xl:top-20 glass-card rounded-[22px] p-4 space-y-3`}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FBBF24]">
@@ -1222,12 +1228,12 @@ export function CategoriesModule() {
       {showTemplateModal && (
         <div
           ref={templateDialogRef}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="template-modal-title"
         >
-          <div className="w-full max-w-xl glass-panel rounded-[24px] p-6 space-y-4">
+          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto thin-scroll glass-panel rounded-[22px] sm:rounded-[24px] p-5 sm:p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 id="template-modal-title" className="font-heading font-bold text-lg text-white">
@@ -1272,11 +1278,11 @@ export function CategoriesModule() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t border-white/10">
               <button
                 type="button"
                 onClick={() => startFromTemplate(null)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/[0.06] hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200"
               >
                 <Sparkles className="w-3.5 h-3.5" /> Start from Blank
               </button>
@@ -1284,7 +1290,7 @@ export function CategoriesModule() {
                 <button
                   type="button"
                   onClick={() => handleDuplicateTemplate(draftCat)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white/[0.06] hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200"
                 >
                   <Copy className="w-3.5 h-3.5" /> Copy &ldquo;{draftCat.nameEn}&rdquo;
                 </button>
@@ -1298,12 +1304,12 @@ export function CategoriesModule() {
       {pendingAction && (
         <div
           ref={unsavedDialogRef}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="unsaved-modal-title"
         >
-          <div className="w-full max-w-md glass-panel rounded-[22px] p-6 space-y-4">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto thin-scroll glass-panel rounded-[22px] p-5 sm:p-6 space-y-4">
             <h3 id="unsaved-modal-title" className="font-heading font-bold text-lg text-white">
               Unsaved changes
             </h3>
@@ -1311,11 +1317,11 @@ export function CategoriesModule() {
               You have unsaved edits in <strong className="text-white">{draftCat.nameEn || 'this category'}</strong>.
               If you leave now, those changes will be lost.
             </p>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setPendingAction(null)}
-                className="px-4 py-2 rounded-full border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-full border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
               >
                 Stay &amp; Save
               </button>
@@ -1326,7 +1332,7 @@ export function CategoriesModule() {
                   setPendingAction(null);
                   fn();
                 }}
-                className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
               >
                 Discard Changes
               </button>
@@ -1339,12 +1345,12 @@ export function CategoriesModule() {
       {confirmDeleteCat && (
         <div
           ref={deleteDialogRef}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-cat-title"
         >
-          <div className="w-full max-w-md glass-panel rounded-[22px] p-6 space-y-4">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto thin-scroll glass-panel rounded-[22px] p-5 sm:p-6 space-y-4">
             <h3 id="delete-cat-title" className="font-heading font-bold text-lg text-white">
               Delete &ldquo;{confirmDeleteCat.nameEn}&rdquo;?
             </h3>
@@ -1361,18 +1367,18 @@ export function CategoriesModule() {
                 </span>
               )}
             </p>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setConfirmDeleteCat(null)}
-                className="px-4 py-2 rounded-full border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-full border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDelete}
-                className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
               >
                 Confirm Delete
               </button>
