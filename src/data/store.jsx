@@ -942,6 +942,25 @@ export function StoreProvider({ children }) {
     [runDbWrite]
   );
 
+  const deleteJobAd = useCallback(
+    (adId) =>
+      runDbWrite(async () => {
+        const target = dbRef.current.jobAds.find((a) => a.id === adId);
+        if (!target) return;
+        const audit = buildAuditEntry(
+          `Deleted job ad "${target.companyName}"`,
+          adminUserRef.current,
+          'jobAds',
+          adId
+        );
+        await commitInBatches([
+          { type: 'delete', ref: doc(firestore, 'jobAds', adId) },
+          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
+        ]);
+      }),
+    [runDbWrite]
+  );
+
   const createJobAd = useCallback(
     (ad) =>
       runDbWrite(async () => {
@@ -1291,6 +1310,7 @@ export function StoreProvider({ children }) {
         saveLocation,
         toggleLocationActive,
         updateJobAdStatus,
+        deleteJobAd,
         createJobAd,
         toggleUserStatus,
         issueRefund,

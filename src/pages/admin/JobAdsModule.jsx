@@ -18,9 +18,10 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 export function JobAdsModule() {
   const reducedMotion = usePrefersReducedMotion();
-  const { db, updateJobAdStatus, createJobAd } = useMyCityStore();
+  const { db, updateJobAdStatus, deleteJobAd, createJobAd } = useMyCityStore();
   const [statusTab, setStatusTab] = useState('all');
   const [showCreate, setShowCreate] = useState(false);
+  const [confirmDeleteAd, setConfirmDeleteAd] = useState(null);
 
   const [companyName, setCompanyName] = useState('');
   const [place, setPlace] = useState('');
@@ -454,9 +455,54 @@ export function JobAdsModule() {
                   {ad.status === 'live' ? 'Take Down' : 'Reject'}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteAd(ad)}
+                className="ml-auto inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-rose-500/20 border border-white/10 hover:border-rose-400/30 text-slate-300 hover:text-rose-200 text-xs font-bold transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Delete
+              </button>
             </div>
           </motion.div>
         ))}
+        </div>
+      )}
+
+      {confirmDeleteAd && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-ad-title"
+        >
+          <div className="w-full max-w-md glass-panel rounded-[22px] p-6 space-y-4">
+            <h3 id="delete-ad-title" className="font-heading font-bold text-lg text-white">
+              Delete &ldquo;{confirmDeleteAd.companyName}&rdquo;?
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              This permanently removes this job advertisement from Firestore. Payment ledger history is preserved.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteAd(null)}
+                className="px-4 py-2 rounded-full border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const id = confirmDeleteAd.id;
+                  setConfirmDeleteAd(null);
+                  await deleteJobAd(id);
+                }}
+                className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
+              >
+                Confirm Delete
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
