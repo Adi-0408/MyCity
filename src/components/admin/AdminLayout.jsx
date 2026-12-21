@@ -74,8 +74,29 @@ export function AdminLayout() {
   useEffect(() => {
     if (!sidebarOpen) return;
     const drawer = mobileDrawerRef.current;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const html = document.documentElement;
+    const body = document.body;
+    const scrollY = window.scrollY;
+    const previousHtmlOverflow = html.style.overflow;
+    const previousHtmlOverscroll = html.style.overscrollBehavior;
+    const previousBodyOverflow = body.style.overflow;
+    const previousBodyPosition = body.style.position;
+    const previousBodyTop = body.style.top;
+    const previousBodyLeft = body.style.left;
+    const previousBodyRight = body.style.right;
+    const previousBodyWidth = body.style.width;
+    const previousBodyOverscroll = body.style.overscrollBehavior;
+
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    body.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    body.style.overscrollBehavior = 'none';
+
     drawer?.querySelector('button, a')?.focus();
     const onDrawerKeyDown = (event) => {
       if (event.key === 'Escape') {
@@ -96,7 +117,16 @@ export function AdminLayout() {
     };
     document.addEventListener('keydown', onDrawerKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      html.style.overflow = previousHtmlOverflow;
+      html.style.overscrollBehavior = previousHtmlOverscroll;
+      body.style.overflow = previousBodyOverflow;
+      body.style.position = previousBodyPosition;
+      body.style.top = previousBodyTop;
+      body.style.left = previousBodyLeft;
+      body.style.right = previousBodyRight;
+      body.style.width = previousBodyWidth;
+      body.style.overscrollBehavior = previousBodyOverscroll;
+      window.scrollTo(0, scrollY);
       document.removeEventListener('keydown', onDrawerKeyDown);
       mobileMenuButtonRef.current?.focus();
     };
@@ -215,7 +245,7 @@ export function AdminLayout() {
         </div>
 
         {/* Navigation List */}
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden thin-scroll p-3 space-y-3.5" aria-label="Admin modules">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain thin-scroll p-3 space-y-3.5" aria-label="Admin modules">
           {groups.map((grp) => {
             const mods = allowedModules.filter((m) => m.group === grp);
             if (!mods.length) return null;
@@ -327,9 +357,9 @@ export function AdminLayout() {
 
         {/* Mobile Drawer */}
         {sidebarOpen && (
-          <div className="lg:hidden fixed inset-0 z-50 flex p-3" role="presentation">
-            <div className="fixed inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
-            <div ref={mobileDrawerRef} className="relative z-10 h-full" role="dialog" aria-modal="true" aria-label="Admin navigation">{renderSidebarInner(true)}</div>
+          <div className="lg:hidden fixed inset-0 z-50 flex p-3 overflow-hidden overscroll-contain" role="presentation">
+            <div className="fixed inset-0 bg-black/75 backdrop-blur-sm touch-none" onClick={() => setSidebarOpen(false)} />
+            <div ref={mobileDrawerRef} className="relative z-10 h-full overflow-hidden overscroll-contain" role="dialog" aria-modal="true" aria-label="Admin navigation">{renderSidebarInner(true)}</div>
           </div>
         )}
 
