@@ -8,6 +8,9 @@ import {
   MessageCircle,
   Plus,
   Building2,
+  Trash2,
+  ImagePlus,
+  X,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useMyCityStore } from '../../data/store';
@@ -26,6 +29,7 @@ export function JobAdsModule() {
   const [jobType, setJobType] = useState('Full time');
   const [experience, setExperience] = useState('1–2 years');
   const [phone, setPhone] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
   const [formError, setFormError] = useState('');
   const [days, setDays] = useState(5);
   const [positions, setPositions] = useState([{ role: 'Sales Executive', vacancies: 2 }]);
@@ -59,6 +63,16 @@ export function JobAdsModule() {
       setFormError('Please enter a valid 10-digit mobile number.');
       return;
     }
+    const trimmedImageUrl = imageUrl.trim();
+    if (trimmedImageUrl && !/^https?:\/\/.+/i.test(trimmedImageUrl)) {
+      setFormError('Image URL must start with https:// or http://');
+      return;
+    }
+    const validPositions = positions.filter((p) => p.role.trim());
+    if (validPositions.length === 0) {
+      setFormError('Please add at least one open position.');
+      return;
+    }
     const start = new Date();
     const end = new Date();
     end.setDate(start.getDate() + days);
@@ -73,9 +87,10 @@ export function JobAdsModule() {
       payRange,
       jobType,
       experience,
-      positions: positions.filter((p) => p.role.trim()),
+      positions: validPositions,
       phone: cleanPhone,
       whatsapp: cleanPhone,
+      ...(trimmedImageUrl ? { imageUrl: trimmedImageUrl } : {}),
       startDate: start.toISOString().slice(0, 10),
       endDate: end.toISOString().slice(0, 10),
       days,
@@ -88,6 +103,8 @@ export function JobAdsModule() {
     setCompanyName('');
     setPlace('');
     setPhone('');
+    setImageUrl('');
+    setPositions([{ role: 'Sales Executive', vacancies: 2 }]);
     setFormError('');
     setShowCreate(false);
   };
@@ -190,20 +207,61 @@ export function JobAdsModule() {
             />
           </div>
 
+          {/* Optional Banner / Shop Image */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-slate-200">Open Positions &amp; Vacancies</span>
+            <label className="block font-bold text-slate-200">Ad / Shop Image (Optional)</label>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <div className="relative flex-1 min-w-0">
+                <ImagePlus className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="url"
+                  placeholder="Paste image link (https://...)"
+                  value={imageUrl}
+                  onChange={(e) => {
+                    setFormError('');
+                    setImageUrl(e.target.value);
+                  }}
+                  className="w-full min-w-0 pl-9 pr-9 py-2.5 rounded-xl glass-input"
+                />
+                {imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl('')}
+                    aria-label="Clear image URL"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              {imageUrl.trim() && /^https?:\/\/.+/i.test(imageUrl.trim()) && (
+                <img
+                  src={imageUrl.trim()}
+                  alt="Ad preview"
+                  className="w-16 h-11 rounded-lg object-cover border border-white/15 shrink-0 bg-white/5"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-slate-200">Open Positions &amp; Vacancies ({positions.length}/10)</span>
               <button
                 type="button"
+                disabled={positions.length >= 10}
                 onClick={() => setPositions((p) => [...p, { role: '', vacancies: 1 }])}
-                className="text-[#FBBF24] font-bold hover:underline"
+                className="text-[#FBBF24] font-bold hover:underline disabled:opacity-40 disabled:no-underline"
               >
                 + Add another position
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {positions.map((pos, idx) => (
-                <div key={idx} className="flex gap-2">
+                <div key={idx} className="flex items-center gap-2 min-w-0">
                   <input
                     type="text"
                     placeholder="Position (e.g. Manager)"
@@ -213,19 +271,32 @@ export function JobAdsModule() {
                         prev.map((item, i) => (i === idx ? { ...item, role: e.target.value } : item))
                       )
                     }
-                    className="flex-1 px-3 py-2 rounded-xl glass-input"
+                    className="flex-1 min-w-0 px-3 py-2 rounded-xl glass-input"
                   />
                   <input
                     type="number"
                     min={1}
+                    max={1000}
+                    aria-label={`Vacancies for position ${idx + 1}`}
                     value={pos.vacancies}
                     onChange={(e) =>
                       setPositions((prev) =>
                         prev.map((item, i) => (i === idx ? { ...item, vacancies: Number(e.target.value) } : item))
                       )
                     }
-                    className="w-20 px-3 py-2 rounded-xl glass-input"
+                    className="w-16 sm:w-20 px-2.5 py-2 rounded-xl glass-input shrink-0"
                   />
+                  {positions.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setPositions((prev) => prev.filter((_, i) => i !== idx))}
+                      aria-label={`Remove position ${idx + 1}`}
+                      title="Remove position"
+                      className="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -285,9 +356,20 @@ export function JobAdsModule() {
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#B45309]/25 to-[#F59E0B]/15 border border-[#B45309]/30 flex items-center justify-center shrink-0">
-                      <Building2 className="w-5 h-5 text-[#FBBF24]" />
-                    </div>
+                    {ad.imageUrl ? (
+                      <img
+                        src={ad.imageUrl}
+                        alt={ad.companyName}
+                        className="w-11 h-11 rounded-2xl object-cover border border-white/15 shrink-0 bg-white/5"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#B45309]/25 to-[#F59E0B]/15 border border-[#B45309]/30 flex items-center justify-center shrink-0">
+                        <Building2 className="w-5 h-5 text-[#FBBF24]" />
+                      </div>
+                    )}
                     <div className="min-w-0">
                       <h3 className="font-heading font-bold text-base text-white truncate">{ad.companyName}</h3>
                       <p className="text-xs text-slate-400 mt-0.5 truncate">
@@ -313,9 +395,9 @@ export function JobAdsModule() {
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
-                  {ad.positions.map((pos) => (
+                  {ad.positions.map((pos, posIdx) => (
                     <span
-                      key={pos.role}
+                      key={`${pos.role}-${posIdx}`}
                       className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-xs font-semibold text-slate-200"
                     >
                       {pos.role}: <span className="text-[#FBBF24]">{pos.vacancies}</span>
