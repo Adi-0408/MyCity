@@ -10,6 +10,7 @@ import {
   Building2,
   Trash2,
   ImagePlus,
+  Upload,
   X,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -31,6 +32,8 @@ export function JobAdsModule() {
   const [experience, setExperience] = useState('1–2 years');
   const [phone, setPhone] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [imageName, setImageName] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [formError, setFormError] = useState('');
   const [days, setDays] = useState(5);
   const [positions, setPositions] = useState([{ role: 'Sales Executive', vacancies: 2 }]);
@@ -52,6 +55,56 @@ export function JobAdsModule() {
     });
   };
 
+  const isValidImageSource = (val) => /^https?:\/\/.+/i.test(val) || /^data:image\/[a-zA-Z0-9.+-]+;base64,.+/.test(val);
+
+  const handleImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setFormError('');
+    if (!file.type.startsWith('image/')) {
+      setFormError('Please select a valid image file (JPG, PNG, or WebP).');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setFormError('Image must be smaller than 8 MB.');
+      return;
+    }
+    setUploadingImage(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth = 900;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.78);
+        if (compressed.length > 700000) {
+          setFormError('Image is too large even after compression. Try a smaller image.');
+          setUploadingImage(false);
+          return;
+        }
+        setImageUrl(compressed);
+        setImageName(file.name);
+        setUploadingImage(false);
+      };
+      img.onerror = () => {
+        setFormError('Could not read the selected image. Please try another file.');
+        setUploadingImage(false);
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.onerror = () => {
+      setFormError('Failed to read the selected file.');
+      setUploadingImage(false);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleCreateSubmit = (e) => {
     e.preventDefault();
     setFormError('');
@@ -65,8 +118,12 @@ export function JobAdsModule() {
       return;
     }
     const trimmedImageUrl = imageUrl.trim();
-    if (trimmedImageUrl && !/^https?:\/\/.+/i.test(trimmedImageUrl)) {
-      setFormError('Image URL must start with https:// or http://');
+    if (trimmedImageUrl && !isValidImageSource(trimmedImageUrl)) {
+      setFormError('Please enter an https:// / http:// image link, a data:image base64 URL, or upload an image.');
+      return;
+    }
+    if (trimmedImageUrl.length > 700000) {
+      setFormError('Image data is too large. Please upload a smaller image or use an https:// link.');
       return;
     }
     const validPositions = positions.filter((p) => p.role.trim());
@@ -105,6 +162,7 @@ export function JobAdsModule() {
     setPlace('');
     setPhone('');
     setImageUrl('');
+    setImageName('');
     setPositions([{ role: 'Sales Executive', vacancies: 2 }]);
     setFormError('');
     setShowCreate(false);
@@ -215,11 +273,13 @@ export function JobAdsModule() {
               <div className="relative flex-1 min-w-0">
                 <ImagePlus className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
-                  type="url"
-                  placeholder="Paste image link (https://...)"
-                  value={imageUrl}
+                  type="text"
+                  placeholder="Paste image link (https://...) or base64 data URL"
+                  value={imageName ? `Uploaded: ${imageName}` : imageUrl}
+                  readOnly={Boolean(imageName)}
                   onChange={(e) => {
                     setFormError('');
+                    setImageName('');
                     setImageUrl(e.target.value);
                   }}
                   className="w-full min-w-0 pl-9 pr-9 py-2.5 rounded-xl glass-input"
@@ -227,15 +287,34 @@ export function JobAdsModule() {
                 {imageUrl && (
                   <button
                     type="button"
-                    onClick={() => setImageUrl('')}
-                    aria-label="Clear image URL"
+                    onClick={() => {
+                      setImageUrl('');
+                      setImageName('');
+                    }}
+                    aria-label="Clear image"
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
-              {imageUrl.trim() && /^https?:\/\/.+/i.test(imageUrl.trim()) && (
+
+              <label
+                className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 font-bold whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
+                  uploadingImage ? 'opacity-60 pointer-events-none' : ''
+                }`}
+              >
+                <Upload className="w-3.5 h-3.5 text-[#FBBF24]" />
+                <span>{uploadingImage ? 'Processing...' : 'Upload Image'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="sr-only"
+                />
+              </label>
+
+              {imageUrl.trim() && isValidImageSource(imageUrl.trim()) && (
                 <img
                   src={imageUrl.trim()}
                   alt="Ad preview"
