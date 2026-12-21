@@ -179,8 +179,8 @@ export function AdminLayout() {
 
     return (
       <div
-        className={`relative flex flex-col h-full glass-panel rounded-[24px] transition-[width] duration-200 ease-out ${
-          isMini ? 'w-[76px]' : 'w-[268px]'
+        className={`relative flex flex-col h-full glass-panel rounded-[20px] sm:rounded-[24px] transition-[width] duration-200 ease-out ${
+          isMobile ? 'w-[min(280px,84vw)]' : isMini ? 'w-[76px]' : 'w-[268px]'
         }`}
       >
         {/* Edge Collapse Toggle on Desktop */}
@@ -351,21 +351,21 @@ export function AdminLayout() {
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
 
       {/* Main Floating Layout aligned flush top & bottom on desktop */}
-      <div className="relative z-10 max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-5 flex gap-4 sm:gap-5 min-h-screen lg:h-full">
+      <div className="relative z-10 max-w-[1600px] mx-auto p-2 sm:p-4 lg:p-5 flex gap-4 sm:gap-5 min-h-screen lg:h-full">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block shrink-0 h-full">{renderSidebarInner(false)}</aside>
 
         {/* Mobile Drawer */}
         {sidebarOpen && (
-          <div className="lg:hidden fixed inset-0 z-50 flex p-3 overflow-hidden overscroll-contain" role="presentation">
+          <div className="lg:hidden fixed inset-0 z-50 flex p-2.5 sm:p-3 overflow-hidden overscroll-contain" role="presentation">
             <div className="fixed inset-0 bg-black/75 backdrop-blur-sm touch-none" onClick={() => setSidebarOpen(false)} />
             <div ref={mobileDrawerRef} className="relative z-10 h-full overflow-hidden overscroll-contain" role="dialog" aria-modal="true" aria-label="Admin navigation">{renderSidebarInner(true)}</div>
           </div>
         )}
 
         {/* Right Main Frosted Panel */}
-        <div className="flex-1 min-w-0 glass-panel rounded-[24px] flex flex-col lg:h-full overflow-hidden">
-          <header className="shrink-0 min-h-[72px] px-4 sm:px-6 border-b border-white/10 bg-white/[0.02] flex items-center justify-between gap-3 py-2">
+        <div className="flex-1 min-w-0 glass-panel rounded-[20px] sm:rounded-[24px] flex flex-col lg:h-full overflow-hidden">
+          <header className="sticky top-0 z-20 lg:static shrink-0 min-h-[64px] sm:min-h-[72px] px-3 sm:px-6 border-b border-white/10 bg-[#0E1627]/95 backdrop-blur-md lg:bg-white/[0.02] lg:backdrop-blur-none flex items-center justify-between gap-2 sm:gap-3 py-2">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
@@ -424,7 +424,7 @@ export function AdminLayout() {
               </span>
               <Link
                 to="/"
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full coral-pill-glow text-white text-xs font-bold hover:opacity-95 transition-opacity whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full coral-pill-glow text-white text-xs font-bold hover:opacity-95 transition-opacity whitespace-nowrap"
               >
                 <span>View Site</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -432,7 +432,7 @@ export function AdminLayout() {
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto thin-scroll p-4 sm:p-6 lg:p-7">
+          <main className="flex-1 overflow-y-auto thin-scroll p-3 sm:p-6 lg:p-7">
             {(dbError || writeError) && (
               <div
                 role="alert"

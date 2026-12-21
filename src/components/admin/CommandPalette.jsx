@@ -77,7 +77,7 @@ export function CommandPalette({ open, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-start justify-center pt-[12vh] p-4"
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-start justify-center pt-[8vh] sm:pt-[12vh] p-3 sm:p-4 overscroll-contain touch-none"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -86,7 +86,7 @@ export function CommandPalette({ open, onClose }) {
       <div
         ref={dialogRef}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl glass-panel rounded-[22px] overflow-hidden border border-white/15 shadow-2xl"
+        className="w-full max-w-xl glass-panel rounded-[20px] sm:rounded-[22px] overflow-hidden border border-white/15 shadow-2xl touch-auto"
       >
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
           <Search className="w-4 h-4 text-[#FBBF24] shrink-0" />
@@ -108,7 +108,7 @@ export function CommandPalette({ open, onClose }) {
           </button>
         </div>
 
-        <div className="max-h-[55vh] overflow-y-auto thin-scroll p-3 space-y-4">
+        <div className="max-h-[68vh] sm:max-h-[55vh] overflow-y-auto overscroll-contain thin-scroll p-3 space-y-4">
           {matchedModules.length > 0 && (
             <div className="space-y-1">
               <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Modules</p>

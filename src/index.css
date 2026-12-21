@@ -382,11 +382,27 @@ html.lenis body {
   overscroll-behavior: contain;
 }
 @media (max-width: 639px) {
+  .admin-app .admin-module {
+    padding-bottom: max(2.25rem, env(safe-area-inset-bottom));
+  }
   .admin-app .admin-module .glass-card {
-    border-radius: 18px;
+    border-radius: 16px;
   }
   .admin-app .admin-module .overflow-x-auto {
     scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .admin-app input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+  .admin-app select,
+  .admin-app textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .admin-app .admin-module th,
+  .admin-app .admin-module td {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
   }
   .hero-copy h1 {
     max-width: 15ch;

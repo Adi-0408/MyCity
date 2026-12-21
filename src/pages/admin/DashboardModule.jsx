@@ -87,9 +87,9 @@ export function DashboardModule() {
     });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Top 4 Frosted KPI Bento Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {kpis.map((card, idx) => {
           const Icon = card.icon;
           const body = (
@@ -97,21 +97,21 @@ export function DashboardModule() {
               initial={reducedMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.22, delay: reducedMotion ? 0 : Math.min(idx * 0.025, 0.08), ease: [0.22, 1, 0.36, 1] }}
-              className="h-full glass-card rounded-[20px] p-5 hover:border-white/20 transition-colors flex flex-col justify-between gap-4"
+              className="h-full glass-card rounded-[16px] sm:rounded-[20px] p-3.5 sm:p-5 hover:border-white/20 transition-colors flex flex-col justify-between gap-2.5 sm:gap-4"
             >
-              <div className="flex items-center gap-2.5">
-                <div className={`w-7 h-7 rounded-full border flex items-center justify-center ${card.badgeBg}`}>
-                  <Icon className="w-3.5 h-3.5" />
+              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                <div className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center shrink-0 ${card.badgeBg}`}>
+                  <Icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 </div>
-                <span className="text-xs font-medium text-slate-300">{card.label}</span>
+                <span className="text-[11px] sm:text-xs font-medium text-slate-300 leading-tight truncate">{card.label}</span>
               </div>
 
-              <div className="flex items-baseline justify-between gap-2">
-                <div className="flex items-baseline gap-2.5">
-                  <span className="font-heading font-extrabold text-2xl sm:text-3xl text-white">{card.value}</span>
-                  <span className="text-[11px] font-bold text-emerald-400">{card.delta}</span>
+              <div className="flex items-baseline justify-between gap-1.5 sm:gap-2">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+                  <span className="font-heading font-extrabold text-xl sm:text-3xl text-white">{card.value}</span>
+                  <span className="text-[10px] sm:text-[11px] font-bold text-emerald-400">{card.delta}</span>
                 </div>
-                {card.to && <ArrowRight className="w-4 h-4 text-slate-400" />}
+                {card.to && <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />}
               </div>
             </motion.div>
           );
@@ -126,7 +126,7 @@ export function DashboardModule() {
       </div>
 
       {/* Center Bento Row: Gradient Bar Chart (2/3) + Animated Circular Ring Gauge (1/3) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         <div className="lg:col-span-8">
           <GradientBarChart
             data={chartData}
@@ -147,9 +147,9 @@ export function DashboardModule() {
       </div>
 
       {/* Bottom Row: Who Paid & What They Added + Audit Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-7 glass-card rounded-[22px] p-5 sm:p-6 flex flex-col justify-between space-y-4">
-          <div className="flex items-center justify-between gap-2">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+        <div className="lg:col-span-7 glass-card rounded-[20px] sm:rounded-[22px] p-4 sm:p-6 flex flex-col justify-between space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-heading font-bold text-base text-white">
               Who Paid &amp; What They Added (Live Now)
             </h2>
@@ -204,7 +204,7 @@ export function DashboardModule() {
           </div>
         </div>
 
-        <div className="lg:col-span-5 glass-card rounded-[22px] p-5 sm:p-6 flex flex-col space-y-3">
+        <div className="lg:col-span-5 glass-card rounded-[20px] sm:rounded-[22px] p-4 sm:p-6 flex flex-col space-y-3">
           <h2 className="font-heading font-bold text-base text-white">Recent Platform &amp; Audit Feed</h2>
           <div className="space-y-2.5 text-xs">
             {db.auditLogs.length === 0 ? (
