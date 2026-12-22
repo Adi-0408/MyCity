@@ -9,8 +9,6 @@ import {
   ShieldCheck,
   Phone,
   Search,
-  ChevronDown,
-  ChevronUp,
   ArrowUp,
   ArrowDown,
   Wrench,
@@ -243,7 +241,6 @@ export function CategoriesModule() {
   const [searchQuery, setSearchQuery] = useState('');
   const [previewTab, setPreviewTab] = useState('form');
   const [showPreviewMobile, setShowPreviewMobile] = useState(false);
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const [savedToast, setSavedToast] = useState('');
   const [confirmDeleteCat, setConfirmDeleteCat] = useState(null);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
@@ -271,11 +268,6 @@ export function CategoriesModule() {
 
   const isNew = selectedId === '__new__' || !draftCat.id;
   const isDirty = useMemo(() => snapshot(draftCat, draftFields) !== baselineSnap, [draftCat, draftFields, baselineSnap]);
-
-  const availableLocations = useMemo(() => {
-    const locs = Array.isArray(db.locations) ? db.locations : [];
-    return locs.filter((l) => l.active !== false);
-  }, [db.locations]);
 
   const filteredCategories = db.categories.filter((cat) => {
     const q = searchQuery.trim().toLowerCase();
@@ -433,17 +425,6 @@ export function CategoriesModule() {
 
   const removeField = (idx) => {
     setDraftFields((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  const toggleTown = (townId) => {
-    setDraftCat((prev) => {
-      const current = Array.isArray(prev.townIds) ? prev.townIds : [];
-      const exists = current.includes(townId);
-      return {
-        ...prev,
-        townIds: exists ? current.filter((id) => id !== townId) : [...current, townId],
-      };
-    });
   };
 
   const handleSave = (overrideStatus) => {
@@ -966,98 +947,6 @@ export function CategoriesModule() {
               />
               <span>Ask providers to upload Aadhaar Card when signing up</span>
             </label>
-
-            {/* Collapsible More Options */}
-            <div className="rounded-xl border border-white/10 bg-white/[0.02]">
-              <button
-                type="button"
-                onClick={() => setShowAdvanced((v) => !v)}
-                className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-slate-300 hover:text-white"
-              >
-                <span>More Options (Type, Parent, Specific Towns)</span>
-                {showAdvanced ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </button>
-              {showAdvanced && (
-                <div className="px-4 pb-4 pt-3 border-t border-white/10 space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-semibold text-slate-300 mb-1">Service Type</label>
-                      <select
-                        value={draftCat.type || 'service_profile'}
-                        onChange={(e) => setDraftCat({ ...draftCat, type: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl glass-input"
-                      >
-                        <option value="service_profile" className="bg-slate-900">Local Service (default)</option>
-                        <option value="vehicle_service" className="bg-slate-900">Vehicle / Driver Service</option>
-                        <option value="job_ad" className="bg-slate-900">Job Listing</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block font-semibold text-slate-300 mb-1">Show Inside Another Category (Optional)</label>
-                      <select
-                        value={draftCat.parentId || ''}
-                        onChange={(e) => setDraftCat({ ...draftCat, parentId: e.target.value || null })}
-                        className="w-full px-3 py-2 rounded-xl glass-input"
-                      >
-                        <option value="" className="bg-slate-900">None (Top Level)</option>
-                        {db.categories
-                          .filter((c) => c.id !== draftCat.id)
-                          .map((c) => (
-                            <option key={c.id} value={c.id} className="bg-slate-900">
-                              {c.nameEn}
-                            </option>
-                          ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2 pt-1">
-                    <label className="inline-flex items-center gap-2 font-semibold text-slate-200 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={draftCat.allTowns !== false}
-                        onChange={(e) => setDraftCat({ ...draftCat, allTowns: e.target.checked })}
-                        className="accent-[#9333EA] w-4 h-4"
-                      />
-                      <span>Available in All Towns</span>
-                    </label>
-
-                    {draftCat.allTowns === false && (
-                      <div className="p-3 rounded-xl bg-black/20 border border-white/10 space-y-2">
-                        <p className="text-[11px] text-slate-300 font-medium">Choose which towns can see this category:</p>
-                        {availableLocations.length > 0 ? (
-                          <div className="flex flex-wrap gap-2">
-                            {availableLocations.map((loc) => {
-                              const checked = Array.isArray(draftCat.townIds) && draftCat.townIds.includes(loc.id);
-                              return (
-                                <button
-                                  key={loc.id}
-                                  type="button"
-                                  onClick={() => toggleTown(loc.id)}
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
-                                    checked
-                                      ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
-                                      : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/10'
-                                  }`}
-                                >
-                                  {checked && <Check className="w-3 h-3" />}
-                                  <span>{loc.nameEn}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <p className="text-[11px] text-amber-300">
-                            No locations configured yet. Add towns in the Locations section first.
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
           </section>
 
           {/* Section 2: Signup Questions */}
