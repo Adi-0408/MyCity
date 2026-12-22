@@ -24,6 +24,7 @@ export function DashboardModule() {
   const newPaidProviders = db.providers.filter((p) => p.status === 'active' && !p.adminReviewed);
   const activeProviders = db.providers.filter((p) => p.status === 'active');
   const liveAds = db.jobAds.filter((a) => a.status === 'live');
+  const pendingAds = db.jobAds.filter((a) => a.status === 'pending_approval');
   const inspectedCount = db.providers.filter((p) => p.adminReviewed).length;
   const inspectedPct = db.providers.length ? Math.round((inspectedCount / db.providers.length) * 100) : 100;
 
@@ -62,8 +63,8 @@ export function DashboardModule() {
     {
       label: 'Live Job Ads',
       value: liveAds.length,
-      delta: 'Instant',
-      deltaGood: true,
+      delta: pendingAds.length > 0 ? `${pendingAds.length} pending` : 'Approval On',
+      deltaGood: pendingAds.length === 0,
       icon: Briefcase,
       badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
       to: canAccessModule(adminUser.role, 'ads') ? '/admin/ads' : null,

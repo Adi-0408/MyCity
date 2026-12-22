@@ -46,6 +46,18 @@ export function JobAdsModule() {
   const gstAmount = Math.round((baseAmount * gstRate) / 100);
   const totalAmount = baseAmount + gstAmount;
 
+  const handleApprove = (ad) => {
+    const start = new Date();
+    const end = new Date();
+    const durationDays = Math.max(1, Number(ad.days || 1));
+    end.setDate(start.getDate() + durationDays);
+    updateJobAdStatus(ad.id, 'live', {
+      adminReviewed: true,
+      startDate: start.toISOString().slice(0, 10),
+      endDate: end.toISOString().slice(0, 10),
+    });
+  };
+
   const handleExtend = (ad) => {
     const end = new Date(ad.endDate);
     end.setDate(end.getDate() + 2);
@@ -155,7 +167,7 @@ export function JobAdsModule() {
       baseAmount,
       gstAmount,
       totalAmount,
-      status: 'live',
+      status: 'pending_approval',
       adminReviewed: false,
     });
     setCompanyName('');
@@ -172,18 +184,25 @@ export function JobAdsModule() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          {['all', 'live', 'scheduled', 'expired', 'rejected'].map((st) => (
+          {[
+            { key: 'all', label: 'All' },
+            { key: 'pending_approval', label: 'Pending Approval' },
+            { key: 'live', label: 'Live' },
+            { key: 'scheduled', label: 'Scheduled' },
+            { key: 'expired', label: 'Expired' },
+            { key: 'rejected', label: 'Rejected' },
+          ].map(({ key: st, label }) => (
             <button
               key={st}
               type="button"
               onClick={() => setStatusTab(st)}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold capitalize transition-all ${
+              className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
                 statusTab === st
                   ? 'coral-pill-glow text-white'
                   : 'bg-white/[0.06] border border-white/10 text-slate-300 hover:bg-white/10'
               }`}
             >
-              {st} ({st === 'all' ? db.jobAds.length : db.jobAds.filter((a) => a.status === st).length})
+              {label} ({st === 'all' ? db.jobAds.length : db.jobAds.filter((a) => a.status === st).length})
             </button>
           ))}
         </div>
@@ -204,7 +223,7 @@ export function JobAdsModule() {
           onSubmit={handleCreateSubmit}
           className="glass-card rounded-[22px] border border-[#9333EA]/40 p-5 sm:p-6 space-y-4 text-xs"
         >
-          <h2 className="font-heading font-bold text-base text-white">New Multi-Role Business Ad (Instant Live on Pay)</h2>
+          <h2 className="font-heading font-bold text-base text-white">New Multi-Role Business Ad (Pending Admin Approval)</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input
               type="text"
@@ -404,9 +423,9 @@ export function JobAdsModule() {
 
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
+              className="px-5 py-2.5 rounded-full coral-pill-glow hover:opacity-95 text-white font-bold"
             >
-              Pay &amp; Go Live Now
+              Submit for Approval
             </button>
           </div>
           {formError && (
@@ -459,9 +478,11 @@ export function JobAdsModule() {
                   </div>
 
                   <span
-                    className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold capitalize border ${
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
                       ad.status === 'live'
                         ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                        : ad.status === 'pending_approval'
+                        ? 'bg-amber-500/15 border-amber-400/35 text-amber-200'
                         : ad.status === 'expired'
                         ? 'bg-white/10 border-white/15 text-slate-300'
                         : ad.status === 'rejected'
@@ -470,7 +491,8 @@ export function JobAdsModule() {
                     }`}
                   >
                     {ad.status === 'live' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}
-                    {ad.status}
+                    {ad.status === 'pending_approval' && <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse" />}
+                    {ad.status === 'pending_approval' ? 'Pending Approval' : ad.status}
                   </span>
                 </div>
 
@@ -511,10 +533,11 @@ export function JobAdsModule() {
               {ad.status !== 'live' && (
                 <button
                   type="button"
-                  onClick={() => updateJobAdStatus(ad.id, 'live')}
+                  onClick={() => (ad.status === 'pending_approval' ? handleApprove(ad) : updateJobAdStatus(ad.id, 'live'))}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 text-xs font-bold"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Restore Live
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {ad.status === 'pending_approval' ? 'Approve & Publish' : 'Restore Live'}
                 </button>
               )}
               <button

@@ -34,7 +34,7 @@ export function JobsSection({ onScrollTo }) {
   }, [userPickedDistrict, reducedMotion]);
 
   const activeDistrict = CONFIG.jobDistricts[selectedDistrictIdx];
-  const liveAds = db.jobAds.filter((ad) => ad.status === 'live' || ad.status === 'scheduled');
+  const liveAds = db.jobAds.filter((ad) => ad.status === 'live');
   const matchingAds = liveAds.filter((ad) => ad.districtId === activeDistrict.id);
   const displayedAds = (matchingAds.length > 0 ? matchingAds : liveAds).slice(0, 2);
 

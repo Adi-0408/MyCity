@@ -141,7 +141,7 @@ export function AdminLayout() {
   }
 
   const newPaidCount = db.providers.filter((p) => p.status === 'active' && !p.adminReviewed).length;
-  const liveAdsUnreviewed = db.jobAds.filter((a) => a.status === 'live' && a.adminReviewed === false).length;
+  const pendingAdsCount = db.jobAds.filter((a) => a.status === 'pending_approval').length;
 
   const currentModule =
     ADMIN_MODULES.find((m) =>
@@ -153,7 +153,7 @@ export function AdminLayout() {
   const allowedModules = ADMIN_MODULES.filter((m) => m.roles.includes(adminUser.role));
 
   const renderBadge = (key, compact) => {
-    const count = key === 'approvals' ? newPaidCount : key === 'ads' ? liveAdsUnreviewed : 0;
+    const count = key === 'approvals' ? newPaidCount : key === 'ads' ? pendingAdsCount : 0;
     if (!count) return null;
     if (compact) {
       return (
@@ -389,7 +389,7 @@ export function AdminLayout() {
                   {currentModule.label}
                 </h1>
                 <p className="text-[11px] text-slate-400 truncate hidden sm:block">
-                  Sangli Region • Instant Live After Payment • Full Admin Visibility
+                  Sangli Region • Admin Approval Before Ads Go Live • Full Visibility
                 </p>
               </div>
             </div>

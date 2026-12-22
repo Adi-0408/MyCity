@@ -351,7 +351,7 @@ export function StoreProvider({ children }) {
         }
       } else {
         attachCollection('categories', query(collection(firestore, SERVICES_COLLECTION), where('status', '==', 'published')));
-        attachCollection('jobAds', query(collection(firestore, 'jobAds'), where('status', 'in', ['live', 'scheduled'])));
+        attachCollection('jobAds', query(collection(firestore, 'jobAds'), where('status', '==', 'live')));
       }
     };
 
@@ -777,7 +777,15 @@ export function StoreProvider({ children }) {
         const target = dbRef.current.jobAds.find((a) => a.id === adId);
         if (!target) return;
         await commitInBatches([
-          { type: 'update', ref: doc(firestore, 'jobAds', adId), data: { status, ...extra } },
+          {
+            type: 'update',
+            ref: doc(firestore, 'jobAds', adId),
+            data: {
+              status,
+              ...(status === 'live' || status === 'rejected' ? { adminReviewed: true } : {}),
+              ...extra,
+            },
+          },
         ]);
       }),
     [runDbWrite]
@@ -841,6 +849,7 @@ export function StoreProvider({ children }) {
           totalVacancies,
           paymentStatus: 'paid',
           gatewayId,
+          status: ad.status || 'pending_approval',
           adminReviewed: ad.adminReviewed ?? false,
           createdAt: now,
         };
