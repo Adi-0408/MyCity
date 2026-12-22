@@ -10,7 +10,6 @@ import { JobAdsModule } from './JobAdsModule';
 import { CustomersModule } from './CustomersModule';
 import { PaymentsModule } from './PaymentsModule';
 import { ReportsModule } from './ReportsModule';
-import { AdminUsersModule } from './AdminUsersModule';
 
 export default function AdminRoutes() {
   return (
@@ -26,7 +25,6 @@ export default function AdminRoutes() {
         <Route path="customers" element={<CustomersModule />} />
         <Route path="payments" element={<PaymentsModule />} />
         <Route path="reports" element={<ReportsModule />} />
-        <Route path="users" element={<AdminUsersModule />} />
       </Route>
       <Route path="*" element={<Navigate to="/admin" replace />} />
     </Routes>

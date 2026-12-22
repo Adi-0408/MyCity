@@ -16,7 +16,6 @@ export const ADMIN_MODULES = [
   { key: 'customers', path: '/admin/customers', label: 'Customers', group: 'ops', roles: ['super_admin'] },
   { key: 'payments', path: '/admin/payments', label: 'Pricing & Payments', group: 'finance', roles: ['super_admin'] },
   { key: 'reports', path: '/admin/reports', label: 'Reports & Call Logs', group: 'finance', roles: ['super_admin'] },
-  { key: 'users', path: '/admin/users', label: 'Audit Log', group: 'setup', roles: ['super_admin'] },
 ];
 
 export function canAccessModule(role, moduleKey) {

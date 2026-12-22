@@ -5,7 +5,6 @@ import {
   Users,
   IndianRupee,
   ArrowRight,
-  ShieldAlert,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useMyCityStore } from '../../data/store';
@@ -146,9 +145,9 @@ export function DashboardModule() {
         </div>
       </div>
 
-      {/* Bottom Row: Who Paid & What They Added + Audit Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-        <div className="lg:col-span-7 glass-card rounded-[20px] sm:rounded-[22px] p-4 sm:p-6 flex flex-col justify-between space-y-4">
+      {/* Bottom Row: Who Paid & What They Added */}
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 items-stretch">
+        <div className="glass-card rounded-[20px] sm:rounded-[22px] p-4 sm:p-6 flex flex-col justify-between space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-heading font-bold text-base text-white">
               Who Paid &amp; What They Added (Live Now)
@@ -200,28 +199,6 @@ export function DashboardModule() {
                   </div>
                 );
               })
-            )}
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 glass-card rounded-[20px] sm:rounded-[22px] p-4 sm:p-6 flex flex-col space-y-3">
-          <h2 className="font-heading font-bold text-base text-white">Recent Platform &amp; Audit Feed</h2>
-          <div className="space-y-2.5 text-xs">
-            {db.auditLogs.length === 0 ? (
-              <p className="py-6 text-slate-400">No platform audit activity recorded yet.</p>
-            ) : (
-              db.auditLogs.slice(0, 4).map((log) => (
-                <div
-                  key={log.id}
-                  className="p-3 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-start gap-2.5"
-                >
-                  <ShieldAlert className="w-4 h-4 text-[#FBBF24] shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-slate-200 leading-snug">{log.action}</p>
-                    <p className="text-[10px] text-slate-400 mt-1">{log.actorEmail}</p>
-                  </div>
-                </div>
-              ))
             )}
           </div>
         </div>

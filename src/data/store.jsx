@@ -3,9 +3,7 @@ import {
   collection,
   doc,
   getDocs,
-  limit,
   onSnapshot,
-  orderBy,
   query,
   runTransaction,
   updateDoc,
@@ -40,7 +38,6 @@ const COLLECTION_NAMES = [
   'users',
   'callLogs',
   'admins',
-  'auditLogs',
 ];
 
 const CATEGORY_TYPE_LABELS = {
@@ -65,7 +62,6 @@ const SORT_COMPARATORS = {
   users: byDescIso('createdAt'),
   callLogs: byDescIso('timestamp'),
   admins: (a, b) => String(a.id || '').localeCompare(String(b.id || '')),
-  auditLogs: byDescIso('timestamp'),
 };
 
 const StoreContext = createContext(null);
@@ -172,18 +168,6 @@ export function buildSeedOperations() {
     }
   }
   return ops;
-}
-
-function buildAuditEntry(action, actor, targetCollection = '', targetId = '') {
-  return {
-    id: makeId('aud'),
-    actorEmail: actor?.email || 'system@mycitysangli.in',
-    actorRole: actor?.role || 'system',
-    action,
-    targetCollection,
-    targetId,
-    timestamp: new Date().toISOString(),
-  };
 }
 
 function formatFirebaseError(err) {
@@ -365,9 +349,7 @@ export function StoreProvider({ children }) {
 
       if (adminUser) {
         for (const colName of COLLECTION_NAMES) {
-          const colRef = collection(firestore, colName);
-          const q = colName === 'auditLogs' ? query(colRef, orderBy('timestamp', 'desc'), limit(80)) : colRef;
-          attachCollection(colName, q);
+          attachCollection(colName, collection(firestore, colName));
         }
       } else {
         attachCollection('categories', query(collection(firestore, 'categories'), where('status', '==', 'published')));
@@ -427,12 +409,6 @@ export function StoreProvider({ children }) {
         const target = dbRef.current.providers.find((p) => p.id === providerId);
         if (!target) return;
         const actor = adminUserRef.current;
-        const audit = buildAuditEntry(
-          `Inspected paid submission for ${target.name} (${target.subscriptionPlanName || 'Subscription'} ₹${target.subscriptionAmount || 199} Paid ✓)`,
-          actor,
-          'providers',
-          providerId
-        );
         await commitInBatches([
           {
             type: 'update',
@@ -449,7 +425,6 @@ export function StoreProvider({ children }) {
               approvedAt: new Date().toISOString(),
             },
           },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -462,12 +437,6 @@ export function StoreProvider({ children }) {
       runDbWrite(async () => {
         const target = dbRef.current.providers.find((p) => p.id === providerId);
         if (!target) return;
-        const audit = buildAuditEntry(
-          `Rejected provider ${target.name}: ${reason || 'No reason'}`,
-          adminUserRef.current,
-          'providers',
-          providerId
-        );
         await commitInBatches([
           {
             type: 'update',
@@ -479,7 +448,6 @@ export function StoreProvider({ children }) {
               rejectReason: reason || 'Incomplete verification',
             },
           },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -491,12 +459,6 @@ export function StoreProvider({ children }) {
         const target = dbRef.current.providers.find((p) => p.id === providerId);
         if (!target) return;
         const note = reason || 'Please re-upload documents';
-        const audit = buildAuditEntry(
-          `Requested changes from ${target.name}: ${note}`,
-          adminUserRef.current,
-          'providers',
-          providerId
-        );
         await commitInBatches([
           {
             type: 'update',
@@ -508,7 +470,6 @@ export function StoreProvider({ children }) {
               rejectReason: note,
             },
           },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -519,12 +480,6 @@ export function StoreProvider({ children }) {
       runDbWrite(async () => {
         const target = dbRef.current.providers.find((p) => p.id === providerId);
         if (!target) return;
-        const audit = buildAuditEntry(
-          `Changed provider ${target.name} status to ${status}`,
-          adminUserRef.current,
-          'providers',
-          providerId
-        );
         await commitInBatches([
           {
             type: 'update',
@@ -534,7 +489,6 @@ export function StoreProvider({ children }) {
               isLive: status === 'active' && target.paymentStatus === 'paid',
             },
           },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -550,21 +504,7 @@ export function StoreProvider({ children }) {
     [runDbWrite]
   );
 
-  const logAadhaarView = useCallback(
-    (providerId) =>
-      runDbWrite(async () => {
-        const target = dbRef.current.providers.find((p) => p.id === providerId);
-        if (!target) return;
-        const audit = buildAuditEntry(
-          `Viewed private Aadhaar document for ${target.name} (${target.aadhaarMasked})`,
-          adminUserRef.current,
-          'providers',
-          providerId
-        );
-        await commitInBatches([{ type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit }]);
-      }),
-    [runDbWrite]
-  );
+  const logAadhaarView = useCallback(() => Promise.resolve({ ok: true }), []);
 
   // Categories & Dynamic Fields
   const saveCategory = useCallback(
@@ -655,18 +595,10 @@ export function StoreProvider({ children }) {
 
         const nextFieldIds = new Set(cleanedFields.map((f) => f.id));
         const obsoleteFields = prevFields.filter((f) => f.categoryId === catId && !nextFieldIds.has(f.id));
-        const audit = buildAuditEntry(
-          `${exists ? 'Updated' : 'Created'} category "${nextCategory.nameEn}" (${nextCategory.status})`,
-          adminUserRef.current,
-          'categories',
-          catId
-        );
-
         const ops = [
           { type: 'set', ref: doc(firestore, 'categories', catId), data: nextCategory },
           ...obsoleteFields.map((f) => ({ type: 'delete', ref: doc(firestore, 'categoryFields', f.id) })),
           ...cleanedFields.map((f) => ({ type: 'set', ref: doc(firestore, 'categoryFields', f.id), data: f })),
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ];
         await commitInBatches(ops);
       });
@@ -679,15 +611,8 @@ export function StoreProvider({ children }) {
   const toggleCategoryStatus = useCallback(
     (categoryId, status) =>
       runDbWrite(async () => {
-        const audit = buildAuditEntry(
-          `Set category ${categoryId} status -> ${status}`,
-          adminUserRef.current,
-          'categories',
-          categoryId
-        );
         await commitInBatches([
           { type: 'update', ref: doc(firestore, 'categories', categoryId), data: { status } },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -700,13 +625,6 @@ export function StoreProvider({ children }) {
         if (!target || target.type === 'job_ad') return;
         const fieldsToRemove = dbRef.current.categoryFields.filter((f) => f.categoryId === categoryId);
         const childCats = dbRef.current.categories.filter((c) => c.parentId === categoryId);
-        const audit = buildAuditEntry(
-          `Deleted category "${target.nameEn}" (${fieldsToRemove.length} form fields removed)`,
-          adminUserRef.current,
-          'categories',
-          categoryId
-        );
-
         const ops = [
           { type: 'delete', ref: doc(firestore, 'categories', categoryId) },
           ...childCats.map((c) => ({
@@ -715,7 +633,6 @@ export function StoreProvider({ children }) {
             data: { parentId: null },
           })),
           ...fieldsToRemove.map((f) => ({ type: 'delete', ref: doc(firestore, 'categoryFields', f.id) })),
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ];
         await commitInBatches(ops);
       }),
@@ -787,15 +704,8 @@ export function StoreProvider({ children }) {
           order,
           active: Boolean(plan.active ?? true),
         };
-        const audit = buildAuditEntry(
-          `${exists ? 'Updated' : 'Added'} subscription plan "${nextPlan.nameEn}" (₹${nextPlan.price}, ${nextPlan.durationDays}d)`,
-          adminUserRef.current,
-          'subscriptionPlans',
-          id
-        );
         await commitInBatches([
           { type: 'set', ref: doc(firestore, 'subscriptionPlans', id), data: nextPlan },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -806,15 +716,8 @@ export function StoreProvider({ children }) {
       runDbWrite(async () => {
         const target = (dbRef.current.subscriptionPlans || []).find((p) => p.id === planId);
         if (!target) return;
-        const audit = buildAuditEntry(
-          `Deleted subscription plan "${target.nameEn}" (₹${target.price})`,
-          adminUserRef.current,
-          'subscriptionPlans',
-          planId
-        );
         await commitInBatches([
           { type: 'delete', ref: doc(firestore, 'subscriptionPlans', planId) },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -852,15 +755,8 @@ export function StoreProvider({ children }) {
           descriptionMr,
           order: loc.order ?? dbRef.current.locations.length + 1,
         };
-        const audit = buildAuditEntry(
-          `${exists ? 'Updated' : 'Added'} location ${nextLoc.nameEn} (${nextLoc.level})`,
-          adminUserRef.current,
-          'locations',
-          id
-        );
         await commitInBatches([
           { type: 'set', ref: doc(firestore, 'locations', id), data: nextLoc },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -882,15 +778,8 @@ export function StoreProvider({ children }) {
       runDbWrite(async () => {
         const target = dbRef.current.jobAds.find((a) => a.id === adId);
         if (!target) return;
-        const audit = buildAuditEntry(
-          `Updated job ad "${target.companyName}" -> ${status}`,
-          adminUserRef.current,
-          'jobAds',
-          adId
-        );
         await commitInBatches([
           { type: 'update', ref: doc(firestore, 'jobAds', adId), data: { status, ...extra } },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -901,15 +790,8 @@ export function StoreProvider({ children }) {
       runDbWrite(async () => {
         const target = dbRef.current.jobAds.find((a) => a.id === adId);
         if (!target) return;
-        const audit = buildAuditEntry(
-          `Deleted job ad "${target.companyName}"`,
-          adminUserRef.current,
-          'jobAds',
-          adId
-        );
         await commitInBatches([
           { type: 'delete', ref: doc(firestore, 'jobAds', adId) },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -984,16 +866,9 @@ export function StoreProvider({ children }) {
           notes: `${newAd.days}-day job advertisement in ${newAd.place}`,
           createdAt: now,
         };
-        const audit = buildAuditEntry(
-          `Created job ad for ${newAd.companyName}`,
-          adminUserRef.current,
-          'jobAds',
-          id
-        );
         await commitInBatches([
           { type: 'set', ref: doc(firestore, 'jobAds', id), data: newAd },
           { type: 'set', ref: doc(firestore, 'payments', payEntry.id), data: payEntry },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -1006,15 +881,8 @@ export function StoreProvider({ children }) {
         const target = dbRef.current.users.find((u) => u.id === userId);
         if (!target) return;
         const nextStatus = target.status === 'blocked' ? 'active' : 'blocked';
-        const audit = buildAuditEntry(
-          `${nextStatus === 'blocked' ? 'Blocked' : 'Unblocked'} user ${target.name}`,
-          adminUserRef.current,
-          'users',
-          userId
-        );
         await commitInBatches([
           { type: 'update', ref: doc(firestore, 'users', userId), data: { status: nextStatus } },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -1026,19 +894,12 @@ export function StoreProvider({ children }) {
       runDbWrite(async () => {
         const target = dbRef.current.payments.find((p) => p.id === paymentId);
         if (!target || target.status === 'refunded') return;
-        const audit = buildAuditEntry(
-          `Issued refund of ₹${target.total} to ${target.userName} (${reason || 'Admin refund'})`,
-          adminUserRef.current,
-          'payments',
-          paymentId
-        );
         await commitInBatches([
           {
             type: 'update',
             ref: doc(firestore, 'payments', paymentId),
             data: { status: 'refunded', refundReason: reason || 'Admin initiated refund' },
           },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -1080,12 +941,6 @@ export function StoreProvider({ children }) {
         }
         if (tasks.length) await Promise.all(tasks);
 
-        const audit = buildAuditEntry(
-          `Updated platform settings (${Object.keys(nextPartial).join(', ')})`,
-          adminUserRef.current,
-          'settings',
-          SETTINGS_DOC_ID
-        );
         await commitInBatches([
           {
             type: 'set',
@@ -1093,7 +948,6 @@ export function StoreProvider({ children }) {
             data: nextPartial,
             options: { merge: true },
           },
-          { type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit },
         ]);
       }),
     [runDbWrite]
@@ -1144,13 +998,6 @@ export function StoreProvider({ children }) {
             { merge: true }
           );
         });
-        const audit = buildAuditEntry(
-          `Published home banner "${banner.titleEn}"`,
-          adminUserRef.current,
-          'settings',
-          SETTINGS_DOC_ID
-        );
-        await commitInBatches([{ type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit }]);
       }),
     [runDbWrite]
   );
@@ -1198,13 +1045,6 @@ export function StoreProvider({ children }) {
             { merge: true }
           );
         });
-        const audit = buildAuditEntry(
-          `Sent push campaign "${campaign.title}" to ${campaign.audience}`,
-          adminUserRef.current,
-          'settings',
-          SETTINGS_DOC_ID
-        );
-        await commitInBatches([{ type: 'set', ref: doc(firestore, 'auditLogs', audit.id), data: audit }]);
       }),
     [runDbWrite]
   );

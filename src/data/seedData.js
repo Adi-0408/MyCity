@@ -1282,6 +1282,4 @@ export const INITIAL_DB = {
       active: true,
     },
   ],
-
-  auditLogs: [],
 };
