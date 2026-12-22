@@ -63,7 +63,7 @@ export function ProvidersSection({ onScrollTo }) {
     <section
       id="providers"
       ref={sectionRef}
-      className="relative min-h-screen py-20 sm:py-24 flex flex-col justify-center bg-[#FFFBF5] overflow-hidden bg-grain"
+      className="relative min-h-screen py-20 sm:py-24 flex flex-col justify-center bg-[#FAF7FF] overflow-hidden bg-grain"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full space-y-12">
         {/* Header */}
@@ -71,10 +71,10 @@ export function ProvidersSection({ onScrollTo }) {
           <span className="inline-block px-3.5 py-1 rounded-full bg-[#10B981]/15 text-[#059669] text-xs font-semibold uppercase tracking-wider">
             {t.providers.eyebrow}
           </span>
-          <h2 className="font-heading font-bold text-3xl sm:text-4xl lg:text-5xl text-[#1E1B4B] leading-tight">
+          <h2 className="font-heading font-bold text-3xl sm:text-4xl lg:text-5xl text-[#1B0642] leading-tight">
             {t.providers.title}
           </h2>
-          <p className="text-sm sm:text-base text-[#1E1B4B]/75 leading-relaxed">
+          <p className="text-sm sm:text-base text-[#1B0642]/75 leading-relaxed">
             {t.providers.subtitle}
           </p>
         </div>
@@ -84,9 +84,9 @@ export function ProvidersSection({ onScrollTo }) {
           {/* Animated horizontal connector on desktop */}
           <div
             aria-hidden="true"
-            className="hidden lg:block absolute top-11 left-[8%] right-[8%] h-[3px] bg-[#1E1B4B]/10 rounded-full overflow-hidden"
+            className="hidden lg:block absolute top-11 left-[8%] right-[8%] h-[3px] bg-[#1B0642]/10 rounded-full overflow-hidden"
           >
-            <div ref={lineRef} className="w-full h-full bg-gradient-to-r from-[#1E1B4B] via-[#F59E0B] to-[#10B981] origin-left" />
+            <div ref={lineRef} className="w-full h-full bg-gradient-to-r from-[#1B0642] via-[#E11D84] to-[#10B981] origin-left" />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
@@ -102,8 +102,8 @@ export function ProvidersSection({ onScrollTo }) {
                   transition={{ duration: 0.35, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
                   className={`provider-node-card group relative rounded-[20px] p-5 border transition-all duration-300 hover:-translate-y-1 hover:shadow-card ${
                     isFinal
-                      ? 'bg-[#1E1B4B] text-[#FFFBF5] border-[#1E1B4B]'
-                      : 'bg-white text-[#1E1B4B] border-[#1E1B4B]/10 hover:border-[#F59E0B]/40 shadow-soft'
+                      ? 'bg-[#1B0642] text-[#FAF7FF] border-[#1B0642]'
+                      : 'bg-white text-[#1B0642] border-[#1B0642]/10 hover:border-[#E11D84]/40 shadow-soft'
                   }`}
                 >
                   {/* Animated Icon Badge */}
@@ -112,12 +112,12 @@ export function ProvidersSection({ onScrollTo }) {
                       whileHover={reducedMotion ? undefined : { scale: 1.08, rotate: idx === 2 ? 18 : 0 }}
                       className={`w-11 h-11 rounded-2xl flex items-center justify-center relative overflow-hidden ${
                         isFinal
-                          ? 'bg-[#10B981] text-[#1E1B4B]'
+                          ? 'bg-[#10B981] text-[#1B0642]'
                           : idx === 2
-                          ? 'bg-[#F59E0B]/20 text-[#D97706]'
+                          ? 'bg-[#E11D84]/20 text-[#BE185D]'
                           : idx === 3
                           ? 'bg-[#10B981]/15 text-[#059669]'
-                          : 'bg-[#1E1B4B]/10 text-[#1E1B4B]'
+                          : 'bg-[#1B0642]/10 text-[#1B0642]'
                       }`}
                     >
                       <Icon className="w-5 h-5" aria-hidden="true" />
@@ -127,7 +127,7 @@ export function ProvidersSection({ onScrollTo }) {
                           aria-hidden="true"
                           animate={{ y: [-18, 18, -18] }}
                           transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
-                          className="absolute inset-x-0 h-[2px] bg-[#F59E0B]"
+                          className="absolute inset-x-0 h-[2px] bg-[#E11D84]"
                         />
                       )}
                     </motion.div>
@@ -138,14 +138,14 @@ export function ProvidersSection({ onScrollTo }) {
                         {t.providers.nodeActiveBadge}
                       </span>
                     ) : (
-                      <span className="font-heading font-bold text-xs text-[#1E1B4B]/35">
+                      <span className="font-heading font-bold text-xs text-[#1B0642]/35">
                         0{idx + 1}
                       </span>
                     )}
                   </div>
 
                   <h3 className="font-heading font-semibold text-base">{node.title}</h3>
-                  <p className={`text-xs mt-1.5 leading-relaxed ${isFinal ? 'text-[#FFFBF5]/80' : 'text-[#1E1B4B]/70'}`}>
+                  <p className={`text-xs mt-1.5 leading-relaxed ${isFinal ? 'text-[#FAF7FF]/80' : 'text-[#1B0642]/70'}`}>
                     {node.desc}
                   </p>
                 </motion.div>
@@ -157,7 +157,7 @@ export function ProvidersSection({ onScrollTo }) {
         {/* Centered category showcase keeps every profession readable. */}
         <div className="profession-showcase" data-paused={marqueePaused} data-testid="profession-showcase">
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-6">
-            <h3 className="font-heading font-bold text-lg sm:text-xl text-[#1E1B4B]">
+            <h3 className="font-heading font-bold text-lg sm:text-xl text-[#1B0642]">
               {t.providers.popularProfessions}
             </h3>
             <button
@@ -165,7 +165,7 @@ export function ProvidersSection({ onScrollTo }) {
               onClick={() => setMarqueePaused((p) => !p)}
               aria-label={marqueePaused ? t.providers.playCategories : t.providers.pauseCategories}
               aria-pressed={marqueePaused}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#1E1B4B]/15 text-[11px] font-semibold text-[#1E1B4B]/75 hover:text-[#1E1B4B] hover:border-[#F59E0B]/50 transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#1B0642]/15 text-[11px] font-semibold text-[#1B0642]/75 hover:text-[#1B0642] hover:border-[#E11D84]/50 transition-colors shadow-sm"
             >
               {marqueePaused ? (
                 <>
@@ -174,7 +174,7 @@ export function ProvidersSection({ onScrollTo }) {
                 </>
               ) : (
                 <>
-                  <Pause className="w-3 h-3 text-[#F59E0B]" aria-hidden="true" />
+                  <Pause className="w-3 h-3 text-[#E11D84]" aria-hidden="true" />
                   <span>Pause</span>
                 </>
               )}
@@ -189,7 +189,7 @@ export function ProvidersSection({ onScrollTo }) {
                 <span
                   key={`r1-${chip.key}-${i}`}
                   style={{ animationDelay: `${i * -0.38}s` }}
-                  className="profession-chip px-4 py-2 rounded-full bg-white border border-[#1E1B4B]/15 hover:border-[#F59E0B] text-xs sm:text-sm font-semibold text-[#1E1B4B] shadow-sm transition-colors whitespace-nowrap"
+                  className="profession-chip px-4 py-2 rounded-full bg-white border border-[#1B0642]/15 hover:border-[#E11D84] text-xs sm:text-sm font-semibold text-[#1B0642] shadow-sm transition-colors whitespace-nowrap"
                 >
                   {tr(chip.en, chip.mr)}
                 </span>
@@ -203,7 +203,7 @@ export function ProvidersSection({ onScrollTo }) {
                 <span
                   key={`r2-${chip.key}-${i}`}
                   style={{ animationDelay: `${(i + 2) * -0.38}s` }}
-                  className="profession-chip px-4 py-2 rounded-full bg-[#1E1B4B] hover:bg-[#312E81] text-[#FFFBF5] text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap"
+                  className="profession-chip px-4 py-2 rounded-full bg-[#1B0642] hover:bg-[#4C1D95] text-[#FAF7FF] text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap"
                 >
                   {tr(chip.en, chip.mr)}
                 </span>
@@ -213,14 +213,14 @@ export function ProvidersSection({ onScrollTo }) {
         </div>
 
         {/* Dynamic Category Note + Join Professional CTA */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-6 rounded-[20px] bg-white border border-[#1E1B4B]/10 shadow-soft">
-          <p className="text-sm sm:text-base font-medium text-[#1E1B4B]/85 text-center sm:text-left">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-6 rounded-[20px] bg-white border border-[#1B0642]/10 shadow-soft">
+          <p className="text-sm sm:text-base font-medium text-[#1B0642]/85 text-center sm:text-left">
             {t.providers.marqueeNote}
           </p>
           <MagneticButton
             type="button"
             onClick={() => onScrollTo('download')}
-            className="btn-shimmer w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#F59E0B] hover:bg-[#D97706] text-[#1E1B4B] font-bold text-sm shadow-sm transition-colors whitespace-nowrap"
+            className="btn-shimmer w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#E11D84] hover:bg-[#BE185D] text-[#1B0642] font-bold text-sm shadow-sm transition-colors whitespace-nowrap"
           >
             <span>{t.providers.cta}</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />

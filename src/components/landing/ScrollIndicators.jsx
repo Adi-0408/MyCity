@@ -14,7 +14,7 @@ export function ScrollIndicators({ sections, activeIndex, scrollProgress, onSele
         aria-label="Page scroll progress"
       >
         <div
-          className="h-full bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#10B981] origin-left transition-transform duration-100 ease-out"
+          className="h-full bg-gradient-to-r from-[#E11D84] via-[#FFB800] to-[#10B981] origin-left transition-transform duration-100 ease-out"
           style={{ transform: `scaleX(${scrollProgress / 100})` }}
         />
       </div>
@@ -37,8 +37,8 @@ export function ScrollIndicators({ sections, activeIndex, scrollProgress, onSele
               <span
                 className={`pointer-events-none mr-2.5 px-2.5 py-1 rounded-full text-xs font-medium opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all whitespace-nowrap shadow-sm ${
                   isDarkSection
-                    ? 'bg-[#FFFBF5] text-[#1E1B4B]'
-                    : 'bg-[#1E1B4B] text-[#FFFBF5]'
+                    ? 'bg-[#FAF7FF] text-[#1B0642]'
+                    : 'bg-[#1B0642] text-[#FAF7FF]'
                 }`}
               >
                 {sec.label}
@@ -46,10 +46,10 @@ export function ScrollIndicators({ sections, activeIndex, scrollProgress, onSele
               <span
                 className={`block rounded-full transition-all duration-200 ${
                   active
-                    ? 'w-3 h-3 bg-[#F59E0B] ring-4 ring-[#F59E0B]/30'
+                    ? 'w-3 h-3 bg-[#E11D84] ring-4 ring-[#E11D84]/30'
                     : isDarkSection
-                    ? 'w-2 h-2 bg-[#FFFBF5]/35 group-hover:bg-[#FFFBF5]/75'
-                    : 'w-2 h-2 bg-[#1E1B4B]/25 group-hover:bg-[#1E1B4B]/60'
+                    ? 'w-2 h-2 bg-[#FAF7FF]/35 group-hover:bg-[#FAF7FF]/75'
+                    : 'w-2 h-2 bg-[#1B0642]/25 group-hover:bg-[#1B0642]/60'
                 }`}
               />
             </button>

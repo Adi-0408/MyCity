@@ -71,7 +71,7 @@ export function CustomersModule() {
               <span
                 className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
                   u.source === 'landing_early_access'
-                    ? 'bg-[#B45309]/20 text-[#FDE68A] border border-[#B45309]/35'
+                    ? 'bg-[#9333EA]/20 text-[#F5D0FE] border border-[#9333EA]/35'
                     : 'bg-white/10 text-slate-200 border border-white/10'
                 }`}
               >
@@ -132,7 +132,7 @@ export function CustomersModule() {
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
                         u.source === 'landing_early_access'
-                          ? 'bg-[#B45309]/20 text-[#FDE68A] border border-[#B45309]/35'
+                          ? 'bg-[#9333EA]/20 text-[#F5D0FE] border border-[#9333EA]/35'
                           : 'bg-white/10 text-slate-200 border border-white/10'
                       }`}
                     >

@@ -70,7 +70,7 @@ export function HowItWorksSection() {
     <section
       id="how-it-works"
       ref={sectionRef}
-      className="relative min-h-screen bg-[#1E1B4B] text-[#FFFBF5] overflow-hidden"
+      className="relative min-h-screen bg-[#1B0642] text-[#FAF7FF] overflow-hidden"
     >
       <div
         ref={pinRef}
@@ -80,13 +80,13 @@ export function HowItWorksSection() {
           {/* Left: Heading + 3 Connected Steps */}
           <div className="lg:col-span-6 space-y-6">
             <div className="space-y-3">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-[#F59E0B]/15 text-[#F59E0B] text-xs font-semibold uppercase tracking-wider">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-[#E11D84]/15 text-[#E11D84] text-xs font-semibold uppercase tracking-wider">
                 {t.howItWorks.eyebrow}
               </span>
               <h2 className="font-heading font-bold text-3xl sm:text-4xl lg:text-5xl leading-tight">
                 {t.howItWorks.title}
               </h2>
-              <p className="text-sm sm:text-base text-[#FFFBF5]/75 max-w-lg">
+              <p className="text-sm sm:text-base text-[#FAF7FF]/75 max-w-lg">
                 {t.howItWorks.subtitle}
               </p>
             </div>
@@ -101,7 +101,7 @@ export function HowItWorksSection() {
               {/* Filled progress line */}
               <div
                 aria-hidden="true"
-                className="absolute left-[11px] top-4 w-[2px] bg-[#F59E0B] rounded-full transition-all duration-300"
+                className="absolute left-[11px] top-4 w-[2px] bg-[#E11D84] rounded-full transition-all duration-300"
                 style={{
                   height: activeStep === 0 ? '18%' : activeStep === 1 ? '55%' : '88%',
                 }}
@@ -116,7 +116,7 @@ export function HowItWorksSection() {
                     onClick={() => setActiveStep(idx)}
                     className={`how-step-card relative w-full text-left p-4 sm:p-5 rounded-[20px] border transition-colors duration-200 ${
                       isActive
-                        ? 'border-[#F59E0B]/60 shadow-glow'
+                        ? 'border-[#E11D84]/60 shadow-glow'
                         : 'bg-white/5 border-white/10 hover:bg-white/10 opacity-75'
                     }`}
                   >
@@ -135,19 +135,19 @@ export function HowItWorksSection() {
                       aria-hidden="true"
                       className={`absolute -left-[22px] top-6 w-4 h-4 rounded-full border-2 transition-all duration-200 ${
                         idx <= activeStep
-                          ? 'bg-[#F59E0B] border-[#1E1B4B] scale-110'
-                          : 'bg-[#1E1B4B] border-white/40'
+                          ? 'bg-[#E11D84] border-[#1B0642] scale-110'
+                          : 'bg-[#1B0642] border-white/40'
                       }`}
                     />
                     <div className="relative z-10 flex items-start gap-3">
-                      <span className="font-heading font-bold text-sm text-[#F59E0B] pt-0.5">
+                      <span className="font-heading font-bold text-sm text-[#E11D84] pt-0.5">
                         {step.num}
                       </span>
                       <div>
-                        <h3 className="font-heading font-semibold text-base sm:text-lg text-[#FFFBF5]">
+                        <h3 className="font-heading font-semibold text-base sm:text-lg text-[#FAF7FF]">
                           {step.title}
                         </h3>
-                        <p className="text-xs sm:text-sm text-[#FFFBF5]/75 mt-1 leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[#FAF7FF]/75 mt-1 leading-relaxed">
                           {step.desc}
                         </p>
                       </div>
@@ -162,15 +162,15 @@ export function HowItWorksSection() {
           <div className="lg:col-span-6 relative flex justify-center">
             <div
               aria-hidden="true"
-              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-[#F59E0B]/15 blur-3xl pointer-events-none"
+              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-[#E11D84]/15 blur-3xl pointer-events-none"
             />
-            <div className="relative w-[295px] sm:w-[325px] rounded-[40px] bg-[#0F0D2E] p-3 border-[3px] border-white/15 shadow-2xl">
-              <div className="w-24 h-4 bg-[#0F0D2E] rounded-b-2xl mx-auto mb-1 flex items-center justify-center gap-1.5">
+            <div className="relative w-[295px] sm:w-[325px] rounded-[40px] bg-[#11032B] p-3 border-[3px] border-white/15 shadow-2xl">
+              <div className="w-24 h-4 bg-[#11032B] rounded-b-2xl mx-auto mb-1 flex items-center justify-center gap-1.5">
                 <span className="w-8 h-1 rounded-full bg-white/15" />
-                <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#E11D84]" />
               </div>
 
-              <div className="relative bg-[#FFFBF5] text-[#1E1B4B] rounded-[28px] p-4 min-h-[430px] flex flex-col justify-between overflow-hidden">
+              <div className="relative bg-[#FAF7FF] text-[#1B0642] rounded-[28px] p-4 min-h-[430px] flex flex-col justify-between overflow-hidden">
                 <AnimatePresence mode="popLayout" initial={false}>
                   {/* Step 1 View: Home grid highlighting Plumbing */}
                   {activeStep === 0 && (
@@ -182,41 +182,41 @@ export function HowItWorksSection() {
                       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                       className="space-y-4"
                     >
-                      <div className="flex items-center justify-between border-b border-[#1E1B4B]/10 pb-2.5">
+                      <div className="flex items-center justify-between border-b border-[#1B0642]/10 pb-2.5">
                         <span className="font-heading font-bold text-sm">{t.hero.phoneHeader}</span>
-                        <span className="text-xs font-semibold text-[#D97706] flex items-center gap-1">
+                        <span className="text-xs font-semibold text-[#BE185D] flex items-center gap-1">
                           <MapPin className="w-3 h-3" aria-hidden="true" />
                           {t.hero.phoneLocation}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3 pt-1">
-                        <div className="relative rounded-2xl border-2 border-[#F59E0B] bg-[#F59E0B]/15 p-4 flex flex-col items-center gap-2 shadow-sm">
+                        <div className="relative rounded-2xl border-2 border-[#E11D84] bg-[#E11D84]/15 p-4 flex flex-col items-center gap-2 shadow-sm">
                           {!reducedMotion && (
-                            <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#F59E0B] animate-ping opacity-75" />
+                            <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#E11D84] animate-ping opacity-75" />
                           )}
-                          <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#F59E0B]" />
-                          <div className="w-11 h-11 rounded-2xl bg-[#1E1B4B] text-[#FFFBF5] flex items-center justify-center">
-                            <Wrench className="w-5 h-5 text-[#F59E0B]" />
+                          <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#E11D84]" />
+                          <div className="w-11 h-11 rounded-2xl bg-[#1B0642] text-[#FAF7FF] flex items-center justify-center">
+                            <Wrench className="w-5 h-5 text-[#E11D84]" />
                           </div>
                           <span className="text-xs font-bold">{t.hero.cats.plumber}</span>
                         </div>
 
-                        <div className="rounded-2xl border border-[#1E1B4B]/10 bg-white p-4 flex flex-col items-center gap-2">
-                          <div className="w-11 h-11 rounded-2xl bg-[#F59E0B]/15 text-[#D97706] flex items-center justify-center">
+                        <div className="rounded-2xl border border-[#1B0642]/10 bg-white p-4 flex flex-col items-center gap-2">
+                          <div className="w-11 h-11 rounded-2xl bg-[#E11D84]/15 text-[#BE185D] flex items-center justify-center">
                             <Zap className="w-5 h-5" />
                           </div>
                           <span className="text-xs font-semibold">{t.hero.cats.electrician}</span>
                         </div>
 
-                        <div className="rounded-2xl border border-[#1E1B4B]/10 bg-white p-4 flex flex-col items-center gap-2">
+                        <div className="rounded-2xl border border-[#1B0642]/10 bg-white p-4 flex flex-col items-center gap-2">
                           <div className="w-11 h-11 rounded-2xl bg-[#10B981]/15 text-[#059669] flex items-center justify-center">
                             <Paintbrush className="w-5 h-5" />
                           </div>
                           <span className="text-xs font-semibold">{t.hero.cats.painter}</span>
                         </div>
 
-                        <div className="rounded-2xl border border-[#1E1B4B]/10 bg-white p-4 flex flex-col items-center gap-2">
+                        <div className="rounded-2xl border border-[#1B0642]/10 bg-white p-4 flex flex-col items-center gap-2">
                           <div className="w-11 h-11 rounded-2xl bg-[#2563EB]/15 text-[#2563EB] flex items-center justify-center">
                             <Car className="w-5 h-5" />
                           </div>
@@ -224,12 +224,12 @@ export function HowItWorksSection() {
                         </div>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-[#1E1B4B]/5 flex items-center justify-between text-xs font-medium">
+                      <div className="p-3 rounded-2xl bg-[#1B0642]/5 flex items-center justify-between text-xs font-medium">
                         <span className="inline-flex items-center gap-1.5">
-                          <Briefcase className="w-3.5 h-3.5 text-[#1E1B4B]" />
+                          <Briefcase className="w-3.5 h-3.5 text-[#1B0642]" />
                           {t.hero.phoneJobsBtn}
                         </span>
-                        <span className="text-[#D97706] font-bold">Tap 1</span>
+                        <span className="text-[#BE185D] font-bold">Tap 1</span>
                       </div>
                     </motion.div>
                   )}
@@ -246,7 +246,7 @@ export function HowItWorksSection() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-heading font-bold text-base flex items-center gap-2">
-                          <Wrench className="w-4 h-4 text-[#F59E0B]" />
+                          <Wrench className="w-4 h-4 text-[#E11D84]" />
                           {t.hero.cats.plumber}
                         </span>
                         <span className="text-[11px] font-semibold text-[#10B981]">Tap 2</span>
@@ -259,8 +259,8 @@ export function HowItWorksSection() {
                             key={tab}
                             className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                               idx === 0
-                                ? 'bg-[#1E1B4B] text-[#FFFBF5] shadow-sm'
-                                : 'bg-white border border-[#1E1B4B]/15 text-[#1E1B4B]/75'
+                                ? 'bg-[#1B0642] text-[#FAF7FF] shadow-sm'
+                                : 'bg-white border border-[#1B0642]/15 text-[#1B0642]/75'
                             }`}
                           >
                             {tab}
@@ -277,11 +277,11 @@ export function HowItWorksSection() {
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: i * 0.04, duration: 0.2 }}
                             className={`p-3 rounded-2xl border bg-white flex items-center justify-between ${
-                              i === 0 ? 'border-[#10B981]/50 shadow-sm' : 'border-[#1E1B4B]/10 opacity-75'
+                              i === 0 ? 'border-[#10B981]/50 shadow-sm' : 'border-[#1B0642]/10 opacity-75'
                             }`}
                           >
                             <div>
-                              <p className="font-semibold text-xs text-[#1E1B4B]">{name}</p>
+                              <p className="font-semibold text-xs text-[#1B0642]">{name}</p>
                               <p className="text-[10px] text-[#10B981] font-medium flex items-center gap-1 mt-0.5">
                                 <ShieldCheck className="w-3 h-3" /> {t.howItWorks.proBadge}
                               </p>
@@ -309,7 +309,7 @@ export function HowItWorksSection() {
                       <div className="p-3.5 rounded-2xl bg-white border border-[#10B981]/40 shadow-sm space-y-2">
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <p className="font-heading font-bold text-sm text-[#1E1B4B]">
+                            <p className="font-heading font-bold text-sm text-[#1B0642]">
                               {t.howItWorks.proName}
                             </p>
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] bg-[#10B981]/15 px-2 py-0.5 rounded-full mt-0.5">
@@ -323,20 +323,20 @@ export function HowItWorksSection() {
                           </span>
                         </div>
 
-                        <div className="text-[11px] text-[#1E1B4B]/75 space-y-1 pt-1 border-t border-[#1E1B4B]/10">
+                        <div className="text-[11px] text-[#1B0642]/75 space-y-1 pt-1 border-t border-[#1B0642]/10">
                           <p className="flex items-center gap-1.5">
-                            <Clock className="w-3 h-3 text-[#F59E0B]" />
+                            <Clock className="w-3 h-3 text-[#E11D84]" />
                             {t.howItWorks.proExp} • {t.howItWorks.proHours}
                           </p>
                           <p className="flex items-center gap-1.5">
-                            <MapPin className="w-3 h-3 text-[#1E1B4B]/60" />
+                            <MapPin className="w-3 h-3 text-[#1B0642]/60" />
                             {t.howItWorks.proAddress}
                           </p>
                         </div>
                       </div>
 
                       {/* Active Call Overlay matching Sketch 5 timer screen */}
-                      <div className="rounded-2xl bg-[#1E1B4B] text-[#FFFBF5] p-4 text-center space-y-2.5 shadow-lg">
+                      <div className="rounded-2xl bg-[#1B0642] text-[#FAF7FF] p-4 text-center space-y-2.5 shadow-lg">
                         <div className="flex items-center justify-center gap-2">
                           <p className="text-[11px] uppercase tracking-wider text-[#10B981] font-semibold">
                             {t.howItWorks.callingLabel}
@@ -353,7 +353,7 @@ export function HowItWorksSection() {
                           </div>
                         </div>
                         <p className="font-heading font-bold text-base tracking-wide">+91 98220 11223</p>
-                        <p className="font-mono text-2xl font-bold text-[#F59E0B]" aria-live="off">
+                        <p className="font-mono text-2xl font-bold text-[#E11D84]" aria-live="off">
                           {mins}:{secs}
                         </p>
                         <div className="flex items-center justify-center gap-4 pt-1">
@@ -378,7 +378,7 @@ export function HowItWorksSection() {
                       onClick={() => setActiveStep(dot)}
                       aria-label={`Preview step ${dot + 1}`}
                       className={`h-1.5 rounded-full transition-all duration-300 ${
-                        activeStep === dot ? 'w-6 bg-[#1E1B4B]' : 'w-2 bg-[#1E1B4B]/20 hover:bg-[#1E1B4B]/40'
+                        activeStep === dot ? 'w-6 bg-[#1B0642]' : 'w-2 bg-[#1B0642]/20 hover:bg-[#1B0642]/40'
                       }`}
                     />
                   ))}

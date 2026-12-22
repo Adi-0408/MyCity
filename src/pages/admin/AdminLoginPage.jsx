@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Lock, Sparkles } from 'lucide-react';
+import { ArrowLeft, Lock } from 'lucide-react';
 import { useMyCityStore } from '../../data/store';
+import apnocityLogo from '../../assets/apnocity-logo.png';
 
 export function AdminLoginPage() {
   const { loginAdmin } = useMyCityStore();
@@ -34,16 +35,16 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="admin-app admin-login relative min-h-screen bg-[#070B14] text-slate-100 flex flex-col justify-center items-center p-4 sm:p-6 overflow-hidden">
+    <div className="admin-app admin-login relative min-h-screen bg-[#0B051A] text-slate-100 flex flex-col justify-center items-center p-4 sm:p-6 overflow-hidden">
       {/* Ambient glows */}
       <div aria-hidden="true" className="fixed inset-0 pointer-events-none">
         <div
-          className="absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full opacity-35 blur-[130px]"
-          style={{ background: 'radial-gradient(circle, #312E81 0%, transparent 70%)' }}
+          className="absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full opacity-40 blur-[130px]"
+          style={{ background: 'radial-gradient(circle, #7C3AED 0%, #3B0B8C 50%, transparent 72%)' }}
         />
         <div
           className="absolute -bottom-32 -right-32 w-[540px] h-[540px] rounded-full opacity-35 blur-[130px]"
-          style={{ background: 'radial-gradient(circle, #B45309 0%, #F59E0B 45%, transparent 75%)' }}
+          style={{ background: 'radial-gradient(circle, #FF2E93 0%, #FF9E00 45%, transparent 75%)' }}
         />
       </div>
 
@@ -53,10 +54,17 @@ export function AdminLoginPage() {
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl coral-pill-glow flex items-center justify-center">
-                  <Sparkles className="w-4 h-4 text-white" />
-                </div>
-                <span className="font-heading font-bold text-lg text-white">apnocity</span>
+                <img
+                  src={apnocityLogo}
+                  alt="apnocity"
+                  className="w-10 h-10 rounded-[12px] object-cover shrink-0 shadow-[0_8px_24px_-6px_rgba(217,70,239,0.55)] ring-1 ring-white/15"
+                />
+                <span className="font-heading font-bold text-lg text-white">
+                  Apno
+                  <span className="bg-gradient-to-r from-[#FF9E00] via-[#FF2E93] to-[#A855F7] bg-clip-text text-transparent">
+                    city
+                  </span>
+                </span>
               </div>
               <Link
                 to="/"

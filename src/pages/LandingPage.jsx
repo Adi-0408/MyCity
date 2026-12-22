@@ -82,7 +82,7 @@ export function LandingPage() {
   );
 
   return (
-    <div className="landing-app relative min-h-screen bg-[#FFFBF5] text-[#1E1B4B]">
+    <div className="landing-app relative min-h-screen bg-[#FAF7FF] text-[#1B0642]">
       <CursorGlow />
       <ScrollIndicators
         sections={sections}

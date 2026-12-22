@@ -177,7 +177,7 @@ export function ProvidersModule() {
                     aria-label="Toggle featured"
                     className={`p-2 rounded-lg border min-h-[38px] min-w-[38px] flex items-center justify-center ${
                       p.featured
-                        ? 'bg-[#B45309]/20 border-[#B45309] text-[#FBBF24]'
+                        ? 'bg-[#9333EA]/20 border-[#9333EA] text-[#FFB800]'
                         : 'border-white/15 text-slate-400 hover:text-white'
                     }`}
                   >
@@ -284,7 +284,7 @@ export function ProvidersModule() {
                           title="Toggle featured"
                           className={`p-1.5 rounded-lg border shrink-0 ${
                             p.featured
-                              ? 'bg-[#B45309]/20 border-[#B45309] text-[#FBBF24]'
+                              ? 'bg-[#9333EA]/20 border-[#9333EA] text-[#FFB800]'
                               : 'border-white/15 text-slate-400 hover:text-white'
                           }`}
                         >

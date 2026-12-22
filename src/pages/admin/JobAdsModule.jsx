@@ -202,7 +202,7 @@ export function JobAdsModule() {
       {showCreate && (
         <form
           onSubmit={handleCreateSubmit}
-          className="glass-card rounded-[22px] border border-[#B45309]/40 p-5 sm:p-6 space-y-4 text-xs"
+          className="glass-card rounded-[22px] border border-[#9333EA]/40 p-5 sm:p-6 space-y-4 text-xs"
         >
           <h2 className="font-heading font-bold text-base text-white">New Multi-Role Business Ad (Instant Live on Pay)</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -304,7 +304,7 @@ export function JobAdsModule() {
                   uploadingImage ? 'opacity-60 pointer-events-none' : ''
                 }`}
               >
-                <Upload className="w-3.5 h-3.5 text-[#FBBF24]" />
+                <Upload className="w-3.5 h-3.5 text-[#FFB800]" />
                 <span>{uploadingImage ? 'Processing...' : 'Upload Image'}</span>
                 <input
                   type="file"
@@ -334,7 +334,7 @@ export function JobAdsModule() {
                 type="button"
                 disabled={positions.length >= 10}
                 onClick={() => setPositions((p) => [...p, { role: '', vacancies: 1 }])}
-                className="text-[#FBBF24] font-bold hover:underline disabled:opacity-40 disabled:no-underline"
+                className="text-[#FFB800] font-bold hover:underline disabled:opacity-40 disabled:no-underline"
               >
                 + Add another position
               </button>
@@ -446,8 +446,8 @@ export function JobAdsModule() {
                         }}
                       />
                     ) : (
-                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#B45309]/25 to-[#F59E0B]/15 border border-[#B45309]/30 flex items-center justify-center shrink-0">
-                        <Building2 className="w-5 h-5 text-[#FBBF24]" />
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#9333EA]/25 to-[#E11D84]/15 border border-[#9333EA]/30 flex items-center justify-center shrink-0">
+                        <Building2 className="w-5 h-5 text-[#FFB800]" />
                       </div>
                     )}
                     <div className="min-w-0">
@@ -480,7 +480,7 @@ export function JobAdsModule() {
                       key={`${pos.role}-${posIdx}`}
                       className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-xs font-semibold text-slate-200"
                     >
-                      {pos.role}: <span className="text-[#FBBF24]">{pos.vacancies}</span>
+                      {pos.role}: <span className="text-[#FFB800]">{pos.vacancies}</span>
                     </span>
                   ))}
                 </div>
@@ -492,7 +492,7 @@ export function JobAdsModule() {
                     {ad.startDate} → {ad.endDate} ({ad.days}D)
                   </span>
                   <span className="font-bold text-white">
-                    ₹{ad.baseAmount} + ₹{ad.gstAmount} GST = <span className="text-[#FBBF24]">₹{ad.totalAmount}</span>
+                    ₹{ad.baseAmount} + ₹{ad.gstAmount} GST = <span className="text-[#FFB800]">₹{ad.totalAmount}</span>
                   </span>
                 </div>
 

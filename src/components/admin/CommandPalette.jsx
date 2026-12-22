@@ -89,7 +89,7 @@ export function CommandPalette({ open, onClose }) {
         className="w-full max-w-xl glass-panel rounded-[20px] sm:rounded-[22px] overflow-hidden border border-white/15 shadow-2xl touch-auto"
       >
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
-          <Search className="w-4 h-4 text-[#FBBF24] shrink-0" />
+          <Search className="w-4 h-4 text-[#FFB800] shrink-0" />
           <input
             autoFocus
             type="text"
@@ -120,7 +120,7 @@ export function CommandPalette({ open, onClose }) {
                   className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm text-slate-200 hover:bg-white/10 transition-colors"
                 >
                   <span className="flex items-center gap-2">
-                    <Command className="w-3.5 h-3.5 text-[#F59E0B]" />
+                    <Command className="w-3.5 h-3.5 text-[#E11D84]" />
                     {mod.label}
                   </span>
                   <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
@@ -161,7 +161,7 @@ export function CommandPalette({ open, onClose }) {
                   className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-slate-200 hover:bg-white/10"
                 >
                   <span className="flex items-center gap-2">
-                    <Briefcase className="w-3.5 h-3.5 text-[#FBBF24]" />
+                    <Briefcase className="w-3.5 h-3.5 text-[#FFB800]" />
                     <span>{a.companyName}</span>
                     <span className="text-slate-400">• {a.place}</span>
                   </span>

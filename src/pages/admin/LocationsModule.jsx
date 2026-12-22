@@ -158,7 +158,7 @@ export function LocationsModule() {
       <form onSubmit={handleAdd} className="lg:col-span-4 glass-card rounded-[22px] p-5 space-y-4">
         <div>
           <h2 className="font-heading font-bold text-base text-white flex items-center gap-2">
-            <Plus className="w-4 h-4 text-[#FBBF24]" />
+            <Plus className="w-4 h-4 text-[#FFB800]" />
             <span>Add New Place</span>
           </h2>
           <p className="text-[11px] text-slate-400 mt-0.5">
@@ -179,7 +179,7 @@ export function LocationsModule() {
                   onClick={() => handleLevelChange(opt.value)}
                   className={`py-2 px-2 rounded-lg text-[11px] font-bold transition ${
                     selected
-                      ? 'bg-[#B45309] text-white shadow-sm'
+                      ? 'bg-[#9333EA] text-white shadow-sm'
                       : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
@@ -246,7 +246,7 @@ export function LocationsModule() {
                   type="checkbox"
                   checked={showInTownTabs}
                   onChange={(e) => setShowInTownTabs(e.target.checked)}
-                  className="accent-[#B45309]"
+                  className="accent-[#9333EA]"
                 />
                 <span>Show in customer town filter</span>
               </label>
@@ -255,7 +255,7 @@ export function LocationsModule() {
                   type="checkbox"
                   checked={showInJobsPicker}
                   onChange={(e) => setShowInJobsPicker(e.target.checked)}
-                  className="accent-[#B45309]"
+                  className="accent-[#9333EA]"
                 />
                 <span>Show in Jobs district picker</span>
               </label>
@@ -334,7 +334,7 @@ export function LocationsModule() {
                     ) : (
                       <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-white" />
                     )}
-                    <MapPin className="w-4 h-4 text-[#FBBF24]" />
+                    <MapPin className="w-4 h-4 text-[#FFB800]" />
                     <div>
                       <span className="font-heading font-bold text-sm text-white">
                         {dist.nameEn}
@@ -358,7 +358,7 @@ export function LocationsModule() {
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-slate-200"
                     >
-                      <Plus className="w-3 h-3 text-[#FBBF24]" />
+                      <Plus className="w-3 h-3 text-[#FFB800]" />
                       <span>Add Town</span>
                     </button>
 
@@ -399,7 +399,7 @@ export function LocationsModule() {
                         <button
                           type="submit"
                           disabled={saving || !quickAdd.value.trim()}
-                          className="px-3 py-1.5 rounded-xl bg-[#B45309] text-white text-xs font-bold disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-xl bg-[#9333EA] text-white text-xs font-bold disabled:opacity-50"
                         >
                           Add
                         </button>
@@ -480,7 +480,7 @@ export function LocationsModule() {
                                 <button
                                   type="submit"
                                   disabled={saving || !quickAdd.value.trim()}
-                                  className="px-3 py-1.5 rounded-xl bg-[#B45309] text-white text-xs font-bold disabled:opacity-50"
+                                  className="px-3 py-1.5 rounded-xl bg-[#9333EA] text-white text-xs font-bold disabled:opacity-50"
                                 >
                                   Add
                                 </button>

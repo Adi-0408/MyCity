@@ -135,7 +135,7 @@ export function PaymentsModule() {
       <form onSubmit={handleSaveRules} className="glass-card rounded-[22px] p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
           <h2 className="font-heading font-bold text-base text-white flex items-center gap-2">
-            <Settings className="w-4 h-4 text-[#FBBF24]" />
+            <Settings className="w-4 h-4 text-[#FFB800]" />
             <span>Pricing, GST &amp; Platform Rules</span>
           </h2>
           {saved && (
@@ -200,7 +200,7 @@ export function PaymentsModule() {
               type="checkbox"
               checked={!!adModerationRequired}
               onChange={(e) => setAdModerationRequired(e.target.checked)}
-              className="accent-[#B45309]"
+              className="accent-[#9333EA]"
             />
             <span>Optional: Hold Paid Business Ads Until Reviewed</span>
           </label>
@@ -228,7 +228,7 @@ export function PaymentsModule() {
                 key={plan.id}
                 className={`p-4 rounded-2xl border flex flex-col justify-between gap-3 ${
                   isEditing
-                    ? 'bg-white/[0.08] border-[#B45309]/60'
+                    ? 'bg-white/[0.08] border-[#9333EA]/60'
                     : plan.active
                     ? 'bg-white/[0.05] border-white/15'
                     : 'bg-white/[0.02] border-white/5 opacity-60'
@@ -310,7 +310,7 @@ export function PaymentsModule() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         {plan.badge && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#B45309]/20 border border-[#B45309]/35 text-[#FDE68A] text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-[#9333EA]/20 border border-[#9333EA]/35 text-[#F5D0FE] text-[10px] font-bold">
                             {plan.badge}
                           </span>
                         )}
@@ -449,7 +449,7 @@ export function PaymentsModule() {
                   <td className="py-3 px-4 text-xs text-slate-300">
                     ₹{pay.amount} + ₹{pay.gst}
                   </td>
-                  <td className="py-3 px-4 font-bold text-[#FBBF24]">₹{pay.total}</td>
+                  <td className="py-3 px-4 font-bold text-[#FFB800]">₹{pay.total}</td>
                   <td className="py-3 px-4">
                     <span
                       className={`px-2.5 py-1 rounded-full text-[11px] font-bold capitalize ${

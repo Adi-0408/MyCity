@@ -28,6 +28,7 @@ import { ADMIN_MODULES, ROLE_META, canAccessModule } from './adminPermissions';
 import { CommandPalette } from './CommandPalette';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { TOKENS } from '../../tokens';
+import apnocityLogo from '../../assets/apnocity-logo.png';
 
 const MODULE_ICONS = {
   dashboard: LayoutDashboard,
@@ -133,7 +134,7 @@ export function AdminLayout() {
   }, [sidebarOpen]);
 
   if (!authReady) {
-    return <div className="admin-app min-h-screen bg-[#070B14] text-slate-300 flex items-center justify-center">Checking admin session...</div>;
+    return <div className="admin-app min-h-screen bg-[#0B051A] text-slate-300 flex items-center justify-center">Checking admin session...</div>;
   }
   if (!adminUser) {
     return <Navigate to="/admin/login" replace state={{ from: location.pathname }} />;
@@ -156,11 +157,11 @@ export function AdminLayout() {
     if (!count) return null;
     if (compact) {
       return (
-        <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#B45309] ring-2 ring-[#0D1320]" />
+        <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#9333EA] ring-2 ring-[#12082B]" />
       );
     }
     return (
-      <span className="ml-auto px-2 py-0.5 rounded-full bg-[#B45309]/20 border border-[#B45309]/40 text-[#FDE68A] text-[10px] font-bold shrink-0">
+      <span className="ml-auto px-2 py-0.5 rounded-full bg-[#9333EA]/20 border border-[#9333EA]/40 text-[#F5D0FE] text-[10px] font-bold shrink-0">
         {count}
       </span>
     );
@@ -189,7 +190,7 @@ export function AdminLayout() {
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden lg:flex absolute -right-3.5 top-6 z-30 w-7 h-7 rounded-full bg-[#1E293B] border border-white/20 text-white hover:bg-[#B45309] hover:border-[#B45309] items-center justify-center shadow-lg transition-colors"
+            className="hidden lg:flex absolute -right-3.5 top-6 z-30 w-7 h-7 rounded-full bg-[#1E293B] border border-white/20 text-white hover:bg-[#9333EA] hover:border-[#9333EA] items-center justify-center shadow-lg transition-colors"
           >
             {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
           </button>
@@ -202,13 +203,20 @@ export function AdminLayout() {
           }`}
         >
           <Link to="/admin" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl coral-pill-glow flex items-center justify-center shrink-0">
-              <Sparkles className="w-4 h-4 text-white" />
-            </div>
+            <img
+              src={apnocityLogo}
+              alt="apnocity"
+              className="w-9 h-9 rounded-[11px] object-cover shrink-0 shadow-[0_6px_20px_-6px_rgba(217,70,239,0.55)] ring-1 ring-white/15"
+            />
             {!isMini && (
               <div className="min-w-0">
-                <p className="font-heading font-bold text-sm text-white truncate whitespace-nowrap">apnocity</p>
-                <p className="text-[10px] text-slate-400 truncate whitespace-nowrap">Admin Portal</p>
+                <p className="font-heading font-bold text-sm text-white truncate whitespace-nowrap">
+                  Apno
+                  <span className="bg-gradient-to-r from-[#FF9E00] via-[#FF2E93] to-[#A855F7] bg-clip-text text-transparent">
+                    city
+                  </span>
+                </p>
+                <p className="text-[10px] text-purple-200/70 truncate whitespace-nowrap">Admin Portal</p>
               </div>
             )}
           </Link>
@@ -331,16 +339,16 @@ export function AdminLayout() {
   };
 
   return (
-    <div className="admin-app relative min-h-screen lg:h-screen lg:overflow-hidden bg-[#070B14] text-slate-100 overflow-x-hidden">
+    <div className="admin-app relative min-h-screen lg:h-screen lg:overflow-hidden bg-[#0B051A] text-slate-100 overflow-x-hidden">
       {/* Ambient Frosted Glass Backdrop */}
       <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden">
         <div
           className="absolute -top-40 -left-40 w-[560px] h-[560px] rounded-full opacity-35 blur-[130px]"
-          style={{ background: 'radial-gradient(circle, #312E81 0%, transparent 70%)' }}
+          style={{ background: 'radial-gradient(circle, #4C1D95 0%, transparent 70%)' }}
         />
         <div
           className="absolute -bottom-32 -right-24 w-[580px] h-[580px] rounded-full opacity-35 blur-[130px]"
-          style={{ background: 'radial-gradient(circle, #B45309 0%, #F59E0B 45%, transparent 75%)' }}
+          style={{ background: 'radial-gradient(circle, #9333EA 0%, #E11D84 45%, transparent 75%)' }}
         />
         <div
           className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[700px] h-[340px] rounded-full opacity-15 blur-[140px]"
@@ -365,7 +373,7 @@ export function AdminLayout() {
 
         {/* Right Main Frosted Panel */}
         <div className="flex-1 min-w-0 glass-panel rounded-[20px] sm:rounded-[24px] flex flex-col lg:h-full overflow-x-clip lg:overflow-hidden">
-          <header className="sticky top-0 z-20 lg:static shrink-0 min-h-[60px] sm:min-h-[72px] px-3 sm:px-6 border-b border-white/10 bg-[#0E1627]/95 backdrop-blur-md lg:bg-white/[0.02] lg:backdrop-blur-none flex items-center justify-between gap-2 sm:gap-3 py-2 rounded-t-[20px] lg:rounded-t-none">
+          <header className="sticky top-0 z-20 lg:static shrink-0 min-h-[60px] sm:min-h-[72px] px-3 sm:px-6 border-b border-white/10 bg-[#150A30]/95 backdrop-blur-md lg:bg-white/[0.02] lg:backdrop-blur-none flex items-center justify-between gap-2 sm:gap-3 py-2 rounded-t-[20px] lg:rounded-t-none">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <button
                 type="button"
@@ -419,7 +427,7 @@ export function AdminLayout() {
                 </span>
               </span>
               <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-xs text-slate-300">
-                <Calendar className="w-3.5 h-3.5 text-[#FBBF24]" />
+                <Calendar className="w-3.5 h-3.5 text-[#FFB800]" />
                 <span>{currentMonth}</span>
               </span>
               <Link

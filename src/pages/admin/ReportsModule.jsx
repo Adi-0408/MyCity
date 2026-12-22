@@ -61,7 +61,7 @@ export function ReportsModule() {
         </div>
         <div className="glass-card rounded-[20px] p-5">
           <p className="text-xs font-semibold text-slate-400">Total GST Collected</p>
-          <p className="font-heading font-extrabold text-2xl text-[#FBBF24] mt-1">₹{totalGst.toLocaleString('en-IN')}</p>
+          <p className="font-heading font-extrabold text-2xl text-[#FFB800] mt-1">₹{totalGst.toLocaleString('en-IN')}</p>
         </div>
         <div className="glass-card rounded-[20px] p-5">
           <p className="text-xs font-semibold text-slate-400">Logged Customer Contacts</p>

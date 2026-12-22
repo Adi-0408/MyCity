@@ -4,13 +4,17 @@ export default {
   theme: {
     extend: {
       colors: {
-        indigoDeep: '#1E1B4B',
-        indigoMid: '#312E81',
-        saffron: '#F59E0B',
-        saffronDark: '#D97706',
-        cream: '#FFFBF5',
+        indigoDeep: '#1B0642',
+        indigoMid: '#4C1D95',
+        saffron: '#E11D84',
+        saffronDark: '#BE185D',
+        cream: '#FAF7FF',
         mint: '#10B981',
         mintDark: '#059669',
+        brandViolet: '#7C3AED',
+        brandMagenta: '#D946EF',
+        brandPink: '#FF2E93',
+        brandGold: '#FFB800',
       },
       fontFamily: {
         heading: ['Poppins', 'Noto Sans Devanagari', 'sans-serif'],
@@ -21,9 +25,9 @@ export default {
         card: '20px',
       },
       boxShadow: {
-        soft: '0 10px 30px -10px rgba(30, 27, 75, 0.10), 0 4px 12px -4px rgba(30, 27, 75, 0.06)',
-        card: '0 20px 50px -15px rgba(30, 27, 75, 0.14), 0 8px 20px -8px rgba(30, 27, 75, 0.08)',
-        glow: '0 0 40px -10px rgba(245, 158, 11, 0.35)',
+        soft: '0 10px 30px -10px rgba(27, 6, 66, 0.12), 0 4px 12px -4px rgba(124, 58, 237, 0.08)',
+        card: '0 20px 50px -15px rgba(27, 6, 66, 0.18), 0 8px 20px -8px rgba(124, 58, 237, 0.12)',
+        glow: '0 0 40px -10px rgba(217, 70, 239, 0.42)',
       },
     },
   },

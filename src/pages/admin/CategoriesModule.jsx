@@ -74,7 +74,7 @@ const STARTER_TEMPLATES = [
     title: 'Home Service',
     subtitle: 'Plumber, Electrician, Painter, AC Repair',
     icon: 'Wrench',
-    color: '#B45309',
+    color: '#9333EA',
     type: 'service_profile',
     subscriptionPrice: 199,
     descriptionEn: 'Verified local home repair and maintenance professionals near you.',
@@ -209,7 +209,7 @@ function snapshot(cat, fields) {
     nameEn: cat?.nameEn || '',
     descriptionEn: cat?.descriptionEn || '',
     icon: cat?.icon || 'Wrench',
-    color: cat?.color || '#B45309',
+    color: cat?.color || '#9333EA',
     type: cat?.type || 'service_profile',
     parentId: cat?.parentId || null,
     subscriptionPrice: Number(cat?.subscriptionPrice ?? 199),
@@ -311,7 +311,7 @@ export function CategoriesModule() {
         : 'Verified local service professionals available in your town.',
       descriptionMr: '',
       icon: template ? template.icon : 'Wrench',
-      color: template ? template.color : '#B45309',
+      color: template ? template.color : '#9333EA',
       type: template ? template.type : 'service_profile',
       parentId: null,
       order: db.categories.length + 1,
@@ -577,7 +577,7 @@ export function CategoriesModule() {
                 >
                   <div
                     className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 border border-white/15"
-                    style={{ backgroundColor: cat.color || '#1E1B4B' }}
+                    style={{ backgroundColor: cat.color || '#1B0642' }}
                   >
                     <CategoryIcon name={cat.icon} className="w-4 h-4" />
                   </div>
@@ -611,7 +611,7 @@ export function CategoriesModule() {
             <div className="flex items-center gap-3 min-w-0">
               <div
                 className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0 border border-white/15"
-                style={{ backgroundColor: draftCat.color || '#1E1B4B' }}
+                style={{ backgroundColor: draftCat.color || '#1B0642' }}
               >
                 <CategoryIcon name={draftCat.icon} className="w-5 h-5" />
               </div>
@@ -765,7 +765,7 @@ export function CategoriesModule() {
                       aria-pressed={active}
                       className={`h-11 sm:h-9 rounded-xl border flex items-center justify-center transition-colors ${
                         active
-                          ? 'bg-[#B45309] border-[#FBBF24] text-white ring-2 ring-[#FBBF24]/40'
+                          ? 'bg-[#9333EA] border-[#FFB800] text-white ring-2 ring-[#FFB800]/40'
                           : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
                       }`}
                     >
@@ -781,7 +781,7 @@ export function CategoriesModule() {
                 type="checkbox"
                 checked={!!draftCat.aadhaarRequired}
                 onChange={(e) => setDraftCat({ ...draftCat, aadhaarRequired: e.target.checked })}
-                className="accent-[#B45309] w-4 h-4"
+                className="accent-[#9333EA] w-4 h-4"
               />
               <span>Ask providers to upload Aadhaar Card when signing up</span>
             </label>
@@ -837,7 +837,7 @@ export function CategoriesModule() {
                         type="checkbox"
                         checked={draftCat.allTowns !== false}
                         onChange={(e) => setDraftCat({ ...draftCat, allTowns: e.target.checked })}
-                        className="accent-[#B45309] w-4 h-4"
+                        className="accent-[#9333EA] w-4 h-4"
                       />
                       <span>Available in All Towns</span>
                     </label>
@@ -893,7 +893,7 @@ export function CategoriesModule() {
               <button
                 type="button"
                 onClick={() => addField()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#B45309]/25 hover:bg-[#B45309]/35 border border-[#B45309]/40 text-[#FDE68A] font-bold"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#9333EA]/25 hover:bg-[#9333EA]/35 border border-[#9333EA]/40 text-[#F5D0FE] font-bold"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Question
               </button>
@@ -1024,7 +1024,7 @@ export function CategoriesModule() {
                         type="checkbox"
                         checked={!!field.required}
                         onChange={(e) => updateField(idx, { required: e.target.checked })}
-                        className="accent-[#B45309]"
+                        className="accent-[#9333EA]"
                       />
                       <span>Required to fill</span>
                     </label>
@@ -1036,7 +1036,7 @@ export function CategoriesModule() {
                         type="checkbox"
                         checked={!!field.showOnCard}
                         onChange={(e) => updateField(idx, { showOnCard: e.target.checked })}
-                        className="accent-[#B45309]"
+                        className="accent-[#9333EA]"
                       />
                       <span>Show to customers</span>
                     </label>
@@ -1092,7 +1092,7 @@ export function CategoriesModule() {
           } xl:block lg:col-span-12 xl:col-span-3 min-w-0 xl:sticky xl:top-20 glass-card rounded-[22px] p-4 space-y-3`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FBBF24]">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FFB800]">
               <Smartphone className="w-3.5 h-3.5" /> Live Preview
             </span>
             <div className="inline-flex rounded-full bg-white/10 p-0.5 text-[10px]">
@@ -1117,13 +1117,13 @@ export function CategoriesModule() {
             </div>
           </div>
 
-          <div className="rounded-[24px] bg-[#FFFBF5] text-[#1E1B4B] p-3.5 space-y-2.5 shadow-xl">
+          <div className="rounded-[24px] bg-[#FAF7FF] text-[#1B0642] p-3.5 space-y-2.5 shadow-xl">
             {previewTab === 'form' ? (
               <>
-                <div className="flex items-center gap-2 border-b border-[#1E1B4B]/10 pb-2">
+                <div className="flex items-center gap-2 border-b border-[#1B0642]/10 pb-2">
                   <div
                     className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0"
-                    style={{ backgroundColor: draftCat.color || '#1E1B4B' }}
+                    style={{ backgroundColor: draftCat.color || '#1B0642' }}
                   >
                     <CategoryIcon name={draftCat.icon} className="w-4 h-4" />
                   </div>
@@ -1131,37 +1131,37 @@ export function CategoriesModule() {
                     <p className="font-heading font-bold text-xs truncate">
                       Join as {draftCat.nameEn || 'Service'}
                     </p>
-                    <p className="text-[9px] text-[#1E1B4B]/60">Auto-translated to Marathi</p>
+                    <p className="text-[9px] text-[#1B0642]/60">Auto-translated to Marathi</p>
                   </div>
                 </div>
 
-                <p className="text-[9px] font-bold uppercase text-[#1E1B4B]/50">Always Asked</p>
+                <p className="text-[9px] font-bold uppercase text-[#1B0642]/50">Always Asked</p>
                 <div className="grid grid-cols-2 gap-1 text-[10px]">
-                  <span className="px-2 py-1 rounded-lg bg-white border border-[#1E1B4B]/10 truncate">Full Name *</span>
-                  <span className="px-2 py-1 rounded-lg bg-white border border-[#1E1B4B]/10 truncate">Mobile No *</span>
-                  <span className="px-2 py-1 rounded-lg bg-white border border-[#1E1B4B]/10 truncate">Photo *</span>
-                  <span className="px-2 py-1 rounded-lg bg-white border border-[#1E1B4B]/10 truncate">Address *</span>
+                  <span className="px-2 py-1 rounded-lg bg-white border border-[#1B0642]/10 truncate">Full Name *</span>
+                  <span className="px-2 py-1 rounded-lg bg-white border border-[#1B0642]/10 truncate">Mobile No *</span>
+                  <span className="px-2 py-1 rounded-lg bg-white border border-[#1B0642]/10 truncate">Photo *</span>
+                  <span className="px-2 py-1 rounded-lg bg-white border border-[#1B0642]/10 truncate">Address *</span>
                 </div>
 
                 {draftFields.length > 0 && (
                   <>
-                    <p className="text-[9px] font-bold uppercase text-[#1E1B4B]/50 pt-1">Extra Questions</p>
+                    <p className="text-[9px] font-bold uppercase text-[#1B0642]/50 pt-1">Extra Questions</p>
                     <div className="space-y-1">
                       {draftFields.map((f) => (
                         <div
                           key={f.id}
-                          className="px-2.5 py-1.5 rounded-lg bg-white border border-[#1E1B4B]/15 text-[11px] space-y-1"
+                          className="px-2.5 py-1.5 rounded-lg bg-white border border-[#1B0642]/15 text-[11px] space-y-1"
                         >
                           <div className="flex items-center justify-between gap-1">
                             <span className="truncate font-medium">
                               {f.labelEn || 'Untitled'} {f.required && <span className="text-rose-500">*</span>}
                             </span>
-                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#1E1B4B]/10 font-semibold shrink-0">
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#1B0642]/10 font-semibold shrink-0">
                               {FIELD_TYPES.find((t) => t.value === f.fieldType)?.label.split(' ')[0] || f.fieldType}
                             </span>
                           </div>
                           {f.fieldType === 'dropdown' && (f.options || []).length > 0 && (
-                            <p className="text-[9px] text-[#1E1B4B]/55 truncate">
+                            <p className="text-[9px] text-[#1B0642]/55 truncate">
                               Choices: {optionsToText(f.options)}
                             </p>
                           )}
@@ -1178,7 +1178,7 @@ export function CategoriesModule() {
                 )}
 
                 <div className="pt-1">
-                  <div className="w-full py-2 rounded-full bg-[#F59E0B] text-[#1E1B4B] font-bold text-[11px] text-center">
+                  <div className="w-full py-2 rounded-full bg-[#E11D84] text-[#1B0642] font-bold text-[11px] text-center">
                     {draftCat.type === 'job_ad'
                       ? `Pay ₹${draftCat.pricePerDay ?? 100}/day`
                       : `Subscribe ₹${draftCat.subscriptionPrice ?? 199}/mo`}
@@ -1187,7 +1187,7 @@ export function CategoriesModule() {
               </>
             ) : (
               <div className="space-y-2.5">
-                <p className="text-[10px] font-semibold text-[#1E1B4B]/60">
+                <p className="text-[10px] font-semibold text-[#1B0642]/60">
                   Customer Listing ({draftCat.nameEn || 'Service'})
                 </p>
                 <div className="p-3 rounded-2xl bg-white border border-[#10B981]/40 shadow-sm space-y-2">
@@ -1202,7 +1202,7 @@ export function CategoriesModule() {
                       <Phone className="w-2.5 h-2.5" /> Call
                     </span>
                   </div>
-                  <div className="space-y-1 text-[11px] text-[#1E1B4B]/75 pt-2 border-t border-[#1E1B4B]/10">
+                  <div className="space-y-1 text-[11px] text-[#1B0642]/75 pt-2 border-t border-[#1B0642]/10">
                     {draftFields
                       .filter((f) => f.showOnCard)
                       .map((f) => (

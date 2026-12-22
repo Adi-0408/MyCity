@@ -145,7 +145,7 @@ export function ApprovalsModule() {
                         ? 'bg-emerald-500/25 text-emerald-200'
                         : active
                         ? 'bg-black/25 text-white'
-                        : 'bg-[#B45309]/20 text-[#FDE68A]'
+                        : 'bg-[#9333EA]/20 text-[#F5D0FE]'
                     }`}
                   >
                     {item.status === 'suspended'
@@ -185,7 +185,7 @@ export function ApprovalsModule() {
                   <Phone className="w-3.5 h-3.5 text-emerald-400" /> {selected.phone}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#FBBF24]" /> {townLabel}
+                  <MapPin className="w-3.5 h-3.5 text-[#FFB800]" /> {townLabel}
                 </span>
                 {displayAge && <span>Age: {displayAge}</span>}
                 {displayGender && <span>Gender: {displayGender}</span>}
@@ -250,7 +250,7 @@ export function ApprovalsModule() {
           <div className="p-4 rounded-2xl bg-black/30 border border-white/10 space-y-3">
             <h3 className="font-heading font-bold text-sm text-white">Aadhaar Check</h3>
             <p className="text-xs text-slate-300">
-              Aadhaar: <strong className="text-[#FBBF24]">{selected.aadhaarMasked || 'Not provided'}</strong>
+              Aadhaar: <strong className="text-[#FFB800]">{selected.aadhaarMasked || 'Not provided'}</strong>
             </p>
 
             {allowAadhaar ? (
@@ -260,12 +260,12 @@ export function ApprovalsModule() {
                   onClick={() => handleRevealAadhaar(selected.id)}
                   className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition-colors"
                 >
-                  {isRevealed ? <EyeOff className="w-4 h-4 text-[#FBBF24]" /> : <Eye className="w-4 h-4 text-[#FBBF24]" />}
+                  {isRevealed ? <EyeOff className="w-4 h-4 text-[#FFB800]" /> : <Eye className="w-4 h-4 text-[#FFB800]" />}
                   <span>{isRevealed ? 'Hide Aadhaar' : 'View Aadhaar'}</span>
                 </button>
 
                 {isRevealed && (
-                  <div className="p-3.5 rounded-xl bg-white text-slate-900 border border-[#B45309] space-y-1 text-xs">
+                  <div className="p-3.5 rounded-xl bg-white text-slate-900 border border-[#9333EA] space-y-1 text-xs">
                     <p className="font-bold border-b border-slate-200 pb-1">Aadhaar Preview</p>
                     <p>Name: {selected.name}</p>
                     {displayAge && <p>Age: {displayAge}</p>}

@@ -82,18 +82,18 @@ export function WhyMyCitySection() {
     <section
       id="why-my-city"
       ref={sectionRef}
-      className="relative min-h-screen py-20 sm:py-24 flex items-center bg-[#FFFBF5] bg-grain"
+      className="relative min-h-screen py-20 sm:py-24 flex items-center bg-[#FAF7FF] bg-grain"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full space-y-12">
         {/* Heading */}
         <div className="text-center max-w-2xl mx-auto space-y-3">
-          <span className="inline-block px-3.5 py-1 rounded-full bg-[#F59E0B]/15 text-[#D97706] text-xs font-semibold uppercase tracking-wider">
+          <span className="inline-block px-3.5 py-1 rounded-full bg-[#E11D84]/15 text-[#BE185D] text-xs font-semibold uppercase tracking-wider">
             {t.why.eyebrow}
           </span>
-          <h2 className="font-heading font-bold text-3xl sm:text-4xl lg:text-5xl text-[#1E1B4B]">
+          <h2 className="font-heading font-bold text-3xl sm:text-4xl lg:text-5xl text-[#1B0642]">
             {t.why.title}
           </h2>
-          <p className="text-sm sm:text-base text-[#1E1B4B]/75">{t.why.subtitle}</p>
+          <p className="text-sm sm:text-base text-[#1B0642]/75">{t.why.subtitle}</p>
         </div>
 
         {/* 4 Feature Cards with hover tilt */}
@@ -107,27 +107,27 @@ export function WhyMyCitySection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.35, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
-                className="why-feature-card group rounded-[20px] bg-white border border-[#1E1B4B]/10 hover:border-[#F59E0B]/45 p-6 shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:shadow-card"
+                className="why-feature-card group rounded-[20px] bg-white border border-[#1B0642]/10 hover:border-[#E11D84]/45 p-6 shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:shadow-card"
               >
                 <div
                   className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-4 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 ${
-                    idx % 2 === 0 ? 'bg-[#10B981]/15 text-[#059669]' : 'bg-[#F59E0B]/20 text-[#D97706]'
+                    idx % 2 === 0 ? 'bg-[#10B981]/15 text-[#059669]' : 'bg-[#E11D84]/20 text-[#BE185D]'
                   }`}
                 >
                   <Icon className="w-6 h-6" aria-hidden="true" />
                 </div>
-                <h3 className="font-heading font-semibold text-lg text-[#1E1B4B]">{feat.title}</h3>
-                <p className="text-xs sm:text-sm text-[#1E1B4B]/75 mt-2 leading-relaxed">{feat.desc}</p>
+                <h3 className="font-heading font-semibold text-lg text-[#1B0642]">{feat.title}</h3>
+                <p className="text-xs sm:text-sm text-[#1B0642]/75 mt-2 leading-relaxed">{feat.desc}</p>
               </motion.div>
             );
           })}
         </div>
 
         {/* Animated Counters Band */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 p-6 sm:p-8 rounded-[20px] bg-[#1E1B4B] text-[#FFFBF5] shadow-card">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 p-6 sm:p-8 rounded-[20px] bg-[#1B0642] text-[#FAF7FF] shadow-card">
           {CONFIG.stats.map((st) => (
             <div key={st.id} className="text-center space-y-1">
-              <p className="font-heading font-extrabold text-3xl sm:text-4xl text-[#F59E0B]">
+              <p className="font-heading font-extrabold text-3xl sm:text-4xl text-[#E11D84]">
                 <CountUpValue
                   target={st.value}
                   suffix={st.suffix}
@@ -135,21 +135,21 @@ export function WhyMyCitySection() {
                   reducedMotion={reducedMotion}
                 />
               </p>
-              <p className="text-xs sm:text-sm text-[#FFFBF5]/80 font-medium">{statLabels[st.labelKey]}</p>
+              <p className="text-xs sm:text-sm text-[#FAF7FF]/80 font-medium">{statLabels[st.labelKey]}</p>
             </div>
           ))}
         </div>
 
         {/* Placeholder Testimonials Carousel */}
-        <div className="rounded-[20px] bg-white border border-[#1E1B4B]/10 p-6 sm:p-8 shadow-soft">
+        <div className="rounded-[20px] bg-white border border-[#1B0642]/10 p-6 sm:p-8 shadow-soft">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div className="flex items-center gap-2">
-              <Quote className="w-5 h-5 text-[#F59E0B]" aria-hidden="true" />
-              <h3 className="font-heading font-semibold text-base sm:text-lg text-[#1E1B4B]">
+              <Quote className="w-5 h-5 text-[#E11D84]" aria-hidden="true" />
+              <h3 className="font-heading font-semibold text-base sm:text-lg text-[#1B0642]">
                 {t.why.testimonialsTitle}
               </h3>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-[#1E1B4B]/5 text-[#1E1B4B]/65 text-[11px] font-semibold">
+            <span className="px-2.5 py-1 rounded-full bg-[#1B0642]/5 text-[#1B0642]/65 text-[11px] font-semibold">
               {t.why.placeholderBadge}
             </span>
           </div>
@@ -164,15 +164,15 @@ export function WhyMyCitySection() {
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 className="space-y-4"
               >
-                <p className="text-sm sm:text-lg text-[#1E1B4B]/85 leading-relaxed italic">
+                <p className="text-sm sm:text-lg text-[#1B0642]/85 leading-relaxed italic">
                   “{lang === 'mr' ? activeTestimonial.quoteMr : activeTestimonial.quoteEn}”
                 </p>
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[#1E1B4B]/10">
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[#1B0642]/10">
                   <div>
-                    <p className="font-heading font-bold text-sm text-[#1E1B4B]">
+                    <p className="font-heading font-bold text-sm text-[#1B0642]">
                       {lang === 'mr' ? activeTestimonial.nameMr : activeTestimonial.nameEn}
                     </p>
-                    <p className="text-xs text-[#1E1B4B]/65">
+                    <p className="text-xs text-[#1B0642]/65">
                       {lang === 'mr' ? activeTestimonial.roleMr : activeTestimonial.roleEn}
                     </p>
                   </div>
@@ -191,8 +191,8 @@ export function WhyMyCitySection() {
                           aria-label={`View testimonial ${idx + 1}`}
                           className={`h-1.5 rounded-full transition-all duration-300 ${
                             idx === quoteIdx
-                              ? 'w-5 bg-[#F59E0B]'
-                              : 'w-1.5 bg-[#1E1B4B]/20 hover:bg-[#1E1B4B]/40'
+                              ? 'w-5 bg-[#E11D84]'
+                              : 'w-1.5 bg-[#1B0642]/20 hover:bg-[#1B0642]/40'
                           }`}
                         />
                       ))}
@@ -206,7 +206,7 @@ export function WhyMyCitySection() {
                           setQuoteIdx((i) => (i - 1 + CONFIG.testimonials.length) % CONFIG.testimonials.length);
                         }}
                         aria-label="Previous testimonial"
-                        className="p-2 rounded-full border border-[#1E1B4B]/15 hover:bg-[#1E1B4B]/5 hover:border-[#F59E0B]/50 transition-colors"
+                        className="p-2 rounded-full border border-[#1B0642]/15 hover:bg-[#1B0642]/5 hover:border-[#E11D84]/50 transition-colors"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
@@ -217,7 +217,7 @@ export function WhyMyCitySection() {
                           setQuoteIdx((i) => (i + 1) % CONFIG.testimonials.length);
                         }}
                         aria-label="Next testimonial"
-                        className="p-2 rounded-full border border-[#1E1B4B]/15 hover:bg-[#1E1B4B]/5 hover:border-[#F59E0B]/50 transition-colors"
+                        className="p-2 rounded-full border border-[#1B0642]/15 hover:bg-[#1B0642]/5 hover:border-[#E11D84]/50 transition-colors"
                       >
                         <ChevronRight className="w-4 h-4" />
                       </button>

@@ -1,7 +1,7 @@
 export const ROLE_META = {
   super_admin: {
     label: 'Admin',
-    badgeClass: 'bg-[#1E1B4B] text-[#FFFBF5]',
+    badgeClass: 'bg-[#1B0642] text-[#FAF7FF]',
     description: 'Full platform control.',
   },
 };
