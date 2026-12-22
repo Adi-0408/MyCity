@@ -500,7 +500,7 @@ export function JobAdsModule() {
                   {ad.positions.map((pos, posIdx) => (
                     <span
                       key={`${pos.role}-${posIdx}`}
-                      className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-xs font-semibold text-slate-200"
+                      className="max-w-full break-words [overflow-wrap:anywhere] px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-xs font-semibold text-slate-200"
                     >
                       {pos.role}: <span className="text-[#FFB800]">{pos.vacancies}</span>
                     </span>
@@ -509,7 +509,7 @@ export function JobAdsModule() {
               </div>
 
               <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between text-xs text-slate-400 pt-2.5 border-t border-white/10">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-400 pt-2.5 border-t border-white/10">
                   <span>
                     {ad.startDate} → {ad.endDate} ({ad.days}D)
                   </span>

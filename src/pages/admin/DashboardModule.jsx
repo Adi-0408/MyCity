@@ -171,26 +171,26 @@ export function DashboardModule() {
                 const { categoryLabel } = resolveProviderCategory(db.categories, prov);
                 const { townLabel } = resolveProviderTown(db.locations, prov);
                 const addedSummary = Object.entries(getProviderAnswers(prov))
-                  .filter(([k]) => k !== 'aadhaar_card')
+                  .filter(([k]) => k !== 'aadhaar_card' && !/photopath$/i.test(k))
                   .slice(0, 2)
                   .map(([k, v]) => `${k}: ${v}`)
                   .join(' • ');
                 return (
                   <div key={prov.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-sm text-white">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-sm text-white break-words">
                         {prov.name}{' '}
                         <span className="text-xs text-slate-400">
                           ({categoryLabel} • {townLabel})
                         </span>
                       </p>
-                      <p className="text-xs text-slate-400 mt-0.5">
+                      <p className="text-xs text-slate-400 mt-0.5 break-words [overflow-wrap:anywhere]">
                         Paid ₹{prov.subscriptionAmount || 199} ({prov.subscriptionPlanName || 'Monthly'}) • Added:{' '}
                         {addedSummary || prov.address}
                       </p>
                     </div>
                     <span
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                      className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
                         prov.adminReviewed
                           ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/25'
                           : 'bg-[#9333EA]/20 text-[#F5D0FE] border border-[#9333EA]/35'

@@ -314,6 +314,8 @@ html.lenis body {
   -webkit-backdrop-filter: blur(14px);
 }
 .admin-app .glass-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
   background: linear-gradient(165deg, rgba(46, 20, 96, 0.72), rgba(24, 10, 54, 0.86));
   border-color: var(--color-admin-border);
   box-shadow: 0 14px 34px -26px rgba(0, 0, 0, 0.7), inset 0 1px rgba(255, 255, 255, 0.05);

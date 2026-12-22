@@ -308,18 +308,18 @@ export function PaymentsModule() {
                 ) : (
                   <>
                     <div className="flex items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         {plan.badge && (
                           <span className="px-2 py-0.5 rounded-full bg-[#9333EA]/20 border border-[#9333EA]/35 text-[#F5D0FE] text-[10px] font-bold">
                             {plan.badge}
                           </span>
                         )}
-                        <h3 className={`font-heading font-bold text-sm text-white ${plan.badge ? 'mt-1.5' : ''}`}>
+                        <h3 className={`font-heading font-bold text-sm text-white break-words ${plan.badge ? 'mt-1.5' : ''}`}>
                           {plan.nameEn}
                         </h3>
                         <p className="text-xs text-slate-400">{plan.durationDays} days validity</p>
                       </div>
-                      <p className="font-heading font-extrabold text-xl text-white">₹{plan.price}</p>
+                      <p className="font-heading font-extrabold text-xl text-white shrink-0 whitespace-nowrap">₹{plan.price}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button

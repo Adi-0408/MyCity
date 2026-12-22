@@ -165,9 +165,9 @@ export function ApprovalsModule() {
       </div>
 
       {/* Right Inspector */}
-      <div className="lg:col-span-8 glass-card rounded-[22px] p-5 sm:p-6 space-y-5">
+      <div className="lg:col-span-8 min-w-0 glass-card rounded-[22px] p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-4">
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-14 h-14 rounded-2xl coral-pill-glow text-white flex items-center justify-center font-heading font-bold text-lg shrink-0">
               {(selected.name || 'SP')
                 .split(' ')
@@ -175,10 +175,10 @@ export function ApprovalsModule() {
                 .join('')
                 .slice(0, 2)}
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-heading font-bold text-lg text-white">{selected.name}</h2>
-                {selected.nameMr && <span className="text-sm text-slate-400">({selected.nameMr})</span>}
+                <h2 className="font-heading font-bold text-lg text-white break-words">{selected.name}</h2>
+                {selected.nameMr && <span className="text-sm text-slate-400 break-words">({selected.nameMr})</span>}
               </div>
               <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300 mt-1">
                 <span className="inline-flex items-center gap-1">
@@ -212,10 +212,12 @@ export function ApprovalsModule() {
 
         {/* Submitted Details + Aadhaar */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-          <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+          <div className="min-w-0 overflow-hidden p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
             <h3 className="font-heading font-bold text-sm text-white">Submitted Details</h3>
             {selected.bioEn && (
-              <p className="text-xs text-slate-300 leading-relaxed border-b border-white/10 pb-2">{selected.bioEn}</p>
+              <p className="text-xs text-slate-300 leading-relaxed border-b border-white/10 pb-2 break-words [overflow-wrap:anywhere]">
+                {selected.bioEn}
+              </p>
             )}
             <dl className="space-y-2 text-xs">
               {fields.map((f) => {
@@ -223,34 +225,47 @@ export function ApprovalsModule() {
                 if (rawVal === undefined || rawVal === '') return null;
                 const display = typeof rawVal === 'boolean' ? (rawVal ? 'Yes' : 'No') : rawVal;
                 return (
-                  <div key={f.id} className="flex justify-between gap-2 border-b border-white/10 pb-1.5">
-                    <dt className="text-slate-400">{f.labelEn}</dt>
-                    <dd className="font-semibold text-white text-right">{String(display)}</dd>
+                  <div key={f.id} className="grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] gap-3 border-b border-white/10 pb-1.5 items-start">
+                    <dt className="text-slate-400 break-words">{f.labelEn}</dt>
+                    <dd className="min-w-0 font-semibold text-white text-right break-all [overflow-wrap:anywhere]">
+                      {String(display)}
+                    </dd>
                   </div>
                 );
               })}
-              {extraEntries.map(([key, val]) => (
-                <div key={key} className="flex justify-between gap-2 border-b border-white/10 pb-1.5">
-                  <dt className="text-slate-400 capitalize">{key.replace(/_/g, ' ')}</dt>
-                  <dd className="font-semibold text-white text-right">{String(val)}</dd>
-                </div>
-              ))}
+              {extraEntries.map(([key, val]) => {
+                const label = key
+                  .replace(/_/g, ' ')
+                  .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+                  .replace(/\s+/g, ' ')
+                  .trim();
+                return (
+                  <div key={key} className="grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] gap-3 border-b border-white/10 pb-1.5 items-start">
+                    <dt className="text-slate-400 capitalize break-words">{label}</dt>
+                    <dd className="min-w-0 font-semibold text-white text-right break-all [overflow-wrap:anywhere]">
+                      {String(val)}
+                    </dd>
+                  </div>
+                );
+              })}
               {fields.every((f) => !selectedAnswers[f.key]) && extraEntries.length === 0 && (
                 <p className="text-slate-400">No extra details submitted.</p>
               )}
             </dl>
             {category?.type === 'vehicle_service' && (
-              <div className="mt-2 p-3 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center gap-3 text-xs text-sky-200">
+              <div className="mt-2 p-3 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center gap-3 text-xs text-sky-200 min-w-0">
                 <Car className="w-5 h-5 text-sky-400 shrink-0" />
-                <span>{selectedAnswers.carNameSeater || 'Vehicle photo attached'}</span>
+                <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                  {selectedAnswers.carNameSeater || 'Vehicle photo attached'}
+                </span>
               </div>
             )}
           </div>
 
-          <div className="p-4 rounded-2xl bg-black/30 border border-white/10 space-y-3">
+          <div className="min-w-0 overflow-hidden p-4 rounded-2xl bg-black/30 border border-white/10 space-y-3">
             <h3 className="font-heading font-bold text-sm text-white">Aadhaar Check</h3>
-            <p className="text-xs text-slate-300">
-              Aadhaar: <strong className="text-[#FFB800]">{selected.aadhaarMasked || 'Not provided'}</strong>
+            <p className="text-xs text-slate-300 break-words">
+              Aadhaar: <strong className="text-[#FFB800] break-all">{selected.aadhaarMasked || 'Not provided'}</strong>
             </p>
 
             {allowAadhaar ? (
@@ -265,12 +280,12 @@ export function ApprovalsModule() {
                 </button>
 
                 {isRevealed && (
-                  <div className="p-3.5 rounded-xl bg-white text-slate-900 border border-[#9333EA] space-y-1 text-xs">
+                  <div className="p-3.5 rounded-xl bg-white text-slate-900 border border-[#9333EA] space-y-1 text-xs min-w-0 overflow-hidden">
                     <p className="font-bold border-b border-slate-200 pb-1">Aadhaar Preview</p>
-                    <p>Name: {selected.name}</p>
+                    <p className="break-words">Name: {selected.name}</p>
                     {displayAge && <p>Age: {displayAge}</p>}
-                    <p>Address: {selected.address}</p>
-                    <p className="font-mono font-bold pt-1">{selected.aadhaarMasked}</p>
+                    <p className="break-words [overflow-wrap:anywhere]">Address: {selected.address}</p>
+                    <p className="font-mono font-bold pt-1 break-all">{selected.aadhaarMasked}</p>
                   </div>
                 )}
               </>
