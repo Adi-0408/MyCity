@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useDialogFocus } from '../../components/admin/useDialogFocus';
 import {
   Plus,
@@ -21,6 +21,7 @@ import {
   Check,
   X,
   AlertCircle,
+  Upload,
 } from 'lucide-react';
 import { useMyCityStore } from '../../data/store';
 import { AVAILABLE_ICON_NAMES, CategoryIcon } from '../../components/common/CategoryIcon';
@@ -209,6 +210,7 @@ function snapshot(cat, fields) {
     nameEn: cat?.nameEn || '',
     descriptionEn: cat?.descriptionEn || '',
     icon: cat?.icon || 'Wrench',
+    iconUrl: cat?.iconUrl || '',
     color: cat?.color || '#9333EA',
     type: cat?.type || 'service_profile',
     parentId: cat?.parentId || null,
@@ -246,6 +248,9 @@ export function CategoriesModule() {
   const [confirmDeleteCat, setConfirmDeleteCat] = useState(null);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [pendingAction, setPendingAction] = useState(null); // () => void
+  const [logoError, setLogoError] = useState('');
+  const [logoMeta, setLogoMeta] = useState(null); // { width, height }
+  const logoInputRef = useRef(null);
 
   const deleteDialogRef = useDialogFocus(!!confirmDeleteCat, () => setConfirmDeleteCat(null));
   const templateDialogRef = useDialogFocus(showTemplateModal, () => setShowTemplateModal(false));
@@ -297,6 +302,8 @@ export function CategoriesModule() {
     setDraftCat({ ...cat });
     setDraftFields(nextFields);
     setBaselineSnap(snapshot(cat, nextFields));
+    setLogoError('');
+    setLogoMeta(null);
     setSavedToast('');
   };
 
@@ -501,6 +508,83 @@ export function CategoriesModule() {
     setTimeout(() => setSavedToast(''), 3500);
   };
 
+  const handleLogoUpload = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setLogoError('');
+
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+    if (!allowedTypes.includes(file.type)) {
+      setLogoError('Please upload a PNG, SVG, WebP, or JPG image.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setLogoError('Image is too large. Please choose a file under 2 MB (recommended ≤ 500 KB).');
+      return;
+    }
+
+    if (file.type === 'image/svg+xml') {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        if (!result.startsWith('data:image/svg+xml')) {
+          setLogoError('Could not read SVG file.');
+          return;
+        }
+        setLogoMeta({ label: 'SVG Vector' });
+        setDraftCat((prev) => ({ ...prev, iconUrl: result }));
+      };
+      reader.onerror = () => setLogoError('Failed to read the selected file.');
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const origW = img.naturalWidth || 0;
+        const origH = img.naturalHeight || 0;
+        if (origW < 64 || origH < 64) {
+          setLogoError(`Image is too small (${origW}×${origH} px). Minimum is 128×128 px; 256×256 px recommended.`);
+          URL.revokeObjectURL(objectUrl);
+          return;
+        }
+        const targetSize = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = targetSize;
+        canvas.height = targetSize;
+        const ctx = canvas.getContext('2d');
+        const scale = Math.min(targetSize / origW, targetSize / origH);
+        const drawW = Math.round(origW * scale);
+        const drawH = Math.round(origH * scale);
+        const offsetX = Math.round((targetSize - drawW) / 2);
+        const offsetY = Math.round((targetSize - drawH) / 2);
+        ctx.clearRect(0, 0, targetSize, targetSize);
+        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        const dataUrl = canvas.toDataURL('image/png');
+        setLogoMeta({ width: origW, height: origH });
+        setDraftCat((prev) => ({ ...prev, iconUrl: dataUrl }));
+      } catch {
+        setLogoError('Could not process this image. Please try another PNG or JPG.');
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      setLogoError('Could not load the selected image file.');
+    };
+    img.src = objectUrl;
+  };
+
+  const handleRemoveLogo = () => {
+    setLogoError('');
+    setLogoMeta(null);
+    setDraftCat((prev) => ({ ...prev, iconUrl: '' }));
+  };
+
   const statusPill = (status) => {
     if (status === 'published') return 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30';
     if (status === 'hidden') return 'bg-amber-500/15 text-amber-300 border-amber-400/30';
@@ -579,7 +663,7 @@ export function CategoriesModule() {
                     className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 border border-white/15"
                     style={{ backgroundColor: cat.color || '#1B0642' }}
                   >
-                    <CategoryIcon name={cat.icon} className="w-4 h-4" />
+                    <CategoryIcon name={cat.icon} iconUrl={cat.iconUrl} className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-xs truncate">{cat.nameEn}</p>
@@ -613,7 +697,7 @@ export function CategoriesModule() {
                 className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0 border border-white/15"
                 style={{ backgroundColor: draftCat.color || '#1B0642' }}
               >
-                <CategoryIcon name={draftCat.icon} className="w-5 h-5" />
+                <CategoryIcon name={draftCat.icon} iconUrl={draftCat.iconUrl} className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
@@ -749,21 +833,31 @@ export function CategoriesModule() {
               </div>
             </div>
 
-            {/* Visual Icon Grid Picker */}
-            <div>
-              <label className="block font-semibold text-slate-300 mb-2">Pick an Icon</label>
-              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-12 gap-2">
+            {/* Visual Icon Grid Picker + Custom Logo Upload at the end */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block font-semibold text-slate-300">Pick an Icon</label>
+                <span className="text-[11px] text-slate-400">
+                  Custom logo: <strong className="text-slate-200">256 × 256 px</strong> (1:1 PNG/SVG/WebP/JPG)
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
                 {AVAILABLE_ICON_NAMES.map((name) => {
-                  const active = (draftCat.icon || 'Wrench') === name;
+                  const active = !draftCat.iconUrl && (draftCat.icon || 'Wrench') === name;
                   return (
                     <button
                       key={name}
                       type="button"
-                      onClick={() => setDraftCat({ ...draftCat, icon: name })}
+                      onClick={() => {
+                        setLogoError('');
+                        setLogoMeta(null);
+                        setDraftCat({ ...draftCat, icon: name, iconUrl: '' });
+                      }}
                       title={name}
                       aria-label={`Select ${name} icon`}
                       aria-pressed={active}
-                      className={`h-11 sm:h-9 rounded-xl border flex items-center justify-center transition-colors ${
+                      className={`w-11 h-11 sm:w-9 sm:h-9 rounded-xl border flex items-center justify-center transition-colors shrink-0 ${
                         active
                           ? 'bg-[#9333EA] border-[#FFB800] text-white ring-2 ring-[#FFB800]/40'
                           : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
@@ -773,7 +867,94 @@ export function CategoriesModule() {
                     </button>
                   );
                 })}
+
+                {/* Last slot: Upload custom logo */}
+                <button
+                  type="button"
+                  onClick={() => logoInputRef.current?.click()}
+                  title="Upload custom logo (256×256 px recommended, 1:1 square)"
+                  aria-label="Upload custom logo"
+                  aria-pressed={Boolean(draftCat.iconUrl)}
+                  className={`w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-dashed flex items-center justify-center transition-colors overflow-hidden shrink-0 ${
+                    draftCat.iconUrl
+                      ? 'bg-[#9333EA] border-solid border-[#FFB800] text-white ring-2 ring-[#FFB800]/40'
+                      : 'bg-white/[0.04] border-amber-400/40 text-amber-300 hover:bg-amber-500/15 hover:border-amber-400'
+                  }`}
+                >
+                  {draftCat.iconUrl ? (
+                    <img src={draftCat.iconUrl} alt="Custom logo" className="w-6 h-6 object-contain" />
+                  ) : (
+                    <Upload className="w-4 h-4" />
+                  )}
+                </button>
               </div>
+
+              <input
+                ref={logoInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                onChange={handleLogoUpload}
+                className="sr-only"
+              />
+
+              {/* Dimension specs & active custom logo controls */}
+              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  {draftCat.iconUrl ? (
+                    <div
+                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-white/15 overflow-hidden"
+                      style={{ backgroundColor: draftCat.color || '#1B0642' }}
+                    >
+                      <img src={draftCat.iconUrl} alt="Uploaded category logo" className="w-7 h-7 object-contain" />
+                    </div>
+                  ) : (
+                    <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-dashed border-white/15 flex items-center justify-center shrink-0 text-amber-300">
+                      <Upload className="w-4 h-4" />
+                    </div>
+                  )}
+                  <div className="min-w-0 text-[11px] leading-snug">
+                    <p className="font-semibold text-slate-200">
+                      {draftCat.iconUrl ? 'Custom logo uploaded' : 'Upload custom logo'}
+                      {logoMeta?.width ? (
+                        <span className="ml-1.5 text-emerald-300 font-normal">
+                          (original {logoMeta.width} × {logoMeta.height} px → saved 256 × 256 px)
+                        </span>
+                      ) : logoMeta?.label ? (
+                        <span className="ml-1.5 text-emerald-300 font-normal">({logoMeta.label})</span>
+                      ) : null}
+                    </p>
+                    <p className="text-slate-400">
+                      Recommended: <strong className="text-slate-300">256 × 256 px</strong> (1:1 square) • Min 128 × 128 px • PNG (transparent), SVG, WebP, or JPG • Max 500 KB
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => logoInputRef.current?.click()}
+                    className="px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/15 text-[11px] font-semibold text-slate-100 whitespace-nowrap"
+                  >
+                    {draftCat.iconUrl ? 'Change' : 'Upload Logo'}
+                  </button>
+                  {draftCat.iconUrl && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveLogo}
+                      className="px-3 py-1.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-[11px] font-semibold text-rose-300 whitespace-nowrap"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {logoError && (
+                <p role="alert" className="text-[11px] font-semibold text-rose-300 flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{logoError}</span>
+                </p>
+              )}
             </div>
 
             <label className="flex items-center gap-2.5 p-3 rounded-xl bg-white/[0.04] border border-white/10 font-semibold text-slate-200 cursor-pointer">
@@ -1125,7 +1306,7 @@ export function CategoriesModule() {
                     className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0"
                     style={{ backgroundColor: draftCat.color || '#1B0642' }}
                   >
-                    <CategoryIcon name={draftCat.icon} className="w-4 h-4" />
+                    <CategoryIcon name={draftCat.icon} iconUrl={draftCat.iconUrl} className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <p className="font-heading font-bold text-xs truncate">

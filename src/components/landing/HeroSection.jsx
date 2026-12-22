@@ -302,7 +302,7 @@ export function HeroSection({ onScrollTo }) {
                       className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm"
                       style={{ backgroundColor: cat.color || '#1B0642' }}
                     >
-                      <CategoryIcon name={cat.icon} className="w-4 h-4" />
+                      <CategoryIcon name={cat.icon} iconUrl={cat.iconUrl} className="w-4 h-4" />
                     </div>
                     <span className="text-[10px] font-semibold text-[#1B0642] text-center leading-tight line-clamp-1">
                       {tr(cat.nameEn, cat.nameMr)}
