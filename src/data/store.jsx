@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useState, useCallback, useRef } f
 import {
   collection,
   doc,
-  getDoc,
   getDocs,
   limit,
   onSnapshot,
@@ -13,7 +12,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth, firestore } from '../lib/firebase';
 import { hasDevanagari, translateToMarathi } from '../lib/translate';
 import { INITIAL_DB, SCHEMA_DOCS } from './seedData';
@@ -70,7 +69,6 @@ const SORT_COMPARATORS = {
 };
 
 const StoreContext = createContext(null);
-let seedInFlightPromise = null;
 
 function makeId(prefix) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -174,24 +172,6 @@ export function buildSeedOperations() {
     }
   }
   return ops;
-}
-
-async function seedFirestoreIfEmpty() {
-  if (seedInFlightPromise) return seedInFlightPromise;
-  seedInFlightPromise = (async () => {
-    const [settingsSnap, catsSnap] = await Promise.all([
-      getDoc(doc(firestore, 'settings', SETTINGS_DOC_ID)),
-      getDocs(query(collection(firestore, 'categories'), where('status', '==', 'published'), limit(1))),
-    ]);
-    if (!settingsSnap.exists() && catsSnap.empty) {
-      await commitInBatches(buildSeedOperations());
-      return true;
-    }
-    return false;
-  })().finally(() => {
-    seedInFlightPromise = null;
-  });
-  return seedInFlightPromise;
 }
 
 function buildAuditEntry(action, actor, targetCollection = '', targetId = '') {
@@ -376,37 +356,11 @@ export function StoreProvider({ children }) {
       unsubscribes.push(unsub);
     };
 
-    const init = async () => {
+    const init = () => {
       setDbStatus('connecting');
       setDbError(null);
+      seededConfirmed = true;
 
-      try {
-        const seededNow = await seedFirestoreIfEmpty();
-        if (!active) return;
-        seededConfirmed = true;
-        if (seededNow) {
-          setDbStatus('seeding');
-        }
-      } catch (err) {
-        if (!active) return;
-        // Fallback: if Firestore rules require authentication, attempt anonymous session once
-        if (err?.code === 'permission-denied' && !auth.currentUser) {
-          try {
-            await signInAnonymously(auth);
-            const seededAfterAuth = await seedFirestoreIfEmpty().catch(() => false);
-            if (seededAfterAuth) seededConfirmed = true;
-          } catch (authErr) {
-            if (!active) return;
-            setDbStatus('error');
-            setDbError(formatFirebaseError(authErr || err));
-          }
-        } else {
-          setDbStatus('error');
-          setDbError(formatFirebaseError(err));
-        }
-      }
-
-      if (!active) return;
       attachSettings();
 
       if (adminUser) {
