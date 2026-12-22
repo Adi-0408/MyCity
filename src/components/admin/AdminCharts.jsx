@@ -29,7 +29,7 @@ export function GradientBarChart({ data, title, badgeText }) {
 
       {/* Bars Canvas (stays contained inside card, horizontally scrollable when many categories) */}
       <div className="w-full min-w-0 overflow-x-auto thin-scroll pb-1">
-        <div className="space-y-3" style={{ minWidth: `${minTrackWidth}px` }}>
+        <div className="space-y-3 px-2" style={{ minWidth: `${minTrackWidth}px` }}>
           <div className="relative h-48 sm:h-52 flex items-end justify-between gap-2 sm:gap-3 pt-9 pb-1 border-b border-white/10">
             {/* Horizontal subtle grid lines */}
             <div
@@ -46,6 +46,8 @@ export function GradientBarChart({ data, title, badgeText }) {
               const heightPct = isActive ? Math.max(18, Math.round((item.value / maxVal) * 100)) : 14;
               const isPeak = idx === peakIdx;
               const isHovered = hoverIdx === idx;
+              const tooltipAlignClass =
+                idx === 0 ? 'self-start' : idx === data.length - 1 ? 'self-end' : 'self-center';
               return (
                 <div
                   key={item.label}
@@ -58,7 +60,7 @@ export function GradientBarChart({ data, title, badgeText }) {
                   <div className="w-full flex flex-col items-center justify-end" style={{ height: `${heightPct}%` }}>
                     {(isHovered || isPeak) && (
                       <div
-                        className={`mb-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap pointer-events-none transition-all z-10 ${
+                        className={`mb-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap pointer-events-none transition-all z-10 ${tooltipAlignClass} ${
                           isHovered
                             ? 'bg-white text-slate-950 shadow-lg'
                             : 'bg-white/10 text-amber-200 border border-white/10'
