@@ -11,7 +11,7 @@ export const ADMIN_MODULES = [
   { key: 'approvals', path: '/admin/approvals', label: 'Paid Submissions', group: 'daily', roles: ['super_admin'] },
   { key: 'ads', path: '/admin/ads', label: 'Job & Business Ads', group: 'daily', roles: ['super_admin'] },
   { key: 'providers', path: '/admin/providers', label: 'Providers Directory', group: 'ops', roles: ['super_admin'] },
-  { key: 'categories', path: '/admin/categories', label: 'Categories & Forms', group: 'setup', roles: ['super_admin'] },
+  { key: 'categories', path: '/admin/categories', label: 'Services & Forms', group: 'setup', roles: ['super_admin'] },
   { key: 'locations', path: '/admin/locations', label: 'Locations Tree', group: 'setup', roles: ['super_admin'] },
   { key: 'customers', path: '/admin/customers', label: 'Customers', group: 'ops', roles: ['super_admin'] },
   { key: 'payments', path: '/admin/payments', label: 'Pricing & Payments', group: 'finance', roles: ['super_admin'] },

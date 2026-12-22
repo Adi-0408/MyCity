@@ -13,7 +13,7 @@ import {
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth, firestore } from '../lib/firebase';
 import { hasDevanagari, translateToMarathi } from '../lib/translate';
-import { INITIAL_DB, SCHEMA_DOCS } from './seedData';
+import { INITIAL_DB } from './seedData';
 
 const ADMIN_EMAIL = 'admin@gmail.com';
 const ADMIN_ACCOUNT = {
@@ -27,6 +27,7 @@ const ADMIN_ACCOUNT = {
 const SETTINGS_DOC_ID = 'platform';
 const MAX_BATCH_OPS = 450;
 
+const SERVICES_COLLECTION = 'services';
 const COLLECTION_NAMES = [
   'locations',
   'categories',
@@ -39,6 +40,8 @@ const COLLECTION_NAMES = [
   'callLogs',
   'admins',
 ];
+const FIRESTORE_COLLECTION = { categories: SERVICES_COLLECTION };
+const getCollectionName = (key) => FIRESTORE_COLLECTION[key] || key;
 
 const CATEGORY_TYPE_LABELS = {
   service_profile: { en: 'Service Professional', mr: 'सेवा व्यावसायिक' },
@@ -151,18 +154,13 @@ export function buildSeedOperations() {
       ref: doc(firestore, 'settings', SETTINGS_DOC_ID),
       data: INITIAL_DB.settings,
     },
-    ...SCHEMA_DOCS.map((schemaDoc) => ({
-      type: 'set',
-      ref: doc(firestore, 'schemaDocs', schemaDoc.id),
-      data: schemaDoc,
-    })),
   ];
   for (const colName of COLLECTION_NAMES) {
     const items = INITIAL_DB[colName] || [];
     for (const item of items) {
       ops.push({
         type: 'set',
-        ref: doc(firestore, colName, item.id),
+        ref: doc(firestore, getCollectionName(colName), item.id),
         data: item,
       });
     }
@@ -349,10 +347,10 @@ export function StoreProvider({ children }) {
 
       if (adminUser) {
         for (const colName of COLLECTION_NAMES) {
-          attachCollection(colName, collection(firestore, colName));
+          attachCollection(colName, collection(firestore, getCollectionName(colName)));
         }
       } else {
-        attachCollection('categories', query(collection(firestore, 'categories'), where('status', '==', 'published')));
+        attachCollection('categories', query(collection(firestore, SERVICES_COLLECTION), where('status', '==', 'published')));
         attachCollection('jobAds', query(collection(firestore, 'jobAds'), where('status', 'in', ['live', 'scheduled'])));
       }
     };
@@ -596,7 +594,7 @@ export function StoreProvider({ children }) {
         const nextFieldIds = new Set(cleanedFields.map((f) => f.id));
         const obsoleteFields = prevFields.filter((f) => f.categoryId === catId && !nextFieldIds.has(f.id));
         const ops = [
-          { type: 'set', ref: doc(firestore, 'categories', catId), data: nextCategory },
+          { type: 'set', ref: doc(firestore, SERVICES_COLLECTION, catId), data: nextCategory },
           ...obsoleteFields.map((f) => ({ type: 'delete', ref: doc(firestore, 'categoryFields', f.id) })),
           ...cleanedFields.map((f) => ({ type: 'set', ref: doc(firestore, 'categoryFields', f.id), data: f })),
         ];
@@ -612,7 +610,7 @@ export function StoreProvider({ children }) {
     (categoryId, status) =>
       runDbWrite(async () => {
         await commitInBatches([
-          { type: 'update', ref: doc(firestore, 'categories', categoryId), data: { status } },
+          { type: 'update', ref: doc(firestore, SERVICES_COLLECTION, categoryId), data: { status } },
         ]);
       }),
     [runDbWrite]
@@ -626,10 +624,10 @@ export function StoreProvider({ children }) {
         const fieldsToRemove = dbRef.current.categoryFields.filter((f) => f.categoryId === categoryId);
         const childCats = dbRef.current.categories.filter((c) => c.parentId === categoryId);
         const ops = [
-          { type: 'delete', ref: doc(firestore, 'categories', categoryId) },
+          { type: 'delete', ref: doc(firestore, SERVICES_COLLECTION, categoryId) },
           ...childCats.map((c) => ({
             type: 'update',
-            ref: doc(firestore, 'categories', c.id),
+            ref: doc(firestore, SERVICES_COLLECTION, c.id),
             data: { parentId: null },
           })),
           ...fieldsToRemove.map((f) => ({ type: 'delete', ref: doc(firestore, 'categoryFields', f.id) })),
@@ -1060,14 +1058,15 @@ export function StoreProvider({ children }) {
         const deleteOps = [];
         await Promise.all(
           COLLECTION_NAMES.map(async (colName) => {
-            const snap = await getDocs(collection(firestore, colName));
+            const fsCol = getCollectionName(colName);
+            const snap = await getDocs(collection(firestore, fsCol));
             snap.forEach((docSnap) => {
               if (seedIdsByCol[colName].has(docSnap.id)) return;
               const data = docSnap.data();
               // Preserve live mobile-app customer accounts and registration payments
               if (colName === 'users' && data?.uid) return;
               if (colName === 'payments' && data?.userId && data?.type === 'registration') return;
-              deleteOps.push({ type: 'delete', ref: doc(firestore, colName, docSnap.id) });
+              deleteOps.push({ type: 'delete', ref: doc(firestore, fsCol, docSnap.id) });
             });
           })
         );
