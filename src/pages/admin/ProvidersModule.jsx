@@ -111,7 +111,7 @@ export function ProvidersModule() {
           const answers = getProviderAnswers(p);
           const detailsSummary =
             Object.entries(answers)
-              .filter(([k]) => k !== 'aadhaar_card')
+              .filter(([k]) => k !== 'aadhaar_card' && k !== 'paymentDocId')
               .slice(0, 2)
               .map(([k, v]) => `${k}: ${v}`)
               .join(' • ') || p.address;
@@ -248,17 +248,17 @@ export function ProvidersModule() {
                       </p>
                       <p className="text-[11px] text-slate-400 truncate max-w-[210px]">
                         {Object.entries(answers)
-                          .filter(([k]) => k !== 'aadhaar_card')
+                          .filter(([k]) => k !== 'aadhaar_card' && k !== 'paymentDocId')
                           .slice(0, 2)
                           .map(([k, v]) => `${k}: ${v}`)
                           .join(' • ') || p.address}
                       </p>
                     </td>
-                    <td className="py-3 px-4 text-xs">
-                      <p className="font-semibold text-emerald-300">
+                    <td className="py-3 px-4 text-xs whitespace-nowrap">
+                      <p className="font-semibold text-emerald-300 whitespace-nowrap">
                         {p.subscriptionPlanName || 'Monthly Plan'} • ₹{p.subscriptionAmount || 199} Paid ✓
                       </p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-slate-400 whitespace-nowrap">
                         {p.subscriptionExpiresAt ? `Valid till ${p.subscriptionExpiresAt}` : 'Active subscription'}
                       </p>
                     </td>

@@ -426,48 +426,82 @@ export function PaymentsModule() {
           </p>
         )}
 
-        <form onSubmit={handleAddPlan} className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-3 border-t border-white/10 text-xs">
-          <input
-            type="text"
-            value={planNameEn}
-            onChange={(e) => {
-              setPlanError('');
-              setPlanNameEn(e.target.value);
-            }}
-            placeholder="New plan name (e.g. Quarterly)"
-            className="px-3 py-2 rounded-xl glass-input"
-            required
-          />
-          <input
-            type="number"
-            min={1}
-            max={3650}
-            step={1}
-            value={planDays}
-            onChange={(e) => {
-              setPlanError('');
-              setPlanDays(e.target.value);
-            }}
-            placeholder="Duration (days)"
-            className="px-3 py-2 rounded-xl glass-input"
-            required
-          />
-          <input
-            type="number"
-            min={1}
-            max={1000000}
-            value={planPrice}
-            onChange={(e) => {
-              setPlanError('');
-              setPlanPrice(e.target.value);
-            }}
-            placeholder="Price (₹)"
-            className="px-3 py-2 rounded-xl glass-input"
-            required
-          />
+        <form
+          onSubmit={handleAddPlan}
+          className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-4 border-t border-white/10 text-xs items-end"
+        >
+          <div>
+            <label htmlFor="new-plan-name" className="block font-semibold text-slate-300 mb-1.5">
+              Plan Name
+            </label>
+            <input
+              id="new-plan-name"
+              type="text"
+              value={planNameEn}
+              onChange={(e) => {
+                setPlanError('');
+                setPlanNameEn(e.target.value);
+              }}
+              placeholder="e.g. Quarterly"
+              className="w-full px-3 py-2 rounded-xl glass-input"
+              required
+            />
+          </div>
+
+          <div>
+            <label htmlFor="new-plan-days" className="block font-semibold text-slate-300 mb-1.5">
+              Validity (Days)
+            </label>
+            <div className="relative">
+              <input
+                id="new-plan-days"
+                type="number"
+                min={1}
+                max={3650}
+                step={1}
+                value={planDays}
+                onChange={(e) => {
+                  setPlanError('');
+                  setPlanDays(e.target.value);
+                }}
+                placeholder="e.g. 30"
+                className="w-full pl-3 pr-12 py-2 rounded-xl glass-input"
+                required
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-400">
+                days
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="new-plan-price" className="block font-semibold text-slate-300 mb-1.5">
+              Price (₹)
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                ₹
+              </span>
+              <input
+                id="new-plan-price"
+                type="number"
+                min={1}
+                max={1000000}
+                value={planPrice}
+                onChange={(e) => {
+                  setPlanError('');
+                  setPlanPrice(e.target.value);
+                }}
+                placeholder="e.g. 349"
+                className="w-full pl-7 pr-3 py-2 rounded-xl glass-input"
+                required
+              />
+            </div>
+          </div>
+
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full coral-pill-glow text-white font-bold"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full coral-pill-glow text-white font-bold min-h-[40px]"
           >
             <Plus className="w-3.5 h-3.5" /> Add Plan
           </button>
