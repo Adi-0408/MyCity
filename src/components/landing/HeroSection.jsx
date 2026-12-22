@@ -299,10 +299,14 @@ export function HeroSection({ onScrollTo }) {
                     className="hero-cat-tile rounded-2xl bg-white border border-[#1B0642]/10 hover:border-[#E11D84]/50 p-2.5 flex flex-col items-center justify-center gap-1.5 shadow-sm transition-colors cursor-default"
                   >
                     <div
-                      className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm"
-                      style={{ backgroundColor: cat.color || '#1B0642' }}
+                      className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm overflow-hidden"
+                      style={{ backgroundColor: cat.iconUrl ? 'transparent' : cat.color || '#1B0642' }}
                     >
-                      <CategoryIcon name={cat.icon} iconUrl={cat.iconUrl} className="w-4 h-4" />
+                      <CategoryIcon
+                        name={cat.icon}
+                        iconUrl={cat.iconUrl}
+                        className={cat.iconUrl ? 'w-full h-full object-cover' : 'w-4 h-4'}
+                      />
                     </div>
                     <span className="text-[10px] font-semibold text-[#1B0642] text-center leading-tight line-clamp-1">
                       {tr(cat.nameEn, cat.nameMr)}

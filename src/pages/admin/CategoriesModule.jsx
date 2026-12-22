@@ -743,10 +743,14 @@ export function CategoriesModule() {
                   }`}
                 >
                   <div
-                    className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 border border-white/15"
-                    style={{ backgroundColor: cat.color || '#1B0642' }}
+                    className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 border border-white/15 overflow-hidden"
+                    style={{ backgroundColor: cat.iconUrl ? 'transparent' : cat.color || '#1B0642' }}
                   >
-                    <CategoryIcon name={cat.icon} iconUrl={cat.iconUrl} className="w-4 h-4" />
+                    <CategoryIcon
+                      name={cat.icon}
+                      iconUrl={cat.iconUrl}
+                      className={cat.iconUrl ? 'w-full h-full object-cover' : 'w-4 h-4'}
+                    />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-xs truncate">{cat.nameEn}</p>
@@ -777,10 +781,14 @@ export function CategoriesModule() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/10 pb-4">
             <div className="flex items-center gap-3 min-w-0">
               <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0 border border-white/15"
-                style={{ backgroundColor: draftCat.color || '#1B0642' }}
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0 border border-white/15 overflow-hidden"
+                style={{ backgroundColor: draftCat.iconUrl ? 'transparent' : draftCat.color || '#1B0642' }}
               >
-                <CategoryIcon name={draftCat.icon} iconUrl={draftCat.iconUrl} className="w-5 h-5" />
+                <CategoryIcon
+                  name={draftCat.icon}
+                  iconUrl={draftCat.iconUrl}
+                  className={draftCat.iconUrl ? 'w-full h-full object-cover' : 'w-5 h-5'}
+                />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
@@ -960,12 +968,12 @@ export function CategoriesModule() {
                   aria-pressed={Boolean(draftCat.iconUrl)}
                   className={`w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-dashed flex items-center justify-center transition-colors overflow-hidden shrink-0 ${
                     draftCat.iconUrl
-                      ? 'bg-[#9333EA] border-solid border-[#FFB800] text-white ring-2 ring-[#FFB800]/40'
+                      ? 'bg-transparent border-solid border-[#FFB800] text-white ring-2 ring-[#FFB800]/40 p-0'
                       : 'bg-white/[0.04] border-amber-400/40 text-amber-300 hover:bg-amber-500/15 hover:border-amber-400'
                   }`}
                 >
                   {draftCat.iconUrl ? (
-                    <img src={draftCat.iconUrl} alt="Custom logo" className="w-6 h-6 object-contain" />
+                    <img src={draftCat.iconUrl} alt="Custom logo" className="w-full h-full object-cover" />
                   ) : (
                     <Upload className="w-4 h-4" />
                   )}
@@ -984,11 +992,8 @@ export function CategoriesModule() {
               <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="flex items-center gap-3 min-w-0">
                   {draftCat.iconUrl ? (
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-white/15 overflow-hidden"
-                      style={{ backgroundColor: draftCat.color || '#1B0642' }}
-                    >
-                      <img src={draftCat.iconUrl} alt="Uploaded category logo" className="w-7 h-7 object-contain" />
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-white/15 overflow-hidden bg-transparent">
+                      <img src={draftCat.iconUrl} alt="Uploaded category logo" className="w-full h-full object-cover" />
                     </div>
                   ) : (
                     <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-dashed border-white/15 flex items-center justify-center shrink-0 text-amber-300">
@@ -1304,10 +1309,14 @@ export function CategoriesModule() {
               <>
                 <div className="flex items-center gap-2 border-b border-[#1B0642]/10 pb-2">
                   <div
-                    className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0"
-                    style={{ backgroundColor: draftCat.color || '#1B0642' }}
+                    className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 overflow-hidden"
+                    style={{ backgroundColor: draftCat.iconUrl ? 'transparent' : draftCat.color || '#1B0642' }}
                   >
-                    <CategoryIcon name={draftCat.icon} iconUrl={draftCat.iconUrl} className="w-4 h-4" />
+                    <CategoryIcon
+                      name={draftCat.icon}
+                      iconUrl={draftCat.iconUrl}
+                      className={draftCat.iconUrl ? 'w-full h-full object-cover' : 'w-4 h-4'}
+                    />
                   </div>
                   <div className="min-w-0">
                     <p className="font-heading font-bold text-xs truncate">

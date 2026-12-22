@@ -133,79 +133,133 @@ export function PaymentsModule() {
     <div className="space-y-6">
       {/* Pricing & Platform Policy */}
       <form onSubmit={handleSaveRules} className="glass-card rounded-[22px] p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-          <h2 className="font-heading font-bold text-base text-white flex items-center gap-2">
-            <Settings className="w-4 h-4 text-[#FFB800]" />
-            <span>Pricing, GST &amp; Platform Rules</span>
-          </h2>
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/10 pb-3.5">
+          <div>
+            <h2 className="font-heading font-bold text-base text-white flex items-center gap-2">
+              <Settings className="w-4 h-4 text-[#FFB800]" />
+              <span>Ad Pricing &amp; App Rules</span>
+            </h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Set the daily price for job ads, GST tax, and how approvals and calls work in the app.
+            </p>
+          </div>
           {saved && (
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400">
-              <CheckCircle2 className="w-4 h-4" /> Saved! Landing page calculator updated too.
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-xs font-bold text-emerald-300">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Saved! Changes are live.
             </span>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-          <div>
-            <label className="block font-semibold text-slate-300 mb-1">Business Ad Rate / Day (₹)</label>
-            <input
-              type="number"
-              min={10}
-              value={adDailyRate}
-              onChange={(e) => setAdDailyRate(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl glass-input"
-            />
-          </div>
+        {(() => {
+          const sampleBase = Math.max(0, Number(adDailyRate) || 0);
+          const sampleGstPct = Math.max(0, Number(gstRate) || 0);
+          const sampleGst = Math.round((sampleBase * sampleGstPct) / 100);
+          const sampleTotal = sampleBase + sampleGst;
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+              {/* Group 1: Job Ad Pricing */}
+              <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3.5">
+                <p className="font-heading font-bold text-sm text-white">Job Ad Pricing</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="ad-daily-rate-input" className="block font-semibold text-slate-200 mb-1">
+                      Price per Day (₹)
+                    </label>
+                    <input
+                      id="ad-daily-rate-input"
+                      type="number"
+                      min={1}
+                      value={adDailyRate}
+                      onChange={(e) => setAdDailyRate(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl glass-input text-sm font-medium"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">Charged for each day an ad runs.</p>
+                  </div>
 
-          <div>
-            <label htmlFor="gst-rate-input" className="block font-semibold text-slate-300 mb-1">
-              GST Rate (%)
-            </label>
-            <input
-              id="gst-rate-input"
-              type="number"
-              min={0}
-              max={100}
-              step="0.01"
-              value={gstRate}
-              onChange={(e) => setGstRate(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl glass-input"
-              required
-            />
-          </div>
+                  <div>
+                    <label htmlFor="gst-rate-input" className="block font-semibold text-slate-200 mb-1">
+                      GST Tax (%)
+                    </label>
+                    <input
+                      id="gst-rate-input"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.01"
+                      value={gstRate}
+                      onChange={(e) => setGstRate(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl glass-input text-sm font-medium"
+                      required
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">Added on top of the ad price.</p>
+                  </div>
+                </div>
 
-          <div>
-            <label className="block font-semibold text-slate-300 mb-1">Provider &amp; Ad Go-Live Policy</label>
-            <div className="px-3 py-2 rounded-xl border border-emerald-400/30 bg-emerald-500/15 text-emerald-200 font-semibold truncate">
-              Pay → Instant Live (Zero Gate)
+                {/* Live Example Bill */}
+                <div className="px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-emerald-200 font-medium">Example 1-day ad bill:</span>
+                  <span className="text-xs font-bold text-emerald-300">
+                    ₹{sampleBase} + ₹{sampleGst} GST ({sampleGstPct}%) = <span className="text-white">₹{sampleTotal}</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Group 2: How the App Works */}
+              <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3.5">
+                <p className="font-heading font-bold text-sm text-white">How the App Works</p>
+
+                <div>
+                  <label htmlFor="calling-mode-select" className="block font-semibold text-slate-200 mb-1">
+                    When a customer taps &ldquo;Call&rdquo;
+                  </label>
+                  <select
+                    id="calling-mode-select"
+                    value={callingMode}
+                    onChange={(e) => setCallingMode(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl glass-input text-sm"
+                  >
+                    <option value="native_dialer" className="bg-slate-900">Open Phone Dialer (Normal Call)</option>
+                    <option value="in_app_voip" className="bg-slate-900">Call Inside the App (VoIP)</option>
+                  </select>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    {callingMode === 'in_app_voip'
+                      ? 'Starts a call screen inside the app with a timer.'
+                      : 'Opens the phone’s normal dialer and records the call tap.'}
+                  </p>
+                </div>
+
+                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-black/20 border border-white/10 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={!!adModerationRequired}
+                    onChange={(e) => setAdModerationRequired(e.target.checked)}
+                    className="accent-[#9333EA] w-4 h-4 mt-0.5 shrink-0"
+                  />
+                  <span className="space-y-0.5">
+                    <span className="block font-semibold text-slate-100">
+                      Review job ads before they go live
+                    </span>
+                    <span className="block text-[11px] text-slate-400">
+                      {adModerationRequired
+                        ? 'Currently ON: New paid ads wait for your approval first.'
+                        : 'Currently OFF: Paid ads go live right after payment.'}
+                    </span>
+                  </span>
+                </label>
+              </div>
             </div>
-          </div>
+          );
+        })()}
 
-          <div>
-            <label className="block font-semibold text-slate-300 mb-1">Calling Architecture</label>
-            <select
-              value={callingMode}
-              onChange={(e) => setCallingMode(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl glass-input"
-            >
-              <option value="native_dialer" className="bg-slate-900">Native Phone Dialer + Tap Log</option>
-              <option value="in_app_voip" className="bg-slate-900">In-App VoIP Screen + Timer</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-white/10">
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={!!adModerationRequired}
-              onChange={(e) => setAdModerationRequired(e.target.checked)}
-              className="accent-[#9333EA]"
-            />
-            <span>Optional: Hold Paid Business Ads Until Reviewed</span>
-          </label>
-          <button type="submit" className="px-5 py-2.5 rounded-full coral-pill-glow text-white text-xs font-bold">
-            Save Pricing &amp; Rules
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
+          <p className="text-[11px] text-slate-400">
+            Service providers go live immediately after paying a subscription plan below.
+          </p>
+          <button
+            type="submit"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-full coral-pill-glow text-white text-xs font-bold min-h-[40px]"
+          >
+            Save Changes
           </button>
         </div>
       </form>
