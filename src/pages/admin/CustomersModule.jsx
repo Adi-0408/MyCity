@@ -66,17 +66,8 @@ export function CustomersModule() {
               </div>
             </div>
 
-            {/* Bottom Row: Source + Action */}
-            <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-white/[0.08]">
-              <span
-                className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
-                  u.source === 'landing_early_access'
-                    ? 'bg-[#9333EA]/20 text-[#F5D0FE] border border-[#9333EA]/35'
-                    : 'bg-white/10 text-slate-200 border border-white/10'
-                }`}
-              >
-                {u.source === 'landing_early_access' ? 'Web Lead' : 'Mobile App'}
-              </span>
+            {/* Bottom Row: Action */}
+            <div className="flex items-center justify-end pt-2.5 border-t border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => toggleUserStatus(u.id)}
@@ -112,7 +103,6 @@ export function CustomersModule() {
                 <th className="py-3 px-4 font-semibold">Name &amp; Contact</th>
                 <th className="py-3 px-4 font-semibold">Address</th>
                 <th className="py-3 px-4 font-semibold">Role</th>
-                <th className="py-3 px-4 font-semibold">Source</th>
                 <th className="py-3 px-4 font-semibold">Status</th>
                 <th className="py-3 px-4 font-semibold text-right">Action</th>
               </tr>
@@ -128,17 +118,6 @@ export function CustomersModule() {
                   </td>
                   <td className="py-3 px-4 text-xs text-slate-300">{u.address}</td>
                   <td className="py-3 px-4 capitalize text-xs font-semibold text-slate-200 whitespace-nowrap">{u.role}</td>
-                  <td className="py-3 px-4 whitespace-nowrap">
-                    <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
-                        u.source === 'landing_early_access'
-                          ? 'bg-[#9333EA]/20 text-[#F5D0FE] border border-[#9333EA]/35'
-                          : 'bg-white/10 text-slate-200 border border-white/10'
-                      }`}
-                    >
-                      {u.source === 'landing_early_access' ? 'Web Lead' : 'Mobile App'}
-                    </span>
-                  </td>
                   <td className="py-3 px-4 whitespace-nowrap">
                     <span
                       className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold capitalize whitespace-nowrap ${
@@ -172,7 +151,7 @@ export function CustomersModule() {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                  <td colSpan={5} className="py-8 text-center text-slate-400">
                     No customers match the search.
                   </td>
                 </tr>

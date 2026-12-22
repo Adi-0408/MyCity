@@ -20,6 +20,9 @@ import {
   X,
   AlertCircle,
   Upload,
+  SlidersHorizontal,
+  RotateCw,
+  RotateCcw,
 } from 'lucide-react';
 import { useMyCityStore } from '../../data/store';
 import { AVAILABLE_ICON_NAMES, CategoryIcon } from '../../components/common/CategoryIcon';
@@ -247,11 +250,19 @@ export function CategoriesModule() {
   const [pendingAction, setPendingAction] = useState(null); // () => void
   const [logoError, setLogoError] = useState('');
   const [logoMeta, setLogoMeta] = useState(null); // { width, height }
+  const [logoRawSrc, setLogoRawSrc] = useState('');
+  const [logoAdjustOpen, setLogoAdjustOpen] = useState(false);
+  const [logoZoom, setLogoZoom] = useState(1);
+  const [logoOffsetX, setLogoOffsetX] = useState(0);
+  const [logoOffsetY, setLogoOffsetY] = useState(0);
+  const [logoRotate, setLogoRotate] = useState(0);
+  const logoDragRef = useRef(null);
   const logoInputRef = useRef(null);
 
   const deleteDialogRef = useDialogFocus(!!confirmDeleteCat, () => setConfirmDeleteCat(null));
   const templateDialogRef = useDialogFocus(showTemplateModal, () => setShowTemplateModal(false));
   const unsavedDialogRef = useDialogFocus(!!pendingAction, () => setPendingAction(null));
+  const logoAdjustDialogRef = useDialogFocus(logoAdjustOpen, () => setLogoAdjustOpen(false));
 
   const activeCategory = db.categories.find((c) => c.id === selectedId) || db.categories[0];
 
@@ -296,6 +307,8 @@ export function CategoriesModule() {
     setBaselineSnap(snapshot(cat, nextFields));
     setLogoError('');
     setLogoMeta(null);
+    setLogoRawSrc('');
+    setLogoAdjustOpen(false);
     setSavedToast('');
   };
 
@@ -546,6 +559,7 @@ export function CategoriesModule() {
         ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
         const dataUrl = canvas.toDataURL('image/png');
         setLogoMeta({ width: origW, height: origH });
+        setLogoRawSrc(dataUrl);
         setDraftCat((prev) => ({ ...prev, iconUrl: dataUrl }));
       } catch {
         setLogoError('Could not process this image. Please try another PNG or JPG.');
@@ -563,7 +577,95 @@ export function CategoriesModule() {
   const handleRemoveLogo = () => {
     setLogoError('');
     setLogoMeta(null);
+    setLogoRawSrc('');
+    setLogoAdjustOpen(false);
     setDraftCat((prev) => ({ ...prev, iconUrl: '' }));
+  };
+
+  const openLogoAdjust = () => {
+    if (!draftCat.iconUrl) return;
+    if (!logoRawSrc) {
+      setLogoRawSrc(draftCat.iconUrl);
+    }
+    setLogoZoom(1);
+    setLogoOffsetX(0);
+    setLogoOffsetY(0);
+    setLogoRotate(0);
+    setLogoAdjustOpen(true);
+  };
+
+  const handleResetLogoAdjust = () => {
+    setLogoZoom(1);
+    setLogoOffsetX(0);
+    setLogoOffsetY(0);
+    setLogoRotate(0);
+  };
+
+  const handleLogoPointerDown = (e) => {
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    logoDragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: logoOffsetX,
+      originY: logoOffsetY,
+    };
+  };
+
+  const handleLogoPointerMove = (e) => {
+    if (!logoDragRef.current) return;
+    const dx = e.clientX - logoDragRef.current.startX;
+    const dy = e.clientY - logoDragRef.current.startY;
+    // Preview box is 220px wide; map pixels to -100..100 offset range
+    setLogoOffsetX(Math.max(-100, Math.min(100, Math.round(logoDragRef.current.originX + (dx / 220) * 200))));
+    setLogoOffsetY(Math.max(-100, Math.min(100, Math.round(logoDragRef.current.originY + (dy / 220) * 200))));
+  };
+
+  const handleLogoPointerUp = () => {
+    logoDragRef.current = null;
+  };
+
+  const handleApplyLogoAdjust = () => {
+    const src = logoRawSrc || draftCat.iconUrl;
+    if (!src) return;
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const targetSize = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = targetSize;
+        canvas.height = targetSize;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, targetSize, targetSize);
+
+        const origW = img.naturalWidth || targetSize;
+        const origH = img.naturalHeight || targetSize;
+        const baseScale = Math.min(targetSize / origW, targetSize / origH);
+        const drawW = origW * baseScale;
+        const drawH = origH * baseScale;
+        const shiftX = (logoOffsetX / 200) * targetSize;
+        const shiftY = (logoOffsetY / 200) * targetSize;
+
+        ctx.save();
+        ctx.translate(targetSize / 2 + shiftX, targetSize / 2 + shiftY);
+        ctx.rotate((logoRotate * Math.PI) / 180);
+        ctx.scale(logoZoom, logoZoom);
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+
+        const dataUrl = canvas.toDataURL('image/png');
+        setDraftCat((prev) => ({ ...prev, iconUrl: dataUrl }));
+        setLogoMeta((prev) => prev || { width: origW, height: origH });
+        setLogoAdjustOpen(false);
+      } catch {
+        setLogoError('Could not apply adjustment to this image.');
+        setLogoAdjustOpen(false);
+      }
+    };
+    img.onerror = () => {
+      setLogoError('Could not load image for adjustment.');
+      setLogoAdjustOpen(false);
+    };
+    img.src = src;
   };
 
   const statusPill = (status) => {
@@ -910,7 +1012,17 @@ export function CategoriesModule() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {draftCat.iconUrl && (
+                    <button
+                      type="button"
+                      onClick={openLogoAdjust}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-[11px] font-semibold text-amber-200 whitespace-nowrap"
+                    >
+                      <SlidersHorizontal className="w-3 h-3" />
+                      Adjust
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => logoInputRef.current?.click()}
@@ -1451,6 +1563,156 @@ export function CategoriesModule() {
                 className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
               >
                 Confirm Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Adjust Custom Logo Modal */}
+      {logoAdjustOpen && (logoRawSrc || draftCat.iconUrl) && (
+        <div
+          ref={logoAdjustDialogRef}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="adjust-logo-title"
+        >
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto thin-scroll glass-panel rounded-[22px] p-5 sm:p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 id="adjust-logo-title" className="font-heading font-bold text-lg text-white">
+                  Adjust Logo
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Drag the image or use the sliders below. Saved at 256 × 256 px.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLogoAdjustOpen(false)}
+                className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Interactive Preview Stage */}
+            <div className="flex flex-col items-center gap-2">
+              <div
+                onPointerDown={handleLogoPointerDown}
+                onPointerMove={handleLogoPointerMove}
+                onPointerUp={handleLogoPointerUp}
+                onPointerCancel={handleLogoPointerUp}
+                className="relative w-[220px] h-[220px] rounded-[28px] border border-white/20 overflow-hidden cursor-grab active:cursor-grabbing touch-none select-none shadow-2xl flex items-center justify-center"
+                style={{ backgroundColor: draftCat.color || '#1B0642' }}
+              >
+                <img
+                  src={logoRawSrc || draftCat.iconUrl}
+                  alt="Adjust logo preview"
+                  draggable={false}
+                  className="w-full h-full object-contain pointer-events-none"
+                  style={{
+                    transform: `translate(${logoOffsetX / 2}%, ${logoOffsetY / 2}%) rotate(${logoRotate}deg) scale(${logoZoom})`,
+                    transformOrigin: 'center center',
+                  }}
+                />
+                {/* Subtle guide frame */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-4 rounded-2xl border border-dashed border-white/30 pointer-events-none"
+                />
+              </div>
+              <span className="text-[11px] text-slate-400">Drag inside the box to reposition</span>
+            </div>
+
+            {/* Sliders */}
+            <div className="space-y-3 text-xs">
+              <label className="block space-y-1">
+                <div className="flex items-center justify-between text-slate-200 font-semibold">
+                  <span>Zoom</span>
+                  <span className="text-amber-300 font-mono">{Math.round(logoZoom * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="0.5"
+                  max="3"
+                  step="0.05"
+                  value={logoZoom}
+                  onChange={(e) => setLogoZoom(Number(e.target.value))}
+                  className="w-full accent-[#F59E0B]"
+                />
+              </label>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <div className="flex items-center justify-between text-slate-300 font-medium">
+                    <span>Left / Right</span>
+                    <span className="font-mono text-[11px]">{logoOffsetX}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="-100"
+                    max="100"
+                    step="1"
+                    value={logoOffsetX}
+                    onChange={(e) => setLogoOffsetX(Number(e.target.value))}
+                    className="w-full accent-[#9333EA]"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <div className="flex items-center justify-between text-slate-300 font-medium">
+                    <span>Up / Down</span>
+                    <span className="font-mono text-[11px]">{logoOffsetY}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="-100"
+                    max="100"
+                    step="1"
+                    value={logoOffsetY}
+                    onChange={(e) => setLogoOffsetY(Number(e.target.value))}
+                    className="w-full accent-[#9333EA]"
+                  />
+                </label>
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setLogoRotate((r) => (r + 90) % 360)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/12 border border-white/15 text-[11px] font-semibold text-slate-200"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                  Rotate 90° ({logoRotate}°)
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetLogoAdjust}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/12 border border-white/15 text-[11px] font-semibold text-slate-200"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => setLogoAdjustOpen(false)}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-full border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleApplyLogoAdjust}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold"
+              >
+                Apply Adjustment
               </button>
             </div>
           </div>
