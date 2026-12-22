@@ -80,7 +80,8 @@ export function DashboardModule() {
         .reduce((sum, p) => sum + (p.subscriptionAmount || 199), 0);
       return {
         label: cat.nameEn,
-        value: Math.max(rev, count * 199, 120),
+        value: Math.max(rev, count * 199),
+        hasActivity: count > 0 || rev > 0,
         valueLabel: `${count} pro(s) • ₹${rev}`,
       };
     });
@@ -126,14 +127,14 @@ export function DashboardModule() {
 
       {/* Center Bento Row: Gradient Bar Chart (2/3) + Animated Circular Ring Gauge (1/3) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-        <div className="lg:col-span-8">
+        <div className="lg:col-span-8 min-w-0">
           <GradientBarChart
             data={chartData}
             title="Paid Subscription Intake by Category"
             badgeText={db.providers.length ? 'Live Category Intake' : 'Ready for Live Pros'}
           />
         </div>
-        <div className="lg:col-span-4 flex">
+        <div className="lg:col-span-4 min-w-0 flex">
           <div className="w-full">
             <AnimatedDonutRing
               title="Submissions Inspected"
@@ -153,7 +154,7 @@ export function DashboardModule() {
               Who Paid &amp; What They Added (Live Now)
             </h2>
             {canAccessModule(adminUser.role, 'approvals') && (
-              <Link to="/admin/approvals" className="text-xs font-bold text-[#FBBF24] hover:underline">
+              <Link to="/admin/approvals" className="text-xs font-bold text-[#FFB800] hover:underline">
                 Inspect Details →
               </Link>
             )}
@@ -191,7 +192,7 @@ export function DashboardModule() {
                       className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
                         prov.adminReviewed
                           ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/25'
-                          : 'bg-[#B45309]/20 text-[#FDE68A] border border-[#B45309]/35'
+                          : 'bg-[#9333EA]/20 text-[#F5D0FE] border border-[#9333EA]/35'
                       }`}
                     >
                       {prov.adminReviewed ? 'Live • Inspected' : 'Live • New Paid'}
