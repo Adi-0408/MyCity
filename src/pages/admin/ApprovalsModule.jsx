@@ -26,6 +26,44 @@ const PRESET_REASONS = [
   'Vehicle / Car photo missing for Driver category.',
 ];
 
+const AADHAAR_IMAGE_KEYS = [
+  'aadhaarImageUrl',
+  'aadhaarPhotoUrl',
+  'aadhaarUrl',
+  'aadhaarCardUrl',
+  'aadhaarFrontUrl',
+  'aadhaarImage',
+  'aadhaarPhoto',
+  'aadhaar_card',
+  'aadhaarPhotoPath',
+  'aadhaarCardPath',
+  'aadhaarPath',
+  'aadhaarFrontPath',
+  'aadharImageUrl',
+  'aadharPhotoUrl',
+  'aadharUrl',
+  'aadharCardUrl',
+  'aadharPhotoPath',
+  'idProofUrl',
+  'idProofPath',
+];
+
+const AADHAAR_BACK_KEYS = ['aadhaarBackUrl', 'aadhaarBackPath', 'aadharBackUrl', 'aadharBackPath'];
+
+const isWebImageUrl = (val) =>
+  typeof val === 'string' && (/^https?:\/\/.+/i.test(val.trim()) || /^data:image\/[a-zA-Z0-9.+-]+;base64,.+/i.test(val.trim()));
+
+function findFirstValue(sources, keys) {
+  for (const src of sources) {
+    if (!src) continue;
+    for (const key of keys) {
+      const val = src[key];
+      if (typeof val === 'string' && val.trim()) return val.trim();
+    }
+  }
+  return '';
+}
+
 export function ApprovalsModule() {
   const {
     db,
@@ -86,6 +124,11 @@ export function ApprovalsModule() {
   const displayGender = selected.gender || selectedAnswers.gender;
   const duplicatePhone = db.providers.filter((p) => p.phone === selected.phone && p.id !== selected.id).length > 0;
   const isRevealed = !!revealedIds[selected.id];
+  const aadhaarFrontRaw = findFirstValue([selected, selectedAnswers], AADHAAR_IMAGE_KEYS);
+  const aadhaarBackRaw = findFirstValue([selected, selectedAnswers], AADHAAR_BACK_KEYS);
+  const aadhaarFrontUrl = isWebImageUrl(aadhaarFrontRaw) ? aadhaarFrontRaw : '';
+  const aadhaarBackUrl = isWebImageUrl(aadhaarBackRaw) ? aadhaarBackRaw : '';
+  const hasLocalOnlyAadhaarPath = Boolean(aadhaarFrontRaw && !aadhaarFrontUrl);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -280,12 +323,67 @@ export function ApprovalsModule() {
                 </button>
 
                 {isRevealed && (
-                  <div className="p-3.5 rounded-xl bg-white text-slate-900 border border-[#9333EA] space-y-1 text-xs min-w-0 overflow-hidden">
+                  <div className="p-3.5 rounded-xl bg-white text-slate-900 border border-[#9333EA] space-y-2.5 text-xs min-w-0 overflow-hidden">
                     <p className="font-bold border-b border-slate-200 pb-1">Aadhaar Preview</p>
-                    <p className="break-words">Name: {selected.name}</p>
-                    {displayAge && <p>Age: {displayAge}</p>}
-                    <p className="break-words [overflow-wrap:anywhere]">Address: {selected.address}</p>
-                    <p className="font-mono font-bold pt-1 break-all">{selected.aadhaarMasked}</p>
+                    <div className="space-y-1">
+                      <p className="break-words">Name: {selected.name}</p>
+                      {displayAge && <p>Age: {displayAge}</p>}
+                      <p className="break-words [overflow-wrap:anywhere]">Address: {selected.address}</p>
+                      <p className="font-mono font-bold pt-1 break-all">{selected.aadhaarMasked}</p>
+                    </div>
+
+                    {aadhaarFrontUrl && (
+                      <div className="space-y-1.5 pt-2 border-t border-slate-200">
+                        <p className="text-[11px] font-semibold text-slate-600">
+                          {aadhaarBackUrl ? 'Aadhaar Front Image' : 'Aadhaar Card Image'}
+                        </p>
+                        <a
+                          href={aadhaarFrontUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block rounded-lg overflow-hidden border border-slate-200 bg-slate-50 hover:opacity-95"
+                        >
+                          <img
+                            src={aadhaarFrontUrl}
+                            alt={`Aadhaar card for ${selected.name || 'provider'}`}
+                            className="w-full max-h-56 object-contain bg-slate-50"
+                          />
+                        </a>
+                      </div>
+                    )}
+
+                    {aadhaarBackUrl && (
+                      <div className="space-y-1.5 pt-2 border-t border-slate-200">
+                        <p className="text-[11px] font-semibold text-slate-600">Aadhaar Back Image</p>
+                        <a
+                          href={aadhaarBackUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block rounded-lg overflow-hidden border border-slate-200 bg-slate-50 hover:opacity-95"
+                        >
+                          <img
+                            src={aadhaarBackUrl}
+                            alt={`Aadhaar back side for ${selected.name || 'provider'}`}
+                            className="w-full max-h-56 object-contain bg-slate-50"
+                          />
+                        </a>
+                      </div>
+                    )}
+
+                    {hasLocalOnlyAadhaarPath && (
+                      <div className="pt-2 border-t border-slate-200 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5 space-y-1">
+                        <p className="font-semibold">Image not accessible on web yet</p>
+                        <p className="break-all [overflow-wrap:anywhere] text-amber-700">
+                          Saved as a local Android file path: <span className="font-mono">{aadhaarFrontRaw}</span>
+                        </p>
+                      </div>
+                    )}
+
+                    {!aadhaarFrontUrl && !aadhaarBackUrl && !hasLocalOnlyAadhaarPath && (
+                      <p className="pt-2 border-t border-slate-200 text-[11px] text-slate-500 italic">
+                        No Aadhaar image attached to this submission.
+                      </p>
+                    )}
                   </div>
                 )}
               </>
