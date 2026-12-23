@@ -194,28 +194,39 @@ const COLLECTION_NORMALIZERS = {
     aadhaarMasked: d.aadhaarMasked || 'XXXX-XXXX-0000',
     status: d.status || 'active',
   }),
-  jobAds: (d) => ({
-    ...d,
-    companyName: d.companyName || d.title || 'Local Business',
-    place: d.place || d.city || '',
-    positions: normalizeStringList(d.positions),
-    status: d.status || 'live',
-  }),
+  jobAds: (d) => {
+    const rawPositions = d.positions;
+    const normalizedPositions = Array.isArray(rawPositions)
+      ? rawPositions
+      : typeof rawPositions === 'string' && rawPositions.trim()
+      ? [{ role: rawPositions.trim(), vacancies: 1 }]
+      : [];
+    return {
+      ...d,
+      companyName: d.companyName || d.title || 'Local Business',
+      place: d.place || d.city || '',
+      imageUrl: d.imageUrl || d.photoUrl || '',
+      positions: normalizedPositions,
+      status: d.status || 'live',
+    };
+  },
   payments: (d) => {
-    const amount = Number(d.amount ?? 0);
-    const gst = Number(d.gst ?? 0);
+    const amount = Number(d.amount ?? d.baseAmount ?? 0);
+    const gst = Number(d.gst ?? d.gstAmount ?? 0);
     const total = Number(d.total ?? amount + gst);
     return {
       ...d,
-      userName: d.userName || d.userId || 'App User',
+      userName: d.userName || d.name || d.companyName || d.shopName || d.userId || 'App User',
       purpose: d.purpose || d.type || 'registration',
       referenceId: d.referenceId || d.userId || '',
       categoryOrAd:
         d.categoryOrAd ||
         (d.type === 'registration'
-          ? `App Registration (${d.role || 'customer'})`
+          ? `Service Registration${d.categoryName ? ` • ${d.categoryName}` : ''}`
+          : d.companyName
+          ? `Business Ad • ${d.companyName}`
           : d.type || 'Platform Payment'),
-      gatewayId: d.gatewayId || d.id,
+      gatewayId: d.gatewayId || d.razorpayPaymentId || d.id,
       amount,
       gst,
       total,
@@ -260,7 +271,11 @@ function sortCollectionItems(colName, docs) {
 }
 
 export function StoreProvider({ children }) {
-  const [db, setDb] = useState(INITIAL_DB);
+  const [db, setDb] = useState(() => ({
+    ...INITIAL_DB,
+    registrationPayments: [],
+    adPayments: [],
+  }));
   const [adminUser, setAdminUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [dbStatus, setDbStatus] = useState('connecting');
@@ -349,6 +364,44 @@ export function StoreProvider({ children }) {
         for (const colName of COLLECTION_NAMES) {
           attachCollection(colName, collection(firestore, getCollectionName(colName)));
         }
+
+        // Organized Flutter payment subcollections
+        const attachPaymentSubcollection = (stateKey, pathSegments, defaultType) => {
+          const unsub = onSnapshot(
+            collection(firestore, ...pathSegments),
+            (snapshot) => {
+              if (!active) return;
+              const rawItems = snapshot.docs.map((d) => ({
+                ...d.data(),
+                id: d.id,
+                type: d.data()?.type || defaultType,
+                _collectionPath: pathSegments.join('/'),
+              }));
+              const normalized = sortCollectionItems('payments', normalizeCollectionDocs('payments', rawItems));
+              setDb((prev) => ({
+                ...prev,
+                [stateKey]: resolvePaymentUserNames(normalized, prev.users),
+              }));
+              setDbStatus('connected');
+              setDbError(null);
+            },
+            () => {
+              // Keep non-fatal if subcollection has no records/rules yet
+            }
+          );
+          unsubscribes.push(unsub);
+        };
+
+        attachPaymentSubcollection(
+          'registrationPayments',
+          ['payments', 'registration_payments', 'records'],
+          'registration'
+        );
+        attachPaymentSubcollection(
+          'adPayments',
+          ['payments', 'ads_payments', 'records'],
+          'job_ad'
+        );
       } else {
         attachCollection('categories', query(collection(firestore, SERVICES_COLLECTION), where('status', '==', 'published')));
         attachCollection('jobAds', query(collection(firestore, 'jobAds'), where('status', '==', 'live')));
@@ -905,16 +958,23 @@ export function StoreProvider({ children }) {
     [runDbWrite]
   );
 
-  // Payments & Refunds
+  // Payments & Refunds (supports organized subcollections + legacy payments collection)
   const issueRefund = useCallback(
-    (paymentId, reason) =>
+    (paymentId, reason, collectionPath = 'payments') =>
       runDbWrite(async () => {
-        const target = dbRef.current.payments.find((p) => p.id === paymentId);
+        const allPayments = [
+          ...(dbRef.current.registrationPayments || []),
+          ...(dbRef.current.adPayments || []),
+          ...(dbRef.current.payments || []),
+        ];
+        const target = allPayments.find((p) => p.id === paymentId);
         if (!target || target.status === 'refunded') return;
+        const pathToUse = target._collectionPath || collectionPath || 'payments';
+        const segments = pathToUse.split('/').filter(Boolean);
         await commitInBatches([
           {
             type: 'update',
-            ref: doc(firestore, 'payments', paymentId),
+            ref: doc(firestore, ...segments, paymentId),
             data: { status: 'refunded', refundReason: reason || 'Admin initiated refund' },
           },
         ]);

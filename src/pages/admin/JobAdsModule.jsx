@@ -23,6 +23,8 @@ export function JobAdsModule() {
   const [statusTab, setStatusTab] = useState('all');
   const [showCreate, setShowCreate] = useState(false);
   const [confirmDeleteAd, setConfirmDeleteAd] = useState(null);
+  const [reviewAction, setReviewAction] = useState(null); // { ad, type: 'accept' | 'reject' }
+  const [reviewMessage, setReviewMessage] = useState('');
 
   const [companyName, setCompanyName] = useState('');
   const [place, setPlace] = useState('');
@@ -46,16 +48,41 @@ export function JobAdsModule() {
   const gstAmount = Math.round((baseAmount * gstRate) / 100);
   const totalAmount = baseAmount + gstAmount;
 
-  const handleApprove = (ad) => {
-    const start = new Date();
-    const end = new Date();
-    const durationDays = Math.max(1, Number(ad.days || 1));
-    end.setDate(start.getDate() + durationDays);
-    updateJobAdStatus(ad.id, 'live', {
-      adminReviewed: true,
-      startDate: start.toISOString().slice(0, 10),
-      endDate: end.toISOString().slice(0, 10),
-    });
+  const openReviewModal = (ad, type) => {
+    setReviewAction({ ad, type });
+    setReviewMessage(type === 'accept' ? ad.adminMessage || '' : ad.rejectionReason || '');
+  };
+
+  const handleConfirmReview = async (e) => {
+    e.preventDefault();
+    if (!reviewAction) return;
+    const { ad, type } = reviewAction;
+    const nowIso = new Date().toISOString();
+    const message = reviewMessage.trim();
+    if (type === 'accept') {
+      const start = new Date();
+      const end = new Date();
+      const durationDays = Math.max(1, Number(ad.days || 1));
+      end.setDate(start.getDate() + durationDays);
+      await updateJobAdStatus(ad.id, 'live', {
+        isActive: true,
+        adminReviewed: true,
+        adminMessage: message,
+        rejectionReason: '',
+        reviewedAt: nowIso,
+        startDate: ad.startDate || start.toISOString().slice(0, 10),
+        endDate: ad.endDate || end.toISOString().slice(0, 10),
+      });
+    } else {
+      await updateJobAdStatus(ad.id, 'rejected', {
+        isActive: false,
+        adminReviewed: true,
+        rejectionReason: message || 'Ad did not meet posting guidelines.',
+        reviewedAt: nowIso,
+      });
+    }
+    setReviewAction(null);
+    setReviewMessage('');
   };
 
   const handleExtend = (ad) => {
@@ -518,14 +545,30 @@ export function JobAdsModule() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-4 text-xs text-slate-300">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300">
                   <span className="inline-flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5 text-sky-400" /> {ad.phone}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <MessageCircle className="w-3.5 h-3.5 text-emerald-400" /> {ad.whatsapp}
                   </span>
+                  {ad.razorpayPaymentId && (
+                    <span className="font-mono text-[11px] text-slate-400">
+                      Pay ID: {ad.razorpayPaymentId}
+                    </span>
+                  )}
                 </div>
+
+                {ad.adminMessage && ad.status === 'live' && (
+                  <p className="text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-400/20 rounded-lg px-2.5 py-1.5">
+                    <strong>Note to user:</strong> {ad.adminMessage}
+                  </p>
+                )}
+                {ad.rejectionReason && ad.status === 'rejected' && (
+                  <p className="text-[11px] text-rose-300 bg-rose-500/10 border border-rose-400/20 rounded-lg px-2.5 py-1.5">
+                    <strong>Rejection reason:</strong> {ad.rejectionReason}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -533,11 +576,11 @@ export function JobAdsModule() {
               {ad.status !== 'live' && (
                 <button
                   type="button"
-                  onClick={() => (ad.status === 'pending_approval' ? handleApprove(ad) : updateJobAdStatus(ad.id, 'live'))}
+                  onClick={() => openReviewModal(ad, 'accept')}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 text-xs font-bold"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  {ad.status === 'pending_approval' ? 'Approve & Publish' : 'Restore Live'}
+                  {ad.status === 'pending_approval' ? 'Accept & Publish' : 'Restore Live'}
                 </button>
               )}
               <button
@@ -550,7 +593,7 @@ export function JobAdsModule() {
               {ad.status !== 'rejected' && (
                 <button
                   type="button"
-                  onClick={() => updateJobAdStatus(ad.id, 'rejected')}
+                  onClick={() => openReviewModal(ad, 'reject')}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 text-xs font-bold"
                 >
                   {ad.status === 'live' ? <Ban className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
@@ -567,6 +610,63 @@ export function JobAdsModule() {
             </div>
           </motion.div>
         ))}
+        </div>
+      )}
+
+      {/* Accept / Reject Review Dialog (syncs message/reason to Flutter app) */}
+      {reviewAction && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="review-ad-title"
+        >
+          <form onSubmit={handleConfirmReview} className="w-full max-w-md glass-panel rounded-[22px] p-6 space-y-4">
+            <h3 id="review-ad-title" className="font-heading font-bold text-lg text-white">
+              {reviewAction.type === 'accept'
+                ? `Accept "${reviewAction.ad.companyName}"?`
+                : `Reject "${reviewAction.ad.companyName}"?`}
+            </h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {reviewAction.type === 'accept'
+                ? 'This sets the ad live in the app immediately. You can add an optional note shown in Profile → My Advertisements.'
+                : 'This hides the ad from the app. Enter a reason so the user knows what to fix in Profile → My Advertisements.'}
+            </p>
+            <textarea
+              rows={3}
+              value={reviewMessage}
+              onChange={(e) => setReviewMessage(e.target.value)}
+              placeholder={
+                reviewAction.type === 'accept'
+                  ? 'Optional acceptance message (e.g. Approved and now live!)'
+                  : 'Rejection reason (e.g. Blurry banner image or invalid phone number)'
+              }
+              required={reviewAction.type === 'reject'}
+              className="w-full px-3.5 py-2.5 rounded-xl glass-input text-xs"
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setReviewAction(null);
+                  setReviewMessage('');
+                }}
+                className="px-4 py-2 rounded-full border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={`px-5 py-2 rounded-full text-xs font-bold ${
+                  reviewAction.type === 'accept'
+                    ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                    : 'bg-rose-600 hover:bg-rose-500 text-white'
+                }`}
+              >
+                {reviewAction.type === 'accept' ? 'Accept & Go Live' : 'Confirm Reject'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
