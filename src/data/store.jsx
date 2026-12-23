@@ -643,11 +643,18 @@ export function StoreProvider({ children }) {
         const id = plan.id || makeId('plan');
         const prevPlan = (dbRef.current.subscriptionPlans || []).find((p) => p.id === id) || null;
         const exists = Boolean(prevPlan);
-        const nameEn = String(plan.nameEn || '').trim().slice(0, 100);
-        if (!nameEn) return;
         const durationDays = Math.min(3650, Math.max(1, Math.round(Number(plan.durationDays) || 30)));
         const price = Math.min(1000000, Math.max(1, Number(plan.price) || 1));
+        const nameEn = (String(plan.nameEn || '').trim() || `${durationDays}-Day Plan`).slice(0, 100);
         const badge = String(plan.badge ?? '').trim().slice(0, 40);
+        const targetProviderId = plan.targetProviderId ? String(plan.targetProviderId).trim().slice(0, 128) : null;
+        const matchedProvider = targetProviderId
+          ? (dbRef.current.providers || []).find((p) => p.id === targetProviderId) || null
+          : null;
+        const targetProviderName = targetProviderId
+          ? String(matchedProvider?.name || plan.targetProviderName || targetProviderId).trim().slice(0, 120)
+          : '';
+        const appliesTo = targetProviderId ? 'specific' : 'all';
         const order = Math.min(
           1000,
           Math.max(0, Math.round(Number(plan.order ?? (dbRef.current.subscriptionPlans || []).length + 1) || 0))
@@ -699,6 +706,9 @@ export function StoreProvider({ children }) {
           price,
           gstIncluded: Boolean(plan.gstIncluded ?? true),
           badge,
+          appliesTo,
+          targetProviderId,
+          targetProviderName,
           order,
           active: Boolean(plan.active ?? true),
         };

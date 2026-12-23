@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RotateCcw, CheckCircle2, Settings, Plus, Pencil, Trash2, Check, X } from 'lucide-react';
+import { RotateCcw, CheckCircle2, Settings, Plus, Pencil, Trash2, Check, X, Users, User } from 'lucide-react';
 import { useMyCityStore } from '../../data/store';
 import { useDialogFocus } from '../../components/admin/useDialogFocus';
 
@@ -20,15 +20,21 @@ export function PaymentsModule() {
     setCallingMode(db.settings.callingMode);
   }, [db.settings.gstRate, db.settings.adDailyRate, db.settings.adModerationRequired, db.settings.callingMode]);
 
-  const [planNameEn, setPlanNameEn] = useState('');
   const [planDays, setPlanDays] = useState(90);
   const [planPrice, setPlanPrice] = useState(349);
+  const [planTargetProviderId, setPlanTargetProviderId] = useState('');
 
   const [editingPlanId, setEditingPlanId] = useState(null);
-  const [editDraft, setEditDraft] = useState({ nameEn: '', badge: '', durationDays: 30, price: 199 });
+  const [editDraft, setEditDraft] = useState({ badge: '', durationDays: 30, price: 199, targetProviderId: '' });
   const [planError, setPlanError] = useState('');
   const [confirmDeletePlan, setConfirmDeletePlan] = useState(null);
   const deleteDialogRef = useDialogFocus(!!confirmDeletePlan, () => setConfirmDeletePlan(null));
+
+  const getProviderLabel = (p) => {
+    const cleanName = p.name && p.name.trim().toLowerCase() !== 'service provider' ? p.name.trim() : p.phone || p.id;
+    const cat = db.categories.find((c) => c.id === p.categoryId);
+    return cat ? `${cleanName} (${cat.nameEn})` : p.phone ? `${cleanName} (${p.phone})` : cleanName;
+  };
 
   const handleSaveRules = (e) => {
     e.preventDefault();
@@ -49,13 +55,8 @@ export function PaymentsModule() {
   const handleAddPlan = async (e) => {
     e.preventDefault();
     setPlanError('');
-    const trimmedName = planNameEn.trim();
     const parsedDays = Math.round(Number(planDays));
     const parsedPrice = Number(planPrice);
-    if (!trimmedName) {
-      setPlanError('Plan name is required.');
-      return;
-    }
     if (!Number.isFinite(parsedDays) || parsedDays < 1 || parsedDays > 3650) {
       setPlanError('Validity must be between 1 and 3650 days.');
       return;
@@ -64,24 +65,29 @@ export function PaymentsModule() {
       setPlanError('Price must be between ₹1 and ₹10,00,000.');
       return;
     }
+    const targetProv = planTargetProviderId
+      ? db.providers.find((p) => p.id === planTargetProviderId) || null
+      : null;
     await saveSubscriptionPlan({
-      nameEn: trimmedName,
+      nameEn: `${parsedDays}-Day Plan`,
       durationDays: parsedDays,
       price: parsedPrice,
-      badge: 'Custom',
+      badge: targetProv ? 'Assigned' : 'All Providers',
+      targetProviderId: targetProv ? targetProv.id : null,
+      targetProviderName: targetProv ? targetProv.name : '',
       active: true,
     });
-    setPlanNameEn('');
+    setPlanTargetProviderId('');
   };
 
   const startEditPlan = (plan) => {
     setPlanError('');
     setEditingPlanId(plan.id);
     setEditDraft({
-      nameEn: plan.nameEn || '',
       badge: plan.badge || '',
       durationDays: plan.durationDays ?? 30,
       price: plan.price ?? 199,
+      targetProviderId: plan.targetProviderId || '',
     });
   };
 
@@ -93,13 +99,8 @@ export function PaymentsModule() {
   const handleSaveEditPlan = async (e, plan) => {
     e.preventDefault();
     setPlanError('');
-    const trimmedName = editDraft.nameEn.trim();
     const parsedDays = Math.round(Number(editDraft.durationDays));
     const parsedPrice = Number(editDraft.price);
-    if (!trimmedName) {
-      setPlanError('Plan name is required.');
-      return;
-    }
     if (!Number.isFinite(parsedDays) || parsedDays < 1 || parsedDays > 3650) {
       setPlanError('Validity must be between 1 and 3650 days.');
       return;
@@ -108,13 +109,18 @@ export function PaymentsModule() {
       setPlanError('Price must be between ₹1 and ₹10,00,000.');
       return;
     }
+    const targetProv = editDraft.targetProviderId
+      ? db.providers.find((p) => p.id === editDraft.targetProviderId) || null
+      : null;
     await saveSubscriptionPlan({
       ...plan,
-      nameEn: trimmedName,
-      nameMr: plan.nameEn === trimmedName ? plan.nameMr : '',
-      badge: editDraft.badge.trim().slice(0, 40),
+      nameEn: `${parsedDays}-Day Plan`,
+      nameMr: '',
+      badge: editDraft.badge.trim().slice(0, 40) || (targetProv ? 'Assigned' : 'All Providers'),
       durationDays: parsedDays,
       price: parsedPrice,
+      targetProviderId: targetProv ? targetProv.id : null,
+      targetProviderName: targetProv ? targetProv.name : '',
     });
     setEditingPlanId(null);
   };
@@ -292,32 +298,7 @@ export function PaymentsModule() {
                   <form onSubmit={(e) => handleSaveEditPlan(e, plan)} className="space-y-3 text-xs">
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-300 mb-1">Plan Name *</label>
-                        <input
-                          type="text"
-                          value={editDraft.nameEn}
-                          onChange={(e) => setEditDraft((prev) => ({ ...prev, nameEn: e.target.value }))}
-                          placeholder="Plan name"
-                          className="w-full px-2.5 py-1.5 rounded-xl glass-input"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-300 mb-1">Badge</label>
-                        <input
-                          type="text"
-                          maxLength={40}
-                          value={editDraft.badge}
-                          onChange={(e) => setEditDraft((prev) => ({ ...prev, badge: e.target.value }))}
-                          placeholder="e.g. Popular"
-                          className="w-full px-2.5 py-1.5 rounded-xl glass-input"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-300 mb-1">Days *</label>
+                        <label className="block text-[11px] font-semibold text-slate-300 mb-1">Validity (Days) *</label>
                         <input
                           type="number"
                           min={1}
@@ -343,6 +324,22 @@ export function PaymentsModule() {
                       </div>
                     </div>
 
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Assign To</label>
+                      <select
+                        value={editDraft.targetProviderId}
+                        onChange={(e) => setEditDraft((prev) => ({ ...prev, targetProviderId: e.target.value }))}
+                        className="w-full px-2.5 py-1.5 rounded-xl glass-input"
+                      >
+                        <option value="" className="bg-slate-900">All Providers</option>
+                        {db.providers.map((p) => (
+                          <option key={p.id} value={p.id} className="bg-slate-900">
+                            {getProviderLabel(p)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
                     <div className="flex items-center gap-2 pt-1">
                       <button
                         type="submit"
@@ -362,16 +359,31 @@ export function PaymentsModule() {
                 ) : (
                   <>
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        {plan.badge && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#9333EA]/20 border border-[#9333EA]/35 text-[#F5D0FE] text-[10px] font-bold">
-                            {plan.badge}
-                          </span>
-                        )}
-                        <h3 className={`font-heading font-bold text-sm text-white break-words ${plan.badge ? 'mt-1.5' : ''}`}>
-                          {plan.nameEn}
-                        </h3>
-                        <p className="text-xs text-slate-400">{plan.durationDays} days validity</p>
+                      <div className="min-w-0 space-y-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                            plan.targetProviderId
+                              ? 'bg-amber-500/15 border-amber-400/35 text-amber-200'
+                              : 'bg-[#9333EA]/20 border-[#9333EA]/35 text-[#F5D0FE]'
+                          }`}
+                        >
+                          {plan.targetProviderId ? (
+                            <>
+                              <User className="w-3 h-3 shrink-0" />
+                              <span className="truncate max-w-[160px]">
+                                {plan.targetProviderName ||
+                                  db.providers.find((p) => p.id === plan.targetProviderId)?.name ||
+                                  'Specific Provider'}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <Users className="w-3 h-3 shrink-0" />
+                              <span>All Providers</span>
+                            </>
+                          )}
+                        </span>
+                        <p className="text-xs font-semibold text-slate-300">{plan.durationDays} days validity</p>
                       </div>
                       <p className="font-heading font-extrabold text-xl text-white shrink-0 whitespace-nowrap">₹{plan.price}</p>
                     </div>
@@ -431,24 +443,6 @@ export function PaymentsModule() {
           className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-4 border-t border-white/10 text-xs items-end"
         >
           <div>
-            <label htmlFor="new-plan-name" className="block font-semibold text-slate-300 mb-1.5">
-              Plan Name
-            </label>
-            <input
-              id="new-plan-name"
-              type="text"
-              value={planNameEn}
-              onChange={(e) => {
-                setPlanError('');
-                setPlanNameEn(e.target.value);
-              }}
-              placeholder="e.g. Quarterly"
-              className="w-full px-3 py-2 rounded-xl glass-input"
-              required
-            />
-          </div>
-
-          <div>
             <label htmlFor="new-plan-days" className="block font-semibold text-slate-300 mb-1.5">
               Validity (Days)
             </label>
@@ -497,6 +491,28 @@ export function PaymentsModule() {
                 required
               />
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="new-plan-target" className="block font-semibold text-slate-300 mb-1.5">
+              Assign To
+            </label>
+            <select
+              id="new-plan-target"
+              value={planTargetProviderId}
+              onChange={(e) => {
+                setPlanError('');
+                setPlanTargetProviderId(e.target.value);
+              }}
+              className="w-full px-3 py-2 rounded-xl glass-input"
+            >
+              <option value="" className="bg-slate-900">All Providers</option>
+              {db.providers.map((p) => (
+                <option key={p.id} value={p.id} className="bg-slate-900">
+                  {getProviderLabel(p)}
+                </option>
+              ))}
+            </select>
           </div>
 
           <button
