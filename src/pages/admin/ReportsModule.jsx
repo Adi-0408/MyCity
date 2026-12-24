@@ -1,9 +1,68 @@
-import { Download, PhoneCall, MessageCircle } from 'lucide-react';
+import { Download, PhoneCall, MessageCircle, Clock } from 'lucide-react';
 import { useMyCityStore } from '../../data/store';
 import { GradientBarChart, AnimatedDonutRing } from '../../components/admin/AdminCharts';
+import { resolveProviderCategory, resolveProviderTown } from '../../components/admin/providerLookup';
+
+function formatCallTime(value) {
+  if (!value) return '—';
+  let date;
+  if (typeof value?.toDate === 'function') {
+    date = value.toDate();
+  } else if (typeof value?.seconds === 'number') {
+    date = new Date(value.seconds * 1000);
+  } else {
+    date = new Date(value);
+  }
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(date);
+}
 
 export function ReportsModule() {
   const { db } = useMyCityStore();
+
+  const resolveLog = (c) => {
+    const provider = db.providers.find((p) => p.id === c.providerId) || null;
+    const providerPhone = c.providerPhone || provider?.phone || '';
+    const providerName =
+      c.providerName ||
+      (provider?.shopName || provider?.name || '').trim() ||
+      providerPhone ||
+      c.providerId ||
+      '—';
+    const catSource = {
+      categoryId: c.categoryId || provider?.categoryId || '',
+      categoryNameEn: c.categoryName || provider?.categoryNameEn || '',
+      categoryName: c.categoryName || provider?.categoryName || '',
+    };
+    const { categoryLabel } = resolveProviderCategory(db.categories, catSource);
+    const categoryName =
+      c.categoryName ||
+      (categoryLabel && categoryLabel !== 'Removed Category' ? categoryLabel : c.categoryId || '—');
+    const townSource = provider || {};
+    const { townLabel } = resolveProviderTown(db.locations, townSource);
+    const townName = c.townName || (townLabel !== '—' ? townLabel : '—');
+    const rawTime = c.createdAt || c.timestamp || '';
+    return {
+      id: c.id,
+      providerName,
+      providerPhone,
+      categoryName,
+      townName,
+      actionType: c.actionType || 'call',
+      durationSec: c.durationSec || 0,
+      timeLabel: formatCallTime(rawTime),
+      rawTime: typeof rawTime?.toDate === 'function' ? rawTime.toDate().toISOString() : String(rawTime || ''),
+    };
+  };
+
+  const resolvedLogs = (db.callLogs || []).map(resolveLog);
 
   const paidPayments = db.payments.filter((p) => p.status === 'paid');
   const totalPaid = paidPayments.reduce((s, p) => s + Number(p.total ?? p.amount ?? 0), 0);
@@ -18,31 +77,42 @@ export function ReportsModule() {
       )
     : 0;
 
-  const chartData = db.locations
-    .filter((l) => l.showInTownTabs)
-    .slice(0, 7)
-    .map((loc) => {
-      const provCount = db.providers.filter((p) => p.townId === loc.id).length;
-      const callCount = db.callLogs.filter((c) => c.townName === loc.nameEn).length;
-      return {
-        label: loc.nameEn,
-        value: Math.max(provCount * 2 + callCount * 3, 1),
-        valueLabel: `${provCount} pros • ${callCount} calls`,
-      };
-    });
+  const activeLocations = (db.locations || []).filter((l) => l.active !== false);
+  const tabbedLocations = activeLocations.filter((l) => l.showInTownTabs);
+  const chartLocations = (tabbedLocations.length > 0 ? tabbedLocations : activeLocations).slice(0, 7);
+
+  const chartData = chartLocations.map((loc) => {
+    const locNameLower = String(loc.nameEn || '').trim().toLowerCase();
+    const provCount = db.providers.filter((p) => {
+      if (p.townId === loc.id || p.districtId === loc.id) return true;
+      const pTown = String(p.townNameEn || p.city || '').trim().toLowerCase();
+      return Boolean(locNameLower && pTown === locNameLower);
+    }).length;
+    const callCount = resolvedLogs.filter((c) => {
+      const cTown = String(c.townName || '').trim().toLowerCase();
+      return Boolean(locNameLower && cTown === locNameLower);
+    }).length;
+    const score = provCount * 2 + callCount * 3;
+    return {
+      label: loc.nameEn,
+      value: score,
+      hasActivity: score > 0,
+      shortValueLabel: `${provCount} pro${provCount === 1 ? '' : 's'} • ${callCount} call${callCount === 1 ? '' : 's'}`,
+      valueLabel: `${provCount} pro(s) • ${callCount} call(s)`,
+    };
+  });
 
   const exportCsv = () => {
-    const headers = ['Customer', 'Provider/Company', 'Category', 'Town', 'Channel', 'Duration(sec)', 'Timestamp'];
-    const rows = db.callLogs.map((c) => [
-      c.customerName,
+    const headers = ['Provider/Company', 'Phone', 'Service', 'Town', 'Channel', 'Timestamp'];
+    const rows = resolvedLogs.map((c) => [
       c.providerName,
+      c.providerPhone,
       c.categoryName,
       c.townName,
       c.actionType,
-      c.durationSec,
-      c.timestamp,
+      c.timeLabel !== '—' ? c.timeLabel : c.rawTime,
     ]);
-    const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -74,6 +144,8 @@ export function ReportsModule() {
           <GradientBarChart
             data={chartData}
             title="Town Demand & Supply Activity"
+            subtitle="Active service providers vs. logged customer calls by town"
+            emptyText="No active towns found. Add towns in Locations to track activity."
             badgeText="Sangli Region"
           />
         </div>
@@ -106,24 +178,27 @@ export function ReportsModule() {
           <table className="w-full text-left text-xs sm:text-sm">
             <thead className="bg-white/[0.04] text-slate-300 border-b border-white/10">
               <tr>
-                <th className="py-3 px-4 font-semibold">Customer</th>
-                <th className="py-3 px-4 font-semibold">Provider / Employer</th>
-                <th className="py-3 px-4 font-semibold">Category</th>
+                <th className="py-3 px-4 font-semibold">Provider / Phone</th>
+                <th className="py-3 px-4 font-semibold">Service</th>
                 <th className="py-3 px-4 font-semibold">Town</th>
                 <th className="py-3 px-4 font-semibold">Channel</th>
-                <th className="py-3 px-4 font-semibold">Duration</th>
+                <th className="py-3 px-4 font-semibold">Time</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.08]">
-              {db.callLogs.map((log) => (
+              {resolvedLogs.map((log) => (
                 <tr key={log.id} className="hover:bg-white/[0.03]">
-                  <td className="py-3 px-4 font-medium text-slate-200">{log.customerName}</td>
-                  <td className="py-3 px-4 font-semibold text-white">{log.providerName}</td>
+                  <td className="py-3 px-4">
+                    <p className="font-semibold text-white">{log.providerName}</p>
+                    {log.providerPhone && log.providerPhone !== log.providerName && (
+                      <p className="text-xs text-slate-400 font-mono">{log.providerPhone}</p>
+                    )}
+                  </td>
                   <td className="py-3 px-4 text-xs text-slate-300">{log.categoryName}</td>
                   <td className="py-3 px-4 text-xs text-slate-300">{log.townName}</td>
                   <td className="py-3 px-4">
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold capitalize ${
                         log.actionType === 'call'
                           ? 'bg-sky-500/20 text-sky-300'
                           : 'bg-emerald-500/20 text-emerald-300'
@@ -137,14 +212,17 @@ export function ReportsModule() {
                       {log.actionType}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-xs text-slate-300">
-                    {log.durationSec ? `${Math.floor(log.durationSec / 60)}m ${log.durationSec % 60}s` : 'Direct link'}
+                  <td className="py-3 px-4 text-xs text-slate-300 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="w-3 h-3 text-slate-400 shrink-0" />
+                      {log.timeLabel}
+                    </span>
                   </td>
                 </tr>
               ))}
-              {db.callLogs.length === 0 && (
+              {resolvedLogs.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                  <td colSpan={5} className="py-8 text-center text-slate-400">
                     No call or WhatsApp interactions logged yet.
                   </td>
                 </tr>
