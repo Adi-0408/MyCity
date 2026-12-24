@@ -93,39 +93,26 @@ export function ApprovalsModule() {
     setRevealedIds((prev) => ({ ...prev, [providerId]: !isCurrentlyOpen }));
   };
 
-  if (!selected) {
-    return (
-      <div className="glass-card rounded-[22px] p-10 text-center space-y-4">
-        <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto" />
-        <h2 className="font-heading font-bold text-xl text-white">All Submissions Reviewed</h2>
-        <p className="text-sm text-slate-300 max-w-md mx-auto">
-          Every paid provider has been reviewed. Switch to view all providers at any time.
-        </p>
-        <button
-          type="button"
-          onClick={() => setFilterMode('all')}
-          className="px-5 py-2.5 rounded-full coral-pill-glow text-white text-xs font-bold"
-        >
-          View All ({db.providers.length})
-        </button>
-      </div>
-    );
-  }
-
-  const { category, categoryLabel } = resolveProviderCategory(db.categories, selected);
-  const { townLabel } = resolveProviderTown(db.locations, selected);
-  const selectedAnswers = getProviderAnswers(selected);
-  const fields = db.categoryFields.filter((f) => f.categoryId === (category?.id || selected.categoryId));
+  const { category, categoryLabel } = selected
+    ? resolveProviderCategory(db.categories, selected)
+    : { category: null, categoryLabel: '' };
+  const { townLabel } = selected ? resolveProviderTown(db.locations, selected) : { townLabel: '' };
+  const selectedAnswers = selected ? getProviderAnswers(selected) : {};
+  const fields = selected
+    ? db.categoryFields.filter((f) => f.categoryId === (category?.id || selected.categoryId))
+    : [];
   const fieldKeys = new Set(fields.map((f) => f.key));
   const extraEntries = Object.entries(selectedAnswers).filter(
     ([k, v]) => !fieldKeys.has(k) && k !== 'aadhaar_card' && v !== '' && v != null
   );
-  const displayAge = selected.age || selectedAnswers.age;
-  const displayGender = selected.gender || selectedAnswers.gender;
-  const duplicatePhone = db.providers.filter((p) => p.phone === selected.phone && p.id !== selected.id).length > 0;
-  const isRevealed = !!revealedIds[selected.id];
-  const aadhaarFrontRaw = findFirstValue([selected, selectedAnswers], AADHAAR_IMAGE_KEYS);
-  const aadhaarBackRaw = findFirstValue([selected, selectedAnswers], AADHAAR_BACK_KEYS);
+  const displayAge = selected ? selected.age || selectedAnswers.age : '';
+  const displayGender = selected ? selected.gender || selectedAnswers.gender : '';
+  const duplicatePhone = selected
+    ? db.providers.filter((p) => p.phone === selected.phone && p.id !== selected.id).length > 0
+    : false;
+  const isRevealed = selected ? !!revealedIds[selected.id] : false;
+  const aadhaarFrontRaw = selected ? findFirstValue([selected, selectedAnswers], AADHAAR_IMAGE_KEYS) : '';
+  const aadhaarBackRaw = selected ? findFirstValue([selected, selectedAnswers], AADHAAR_BACK_KEYS) : '';
   const aadhaarFrontUrl = isWebImageUrl(aadhaarFrontRaw) ? aadhaarFrontRaw : '';
   const aadhaarBackUrl = isWebImageUrl(aadhaarBackRaw) ? aadhaarBackRaw : '';
   const hasLocalOnlyAadhaarPath = Boolean(aadhaarFrontRaw && !aadhaarFrontUrl);
@@ -159,56 +146,92 @@ export function ApprovalsModule() {
         </div>
 
         <div className="space-y-2 max-h-[70vh] overflow-y-auto thin-scroll pr-1">
-          {queue.map((item) => {
-            const { categoryLabel: itemCatLabel } = resolveProviderCategory(db.categories, item);
-            const { townLabel: itemTownLabel } = resolveProviderTown(db.locations, item);
-            const active = item.id === selected.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setSelectedId(item.id);
-                  setReasonText('');
-                  setShowNoteBox(false);
-                }}
-                className={`w-full text-left p-3.5 rounded-2xl border transition-all ${
-                  active
-                    ? 'coral-pill-glow border-transparent text-white'
-                    : 'bg-white/[0.04] border-white/10 hover:bg-white/[0.08] text-slate-200'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-heading font-bold text-sm">{itemCatLabel}</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      item.status === 'suspended'
-                        ? 'bg-rose-500/30 text-rose-100'
+          {queue.length === 0 ? (
+            <div className="p-6 rounded-2xl border border-dashed border-white/10 text-center space-y-1.5">
+              <p className="text-xs font-semibold text-slate-300">
+                {filterMode === 'unreviewed' ? 'No new submissions' : 'No submissions yet'}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {filterMode === 'unreviewed'
+                  ? 'Paid providers waiting for review will appear here.'
+                  : 'Submissions from the mobile app will appear here.'}
+              </p>
+            </div>
+          ) : (
+            queue.map((item) => {
+              const { categoryLabel: itemCatLabel } = resolveProviderCategory(db.categories, item);
+              const { townLabel: itemTownLabel } = resolveProviderTown(db.locations, item);
+              const active = selected?.id === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedId(item.id);
+                    setReasonText('');
+                    setShowNoteBox(false);
+                  }}
+                  className={`w-full text-left p-3.5 rounded-2xl border transition-all ${
+                    active
+                      ? 'coral-pill-glow border-transparent text-white'
+                      : 'bg-white/[0.04] border-white/10 hover:bg-white/[0.08] text-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-heading font-bold text-sm">{itemCatLabel}</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        item.status === 'suspended'
+                          ? 'bg-rose-500/30 text-rose-100'
+                          : item.adminReviewed
+                          ? 'bg-emerald-500/25 text-emerald-200'
+                          : active
+                          ? 'bg-black/25 text-white'
+                          : 'bg-[#9333EA]/20 text-[#F5D0FE]'
+                      }`}
+                    >
+                      {item.status === 'suspended'
+                        ? 'Suspended'
                         : item.adminReviewed
-                        ? 'bg-emerald-500/25 text-emerald-200'
-                        : active
-                        ? 'bg-black/25 text-white'
-                        : 'bg-[#9333EA]/20 text-[#F5D0FE]'
-                    }`}
-                  >
-                    {item.status === 'suspended'
-                      ? 'Suspended'
-                      : item.adminReviewed
-                      ? 'Verified'
-                      : 'New'}
-                  </span>
-                </div>
-                <p className={`text-xs mt-1 ${active ? 'text-white/85' : 'text-slate-400'}`}>
-                  Service Provider • {itemTownLabel} • ₹{item.subscriptionAmount ?? 199}
-                </p>
-              </button>
-            );
-          })}
+                        ? 'Verified'
+                        : 'New'}
+                    </span>
+                  </div>
+                  <p className={`text-xs mt-1 ${active ? 'text-white/85' : 'text-slate-400'}`}>
+                    Service Provider • {itemTownLabel} • ₹{item.subscriptionAmount ?? 199}
+                  </p>
+                </button>
+              );
+            })
+          )}
         </div>
       </div>
 
       {/* Right Inspector */}
       <div className="lg:col-span-8 min-w-0 glass-card rounded-[22px] p-5 sm:p-6 space-y-5">
+        {!selected ? (
+          <div className="py-12 px-4 text-center space-y-3">
+            <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
+            <h3 className="font-heading font-bold text-base text-white">
+              {filterMode === 'unreviewed' ? 'All New Submissions Reviewed' : 'No Submissions Selected'}
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-400 max-w-sm mx-auto">
+              {filterMode === 'unreviewed'
+                ? 'Every paid provider has been inspected. Switch to All to view verified or suspended providers.'
+                : 'Select a submission from the list on the left to inspect its details and Aadhaar.'}
+            </p>
+            {filterMode === 'unreviewed' && db.providers.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setFilterMode('all')}
+                className="px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/15 border border-white/15 text-xs font-bold text-white"
+              >
+                View All ({db.providers.length})
+              </button>
+            )}
+          </div>
+        ) : (
+        <>
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-14 h-14 rounded-2xl coral-pill-glow text-white flex items-center justify-center font-heading font-bold text-lg shrink-0">
@@ -466,6 +489,8 @@ export function ApprovalsModule() {
             </button>
           </div>
         </div>
+        </>
+        )}
       </div>
     </div>
   );
