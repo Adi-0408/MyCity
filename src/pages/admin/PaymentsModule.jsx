@@ -10,7 +10,6 @@ export function PaymentsModule() {
   const [adDurationDays, setAdDurationDays] = useState(db.settings.adDurationDays ?? 1);
   const [supportWhatsapp, setSupportWhatsapp] = useState(db.settings.supportWhatsapp || db.settings.supportPhone || '');
   const [supportHours, setSupportHours] = useState(db.settings.supportHours || '9:00 AM – 8:00 PM • Mon – Sun');
-  const [adModerationRequired, setAdModerationRequired] = useState(db.settings.adModerationRequired);
   const [saved, setSaved] = useState(false);
   const [paymentTab, setPaymentTab] = useState('registration'); // 'registration' | 'ads'
 
@@ -20,7 +19,6 @@ export function PaymentsModule() {
     setAdDurationDays(db.settings.adDurationDays ?? 1);
     setSupportWhatsapp(db.settings.supportWhatsapp || db.settings.supportPhone || '');
     setSupportHours(db.settings.supportHours || '9:00 AM – 8:00 PM • Mon – Sun');
-    setAdModerationRequired(db.settings.adModerationRequired);
   }, [
     db.settings.gstRate,
     db.settings.adDailyRate,
@@ -28,7 +26,6 @@ export function PaymentsModule() {
     db.settings.supportWhatsapp,
     db.settings.supportPhone,
     db.settings.supportHours,
-    db.settings.adModerationRequired,
   ]);
 
   const handleSaveRules = (e) => {
@@ -48,7 +45,7 @@ export function PaymentsModule() {
       supportPhone: cleanSupportPhone,
       supportWhatsapp: cleanSupportPhone,
       supportHours: cleanSupportHours,
-      adModerationRequired,
+      adModerationRequired: true,
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
@@ -186,24 +183,6 @@ export function PaymentsModule() {
                   </div>
                 </div>
 
-                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-black/20 border border-white/10 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={!!adModerationRequired}
-                    onChange={(e) => setAdModerationRequired(e.target.checked)}
-                    className="accent-[#9333EA] w-4 h-4 mt-0.5 shrink-0"
-                  />
-                  <span className="space-y-0.5">
-                    <span className="block font-semibold text-slate-100">
-                      Review job ads before they go live
-                    </span>
-                    <span className="block text-[11px] text-slate-400">
-                      {adModerationRequired
-                        ? 'Currently ON: New paid ads wait for your approval first.'
-                        : 'Currently OFF: Paid ads go live right after payment.'}
-                    </span>
-                  </span>
-                </label>
               </div>
             </div>
           );

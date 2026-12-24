@@ -20,6 +20,8 @@ export default {
         heading: ['Poppins', 'Noto Sans Devanagari', 'sans-serif'],
         sans: ['Inter', 'Noto Sans Devanagari', 'sans-serif'],
         marathi: ['Noto Sans Devanagari', 'Inter', 'sans-serif'],
+        editorial: ['"Playfair Display"', '"DM Serif Display"', 'Georgia', 'serif'],
+        ui: ['"Plus Jakarta Sans"', 'Inter', '"Noto Sans Devanagari"', 'sans-serif'],
       },
       borderRadius: {
         card: '20px',

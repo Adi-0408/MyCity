@@ -21,7 +21,6 @@ import {
   ChevronRight,
   Search,
   Calendar,
-  Sparkles,
 } from 'lucide-react';
 import { useMyCityStore } from '../../data/store';
 import { ADMIN_MODULES, ROLE_META, canAccessModule } from './adminPermissions';
@@ -29,6 +28,7 @@ import { CommandPalette } from './CommandPalette';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { TOKENS } from '../../tokens';
 import apnocityLogo from '../../assets/apnocity-logo.png';
+import sangliHeritage from '../../assets/sangli-heritage.jpg';
 
 const MODULE_ICONS = {
   dashboard: LayoutDashboard,
@@ -134,7 +134,11 @@ export function AdminLayout() {
   }, [sidebarOpen]);
 
   if (!authReady) {
-    return <div className="admin-app min-h-screen bg-[#0B051A] text-slate-300 flex items-center justify-center">Checking admin session...</div>;
+    return (
+      <div className="admin-app min-h-screen bg-[#f7f4f7] text-[#3d0e31] flex items-center justify-center font-medium">
+        Checking admin session...
+      </div>
+    );
   }
   if (!adminUser) {
     return <Navigate to="/admin/login" replace state={{ from: location.pathname }} />;
@@ -152,16 +156,22 @@ export function AdminLayout() {
   const roleInfo = ROLE_META[adminUser.role] || ROLE_META.super_admin;
   const allowedModules = ADMIN_MODULES.filter((m) => m.roles.includes(adminUser.role));
 
-  const renderBadge = (key, compact) => {
+  const renderBadge = (key, compact, isActive) => {
     const count = key === 'approvals' ? newPaidCount : key === 'ads' ? pendingAdsCount : 0;
     if (!count) return null;
     if (compact) {
       return (
-        <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#9333EA] ring-2 ring-[#12082B]" />
+        <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#ee6244] ring-2 ring-[#efeaf0]" />
       );
     }
     return (
-      <span className="ml-auto px-2 py-0.5 rounded-full bg-[#9333EA]/20 border border-[#9333EA]/40 text-[#F5D0FE] text-[10px] font-bold shrink-0">
+      <span
+        className={`ml-auto px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+          isActive
+            ? 'bg-[#ee6244] text-white'
+            : 'bg-[#f8e4e6] border border-[#e8cbd0] text-[#7a1f3d]'
+        }`}
+      >
         {count}
       </span>
     );
@@ -180,25 +190,44 @@ export function AdminLayout() {
 
     return (
       <div
-        className={`relative flex flex-col h-full glass-panel rounded-[20px] sm:rounded-[24px] transition-[width] duration-200 ease-out ${
-          isMobile ? 'w-[min(280px,84vw)]' : isMini ? 'w-[76px]' : 'w-[268px]'
+        className={`relative flex flex-col h-full admin-sidebar-surface overflow-hidden transition-[width] duration-200 ease-out ${
+          isMobile ? 'w-[min(280px,84vw)] rounded-r-[24px] shadow-2xl' : isMini ? 'w-[76px]' : 'w-[258px]'
         }`}
       >
+        {/* Subtle bottom heritage bridge watermark */}
+        {!isMini && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute bottom-[58px] inset-x-0 h-32 overflow-hidden opacity-45"
+          >
+            <img
+              src={sangliHeritage}
+              alt=""
+              className="w-full h-full object-cover object-bottom mix-blend-multiply"
+              style={{
+                maskImage: 'linear-gradient(to top, rgba(0,0,0,0.9) 15%, rgba(0,0,0,0.35) 65%, transparent 100%)',
+                WebkitMaskImage: 'linear-gradient(to top, rgba(0,0,0,0.9) 15%, rgba(0,0,0,0.35) 65%, transparent 100%)',
+              }}
+            />
+          </div>
+        )}
+
         {/* Edge Collapse Toggle on Desktop */}
         {!isMobile && (
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden lg:flex absolute -right-3.5 top-6 z-30 w-7 h-7 rounded-full bg-[#1E293B] border border-white/20 text-white hover:bg-[#9333EA] hover:border-[#9333EA] items-center justify-center shadow-lg transition-colors"
+            className="hidden lg:flex fixed z-30 w-6 h-6 rounded-full bg-white border border-[#dfd6e1] text-[#3d0e31] hover:bg-[#3d0e31] hover:text-white hover:border-[#3d0e31] items-center justify-center shadow-sm transition-all duration-200"
+            style={{ top: '26px', left: isMini ? '64px' : '246px' }}
           >
-            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
           </button>
         )}
 
         {/* Brand Header */}
         <div
-          className={`h-[68px] px-4 border-b border-white/10 flex items-center shrink-0 ${
+          className={`relative z-10 px-4 pt-5 pb-3.5 flex items-center shrink-0 ${
             isMini ? 'justify-center' : 'justify-between'
           }`}
         >
@@ -206,17 +235,16 @@ export function AdminLayout() {
             <img
               src={apnocityLogo}
               alt="apnocity"
-              className="w-9 h-9 rounded-[11px] object-cover shrink-0 shadow-[0_6px_20px_-6px_rgba(217,70,239,0.55)] ring-1 ring-white/15"
+              className="w-9 h-9 rounded-[11px] object-cover shrink-0 shadow-[0_6px_16px_-6px_rgba(238,98,68,0.45)]"
             />
             {!isMini && (
               <div className="min-w-0">
-                <p className="font-heading font-bold text-sm text-white truncate whitespace-nowrap">
-                  Apno
-                  <span className="bg-gradient-to-r from-[#FF9E00] via-[#FF2E93] to-[#A855F7] bg-clip-text text-transparent">
-                    city
-                  </span>
+                <p className="font-editorial font-bold text-[19px] leading-tight text-[#2e0a24] truncate whitespace-nowrap">
+                  Apnocity
                 </p>
-                <p className="text-[10px] text-purple-200/70 truncate whitespace-nowrap">Admin Portal</p>
+                <p className="text-[9.5px] font-semibold tracking-[0.14em] uppercase text-[#6e5c6c] truncate whitespace-nowrap mt-0.5">
+                  Admin Portal
+                </p>
               </div>
             )}
           </Link>
@@ -224,7 +252,7 @@ export function AdminLayout() {
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
-              className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10"
+              className="p-1.5 rounded-lg text-[#3d0e31] hover:bg-[#e5dce7]"
               aria-label="Close sidebar"
             >
               <X className="w-5 h-5" />
@@ -233,83 +261,97 @@ export function AdminLayout() {
         </div>
 
         {/* Quick Command Search Bar */}
-        <div className="px-3 pt-3 shrink-0">
+        <div className="relative z-10 px-3.5 pb-2 shrink-0">
           <button
             type="button"
             onClick={() => setCmdOpen(true)}
             className={`w-full flex items-center ${
               isMini ? 'justify-center px-0 py-2.5' : 'justify-between px-3 py-2'
-            } rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-xs text-slate-400 transition-colors`}
+            } rounded-xl bg-white/80 hover:bg-white border border-[#ded4e0] text-xs text-[#6e5d6c] shadow-[0_1px_2px_rgba(46,10,36,0.03)] transition-colors`}
             title="Search modules, providers & ads (Ctrl+K)"
           >
             <span className="flex items-center gap-2 whitespace-nowrap">
-              <Search className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+              <Search className="w-3.5 h-3.5 text-[#5b4858] shrink-0" />
               {!isMini && <span>Quick search...</span>}
             </span>
             {!isMini && (
-              <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">⌘K</kbd>
+              <kbd className="px-1.5 py-0.5 rounded bg-[#f1ebf2] border border-[#e2d8e4] text-[10px] font-sans font-semibold text-[#5b4858]">
+                ⌘K
+              </kbd>
             )}
           </button>
         </div>
 
         {/* Navigation List */}
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain thin-scroll p-3 space-y-3.5" aria-label="Admin modules">
+        <nav
+          className="relative z-10 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain thin-scroll px-3.5 py-2 space-y-4"
+          aria-label="Admin modules"
+        >
           {groups.map((grp) => {
             const mods = allowedModules.filter((m) => m.group === grp);
             if (!mods.length) return null;
             return (
               <div key={grp} className="space-y-1">
                 {!isMini && (
-                  <p className="px-2.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+                  <p className="px-2.5 pb-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#6d5d6b] whitespace-nowrap">
                     {GROUP_LABELS[grp]}
                   </p>
                 )}
-                {mods.map((mod) => {
-                  const Icon = MODULE_ICONS[mod.key] || LayoutDashboard;
-                  return (
-                    <NavLink
-                      key={mod.key}
-                      to={mod.path}
-                      end={mod.path === '/admin'}
-                      onClick={() => setSidebarOpen(false)}
-                      title={isMini ? mod.label : undefined}
-                      className={({ isActive }) =>
-                        `relative flex items-center ${
-                          isMini ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2'
-                        } rounded-xl text-sm font-medium transition-colors ${
-                          isActive
-                            ? 'coral-pill-glow text-white'
-                            : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
-                        }`
-                      }
-                    >
-                      <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      {!isMini && <span className="truncate whitespace-nowrap">{mod.label}</span>}
-                      {renderBadge(mod.key, isMini)}
-                    </NavLink>
-                  );
-                })}
+                <div className="space-y-0.5">
+                  {mods.map((mod) => {
+                    const Icon = MODULE_ICONS[mod.key] || LayoutDashboard;
+                    return (
+                      <NavLink
+                        key={mod.key}
+                        to={mod.path}
+                        end={mod.path === '/admin'}
+                        onClick={() => setSidebarOpen(false)}
+                        title={isMini ? mod.label : undefined}
+                        className={({ isActive }) =>
+                          `relative flex items-center ${
+                            isMini ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5'
+                          } rounded-xl text-[13px] transition-all duration-150 ${
+                            isActive
+                              ? 'admin-nav-active font-semibold'
+                              : 'text-[#311f2e] font-medium hover:bg-white/65 hover:text-[#2e0a24]'
+                          }`
+                        }
+                      >
+                        {({ isActive }) => (
+                          <>
+                            <Icon
+                              className={`w-[17px] h-[17px] shrink-0 ${isActive ? 'text-white' : 'text-[#4a3647]'}`}
+                              strokeWidth={isActive ? 2 : 1.75}
+                              aria-hidden="true"
+                            />
+                            {!isMini && <span className="truncate whitespace-nowrap">{mod.label}</span>}
+                            {renderBadge(mod.key, isMini, isActive)}
+                          </>
+                        )}
+                      </NavLink>
+                    );
+                  })}
+                </div>
               </div>
             );
           })}
         </nav>
 
         {/* Bottom Profile */}
-        <div className="p-3 border-t border-white/10 space-y-2.5 shrink-0">
-
+        <div className="relative z-10 px-3.5 py-3 border-t border-[#dfd6e1] bg-[#ede7ee]/85 backdrop-blur-sm shrink-0">
           <div
             className={`flex items-center ${
               isMini ? 'flex-col gap-2' : 'justify-between gap-2'
             } px-1 py-0.5`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full coral-pill-glow text-white text-xs font-bold flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-full bg-[#3d0e31] text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-sm">
                 {initials}
               </div>
               {!isMini && (
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-white truncate whitespace-nowrap">{adminUser.name}</p>
-                  <p className="text-[10px] text-slate-400 truncate whitespace-nowrap">{roleInfo.label}</p>
+                  <p className="text-xs font-bold text-[#2e0a24] truncate whitespace-nowrap">{adminUser.name}</p>
+                  <p className="text-[10.5px] text-[#6d5d6b] truncate whitespace-nowrap">{roleInfo.label}</p>
                 </div>
               )}
             </div>
@@ -318,7 +360,7 @@ export function AdminLayout() {
                 <Link
                   to="/"
                   title="Back to Landing Page"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                  className="p-1.5 rounded-lg text-[#564353] hover:text-[#2e0a24] hover:bg-white/75 transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                 </Link>
@@ -327,7 +369,7 @@ export function AdminLayout() {
                 type="button"
                 onClick={logoutAdmin}
                 title="Sign Out"
-                className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/15 transition-colors"
+                className="p-1.5 rounded-lg text-[#d94d32] hover:bg-[#f9e6e4] transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
@@ -339,69 +381,86 @@ export function AdminLayout() {
   };
 
   return (
-    <div className="admin-app relative min-h-screen lg:h-screen lg:overflow-hidden bg-[#0B051A] text-slate-100 overflow-x-hidden">
-      {/* Ambient Frosted Glass Backdrop */}
-      <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden">
-        <div
-          className="absolute -top-40 -left-40 w-[560px] h-[560px] rounded-full opacity-35 blur-[130px]"
-          style={{ background: 'radial-gradient(circle, #4C1D95 0%, transparent 70%)' }}
-        />
-        <div
-          className="absolute -bottom-32 -right-24 w-[580px] h-[580px] rounded-full opacity-35 blur-[130px]"
-          style={{ background: 'radial-gradient(circle, #9333EA 0%, #E11D84 45%, transparent 75%)' }}
-        />
-        <div
-          className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[700px] h-[340px] rounded-full opacity-15 blur-[140px]"
-          style={{ background: 'radial-gradient(circle, #0EA5E9 0%, transparent 70%)' }}
-        />
-      </div>
-
+    <div className="admin-app relative min-h-screen lg:h-screen lg:overflow-hidden text-[#2b1e28] overflow-x-hidden">
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
 
-      {/* Main Floating Layout aligned flush top & bottom on desktop */}
-      <div className="relative z-10 max-w-[1600px] mx-auto p-2 sm:p-4 lg:p-5 flex gap-4 sm:gap-5 min-h-screen lg:h-full">
+      {/* Main Layout */}
+      <div className="relative z-10 flex min-h-screen lg:h-full">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block shrink-0 h-full">{renderSidebarInner(false)}</aside>
 
         {/* Mobile Drawer */}
         {sidebarOpen && (
-          <div className="lg:hidden fixed inset-0 z-50 flex p-2.5 sm:p-3 overflow-hidden overscroll-contain" role="presentation">
-            <div className="fixed inset-0 bg-black/75 backdrop-blur-sm touch-none" onClick={() => setSidebarOpen(false)} />
-            <div ref={mobileDrawerRef} className="relative z-10 h-full overflow-hidden overscroll-contain" role="dialog" aria-modal="true" aria-label="Admin navigation">{renderSidebarInner(true)}</div>
+          <div className="lg:hidden fixed inset-0 z-50 flex overflow-hidden overscroll-contain" role="presentation">
+            <div
+              className="fixed inset-0 bg-[#2e0a24]/35 backdrop-blur-[2px] touch-none"
+              onClick={() => setSidebarOpen(false)}
+            />
+            <div
+              ref={mobileDrawerRef}
+              className="relative z-10 h-full overflow-hidden overscroll-contain"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Admin navigation"
+            >
+              {renderSidebarInner(true)}
+            </div>
           </div>
         )}
 
-        {/* Right Main Frosted Panel */}
-        <div className="flex-1 min-w-0 glass-panel rounded-[20px] sm:rounded-[24px] flex flex-col lg:h-full overflow-x-clip lg:overflow-hidden">
-          <header className="sticky top-0 z-20 lg:static shrink-0 min-h-[60px] sm:min-h-[72px] px-3 sm:px-6 border-b border-white/10 bg-[#150A30]/95 backdrop-blur-md lg:bg-white/[0.02] lg:backdrop-blur-none flex items-center justify-between gap-2 sm:gap-3 py-2 rounded-t-[20px] lg:rounded-t-none">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        {/* Right Main Open Canvas */}
+        <div className="flex-1 min-w-0 flex flex-col lg:h-full overflow-x-clip lg:overflow-hidden relative">
+          {/* Heritage Bridge Header Watermark */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute top-0 right-0 w-[68%] sm:w-[58%] lg:w-[56%] max-w-[780px] h-[145px] sm:h-[160px] overflow-hidden opacity-55"
+          >
+            <img
+              src={sangliHeritage}
+              alt=""
+              className="w-full h-full object-cover object-[center_42%] mix-blend-multiply"
+              style={{
+                maskImage: 'linear-gradient(to left, rgba(0,0,0,0.95) 45%, rgba(0,0,0,0.3) 78%, transparent 100%)',
+                WebkitMaskImage: 'linear-gradient(to left, rgba(0,0,0,0.95) 45%, rgba(0,0,0,0.3) 78%, transparent 100%)',
+              }}
+            />
+          </div>
+
+          <header className="relative z-20 shrink-0 px-4 sm:px-7 lg:px-8 pt-4 sm:pt-5 pb-3.5 sm:pb-4 border-b border-[#e5dce6]/80 flex flex-wrap items-start sm:items-end justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
               <button
                 type="button"
                 ref={mobileMenuButtonRef}
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden p-2 rounded-xl bg-white/10 border border-white/15 text-white shrink-0"
+                className="lg:hidden mt-1 p-2 rounded-xl bg-white border border-[#dfd6e1] text-[#3d0e31] shadow-sm shrink-0"
                 aria-label="Open admin menu"
               >
                 <Menu className="w-5 h-5" />
               </button>
               <div className="min-w-0">
-                <h1 className="font-heading font-bold text-base sm:text-xl text-white truncate">
+                <div className="hidden sm:flex items-center gap-3 mb-0.5">
+                  <span className="text-[10px] font-semibold tracking-[0.16em] uppercase text-[#6f5d6d] whitespace-nowrap">
+                    Apnocity / Admin Portal
+                  </span>
+                  <span aria-hidden="true" className="h-px w-24 lg:w-36 bg-[#dfd5e1]" />
+                </div>
+                <h1 className="font-editorial font-extrabold text-[28px] sm:text-[40px] lg:text-[44px] leading-[1.06] tracking-[-0.02em] text-[#2e0a24] truncate">
                   {currentModule.label}
                 </h1>
-                <p className="text-[11px] text-slate-400 truncate hidden sm:block">
-                  Sangli Region • Admin Approval Before Ads Go Live • Full Visibility
+                <p className="text-[11.5px] sm:text-[13px] text-[#5e4d5c] font-medium truncate hidden sm:block mt-1">
+                  Sangli Region &bull; Admin Approval Before Ads Go Live &bull; Full Visibility
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 self-center sm:self-start sm:mt-1">
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full border text-xs font-semibold ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold shadow-[0_1px_2px_rgba(46,10,36,0.04)] ${
                   dbStatus === 'connected'
-                    ? 'bg-emerald-500/10 border-emerald-400/25 text-emerald-300'
+                    ? 'bg-[#e3efe0] border-[#c4dfc0] text-[#245320]'
                     : dbStatus === 'error'
-                    ? 'bg-rose-500/15 border-rose-400/30 text-rose-300'
-                    : 'bg-amber-500/10 border-amber-400/25 text-amber-200'
+                    ? 'bg-[#f9e6e8] border-[#eac7cc] text-[#9b2236]'
+                    : 'bg-[#fbeee6] border-[#edd0bc] text-[#8c471b]'
                 }`}
                 title={dbError || 'Firebase Cloud Firestore (mycity-89136)'}
                 role="status"
@@ -410,10 +469,10 @@ export function AdminLayout() {
                 <span
                   className={`w-2 h-2 rounded-full ${
                     dbStatus === 'connected'
-                      ? 'bg-emerald-400'
+                      ? 'bg-[#2f7d24]'
                       : dbStatus === 'error'
-                      ? 'bg-rose-400'
-                      : 'bg-amber-400 animate-pulse'
+                      ? 'bg-[#c0392b]'
+                      : 'bg-[#e07a34] animate-pulse'
                   }`}
                 />
                 <span className="hidden sm:inline">
@@ -426,13 +485,13 @@ export function AdminLayout() {
                     : 'Connecting...'}
                 </span>
               </span>
-              <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-xs text-slate-300">
-                <Calendar className="w-3.5 h-3.5 text-[#FFB800]" />
+              <span className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/90 border border-[#ded5e0] text-xs font-medium text-[#3b2938] shadow-[0_1px_2px_rgba(46,10,36,0.04)]">
+                <Calendar className="w-3.5 h-3.5 text-[#4e384a]" />
                 <span>{currentMonth}</span>
               </span>
               <Link
                 to="/"
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 rounded-full coral-pill-glow text-white text-xs font-bold hover:opacity-95 transition-opacity whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full bg-[#3d0e31] hover:bg-[#521642] text-white text-xs font-semibold shadow-[0_4px_12px_-4px_rgba(61,14,49,0.5)] transition-colors whitespace-nowrap"
               >
                 <span className="hidden sm:inline">View Site</span>
                 <span className="inline sm:hidden">Site</span>
@@ -441,11 +500,11 @@ export function AdminLayout() {
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto thin-scroll p-3 sm:p-6 lg:p-7">
+          <main className="relative z-10 flex-1 overflow-y-auto thin-scroll px-4 sm:px-7 lg:px-8 py-4 sm:py-5">
             {(dbError || writeError) && (
               <div
                 role="alert"
-                className="mb-4 px-4 py-3 rounded-2xl bg-rose-500/15 border border-rose-400/30 text-xs text-rose-200 flex items-center justify-between gap-3"
+                className="mb-4 px-4 py-3 rounded-2xl bg-[#f9e6e8] border border-[#e8c3c9] text-xs text-[#8f1f33] flex items-center justify-between gap-3"
               >
                 <span>
                   <strong>Firestore Notice:</strong> {writeError || dbError}
@@ -454,7 +513,7 @@ export function AdminLayout() {
                   <button
                     type="button"
                     onClick={clearWriteError}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold shrink-0"
+                    className="px-2.5 py-1 rounded-lg bg-[#8f1f33] hover:bg-[#731829] text-white font-semibold shrink-0"
                   >
                     Dismiss
                   </button>
@@ -472,18 +531,18 @@ export function AdminLayout() {
                 <Outlet />
               </motion.div>
             ) : (
-              <div className="max-w-md mx-auto mt-12 glass-card rounded-[22px] p-8 text-center space-y-3 border-rose-500/30">
-                <div className="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto">
+              <div className="max-w-md mx-auto mt-12 glass-card rounded-[22px] p-8 text-center space-y-3 border-[#e6c8ce]">
+                <div className="w-12 h-12 rounded-2xl bg-[#f9e6e8] text-[#9b2236] flex items-center justify-center mx-auto">
                   <Lock className="w-6 h-6" />
                 </div>
-                <h2 className="font-heading font-bold text-lg text-white">Access Restricted</h2>
-                <p className="text-sm text-slate-300">
+                <h2 className="font-editorial font-bold text-xl text-[#2e0a24]">Access Restricted</h2>
+                <p className="text-sm text-[#5c4a59]">
                   Your current role (<strong>{roleInfo.label}</strong>) does not have permission to access{' '}
                   <strong>{currentModule.label}</strong>.
                 </p>
                 <Link
                   to="/admin"
-                  className="inline-block mt-2 px-5 py-2.5 rounded-full coral-pill-glow text-white text-xs font-bold"
+                  className="inline-block mt-2 px-5 py-2.5 rounded-full bg-[#3d0e31] hover:bg-[#521642] text-white text-xs font-bold"
                 >
                   Return to Dashboard
                 </Link>

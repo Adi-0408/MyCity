@@ -77,7 +77,7 @@ export function CommandPalette({ open, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-start justify-center pt-[8vh] sm:pt-[12vh] p-3 sm:p-4 overscroll-contain touch-none"
+      className="fixed inset-0 z-50 bg-[#2e0a24]/35 backdrop-blur-[3px] flex items-start justify-center pt-[8vh] sm:pt-[12vh] p-3 sm:p-4 overscroll-contain touch-none"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -86,22 +86,23 @@ export function CommandPalette({ open, onClose }) {
       <div
         ref={dialogRef}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl glass-panel rounded-[20px] sm:rounded-[22px] overflow-hidden border border-white/15 shadow-2xl touch-auto"
+        className="w-full max-w-xl bg-white rounded-[22px] overflow-hidden border border-[#e3dae4] shadow-[0_24px_60px_-20px_rgba(46,10,36,0.28)] touch-auto"
       >
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
-          <Search className="w-4 h-4 text-[#FFB800] shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#eae2ec]">
+          <Search className="w-4 h-4 text-[#ee6244] shrink-0" />
           <input
             autoFocus
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Jump to module, provider, ad, or category..."
-            className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-400 focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-[#2e0a24] placeholder:text-[#867584] focus:outline-none border-0 min-h-0"
+            style={{ backgroundColor: 'transparent', boxShadow: 'none' }}
           />
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
+            className="p-1 rounded-lg text-[#6a5767] hover:text-[#2e0a24] hover:bg-[#f1ebf2]"
             aria-label="Close search"
           >
             <X className="w-4 h-4" />
@@ -111,19 +112,19 @@ export function CommandPalette({ open, onClose }) {
         <div className="max-h-[68vh] sm:max-h-[55vh] overflow-y-auto overscroll-contain thin-scroll p-3 space-y-4">
           {matchedModules.length > 0 && (
             <div className="space-y-1">
-              <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Modules</p>
+              <p className="px-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#786676]">Modules</p>
               {matchedModules.map((mod) => (
                 <button
                   key={mod.key}
                   type="button"
                   onClick={() => go(mod.path)}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm text-slate-200 hover:bg-white/10 transition-colors"
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#2e1e2b] hover:bg-[#f5eff6] transition-colors"
                 >
-                  <span className="flex items-center gap-2">
-                    <Command className="w-3.5 h-3.5 text-[#E11D84]" />
+                  <span className="flex items-center gap-2.5">
+                    <Command className="w-3.5 h-3.5 text-[#3d0e31]" />
                     {mod.label}
                   </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#8a7988]" />
                 </button>
               ))}
             </div>
@@ -131,20 +132,20 @@ export function CommandPalette({ open, onClose }) {
 
           {matchedProviders.length > 0 && (
             <div className="space-y-1">
-              <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Paid Providers</p>
+              <p className="px-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#786676]">Paid Providers</p>
               {matchedProviders.map((p) => (
                 <button
                   key={p.id}
                   type="button"
                   onClick={() => go('/admin/approvals')}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-slate-200 hover:bg-white/10"
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-[#2e1e2b] hover:bg-[#f5eff6]"
                 >
                   <span className="flex items-center gap-2">
-                    <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>{p.name}</span>
-                    <span className="text-slate-400">• ₹{p.subscriptionAmount || 199} Paid</span>
+                    <UserCheck className="w-3.5 h-3.5 text-[#2f7d24]" />
+                    <span className="font-semibold">{p.name}</span>
+                    <span className="text-[#6f5e6d]">• ₹{p.subscriptionAmount || 199} Paid</span>
                   </span>
-                  <span className="text-[11px] text-emerald-400 font-semibold">Inspect</span>
+                  <span className="text-[11px] text-[#245320] font-bold">Inspect</span>
                 </button>
               ))}
             </div>
@@ -152,20 +153,20 @@ export function CommandPalette({ open, onClose }) {
 
           {matchedAds.length > 0 && (
             <div className="space-y-1">
-              <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Business Ads</p>
+              <p className="px-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#786676]">Business Ads</p>
               {matchedAds.map((a) => (
                 <button
                   key={a.id}
                   type="button"
                   onClick={() => go('/admin/ads')}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-slate-200 hover:bg-white/10"
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-[#2e1e2b] hover:bg-[#f5eff6]"
                 >
                   <span className="flex items-center gap-2">
-                    <Briefcase className="w-3.5 h-3.5 text-[#FFB800]" />
-                    <span>{a.companyName}</span>
-                    <span className="text-slate-400">• {a.place}</span>
+                    <Briefcase className="w-3.5 h-3.5 text-[#d95a3c]" />
+                    <span className="font-semibold">{a.companyName}</span>
+                    <span className="text-[#6f5e6d]">• {a.place}</span>
                   </span>
-                  <span className="text-[11px] text-amber-300 font-semibold capitalize">{a.status}</span>
+                  <span className="text-[11px] text-[#b4471a] font-bold capitalize">{a.status}</span>
                 </button>
               ))}
             </div>
@@ -173,20 +174,20 @@ export function CommandPalette({ open, onClose }) {
 
           {matchedCategories.length > 0 && (
             <div className="space-y-1">
-              <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Categories</p>
+              <p className="px-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#786676]">Categories</p>
               {matchedCategories.map((c) => (
                 <button
                   key={c.id}
                   type="button"
                   onClick={() => go('/admin/categories')}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-slate-200 hover:bg-white/10"
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-[#2e1e2b] hover:bg-[#f5eff6]"
                 >
                   <span className="flex items-center gap-2">
-                    <Grid className="w-3.5 h-3.5 text-sky-400" />
-                    <span>{c.nameEn}</span>
-                    <span className="text-slate-400">({c.nameMr})</span>
+                    <Grid className="w-3.5 h-3.5 text-[#4c2d73]" />
+                    <span className="font-semibold">{c.nameEn}</span>
+                    <span className="text-[#6f5e6d]">({c.nameMr})</span>
                   </span>
-                  <span className="text-[11px] text-slate-400">{c.status}</span>
+                  <span className="text-[11px] text-[#6f5e6d]">{c.status}</span>
                 </button>
               ))}
             </div>
