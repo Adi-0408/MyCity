@@ -63,7 +63,10 @@ const SORT_COMPARATORS = {
   subscriptionPlans: byAscNum('order', 'durationDays'),
   payments: byDescIso('createdAt'),
   users: byDescIso('createdAt'),
-  callLogs: byDescIso('timestamp'),
+  callLogs: (a, b) =>
+    String(b.createdAt?.toDate ? b.createdAt.toDate().toISOString() : b.createdAt || b.timestamp || '').localeCompare(
+      String(a.createdAt?.toDate ? a.createdAt.toDate().toISOString() : a.createdAt || a.timestamp || '')
+    ),
   admins: (a, b) => String(a.id || '').localeCompare(String(b.id || '')),
 };
 
@@ -201,19 +204,36 @@ const COLLECTION_NORMALIZERS = {
       : typeof rawPositions === 'string' && rawPositions.trim()
       ? [{ role: rawPositions.trim(), vacancies: 1 }]
       : [];
+    const baseAmount = Number(d.baseAmount ?? d.amount ?? 0);
+    const gstAmount = Number(d.gstAmount ?? d.gst ?? 0);
+    const totalAmount = Number(d.totalAmount ?? d.total ?? baseAmount + gstAmount);
+    const createdDate =
+      typeof d.createdAt === 'string' && d.createdAt.length >= 10 ? d.createdAt.slice(0, 10) : '';
+    const candidateImage = d.imageUrl || d.photoUrl || d.image || d.bannerUrl || '';
     return {
       ...d,
       companyName: d.companyName || d.title || 'Local Business',
       place: d.place || d.city || '',
-      imageUrl: d.imageUrl || d.photoUrl || '',
+      imageUrl: typeof candidateImage === 'string' ? candidateImage.trim() : '',
       positions: normalizedPositions,
+      baseAmount,
+      gstAmount,
+      totalAmount,
+      startDate: d.startDate || createdDate,
       status: d.status || 'live',
     };
   },
   payments: (d) => {
-    const amount = Number(d.amount ?? d.baseAmount ?? 0);
+    const hasBase = d.baseAmount !== undefined && d.baseAmount !== null;
     const gst = Number(d.gst ?? d.gstAmount ?? 0);
-    const total = Number(d.total ?? amount + gst);
+    const rawAmount = Number(d.amount ?? 0);
+    const amount = hasBase ? Number(d.baseAmount) : rawAmount;
+    const total =
+      d.total !== undefined && d.total !== null
+        ? Number(d.total)
+        : hasBase && rawAmount > 0 && Math.abs(rawAmount - (Number(d.baseAmount) + gst)) < 0.01
+        ? rawAmount
+        : amount + gst;
     return {
       ...d,
       userName: d.userName || d.name || d.companyName || d.shopName || d.userId || 'App User',

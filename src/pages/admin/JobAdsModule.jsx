@@ -25,6 +25,7 @@ export function JobAdsModule() {
   const [confirmDeleteAd, setConfirmDeleteAd] = useState(null);
   const [reviewAction, setReviewAction] = useState(null); // { ad, type: 'accept' | 'reject' }
   const [reviewMessage, setReviewMessage] = useState('');
+  const [failedImages, setFailedImages] = useState({});
 
   const [companyName, setCompanyName] = useState('');
   const [place, setPlace] = useState('');
@@ -470,7 +471,13 @@ export function JobAdsModule() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-        {filtered.map((ad) => (
+        {filtered.map((ad) => {
+          const baseAmt = Number(ad.baseAmount ?? 0);
+          const gstAmt = Number(ad.gstAmount ?? 0);
+          const totalAmt = Number(ad.totalAmount ?? baseAmt + gstAmt);
+          const imgSrc = ad.imageUrl || ad.photoUrl || '';
+          const showImg = Boolean(imgSrc) && isValidImageSource(imgSrc) && !failedImages[ad.id];
+          return (
           <motion.div
             key={ad.id}
             initial={reducedMotion ? false : { opacity: 0, y: 6 }}
@@ -482,18 +489,18 @@ export function JobAdsModule() {
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
-                    {ad.imageUrl ? (
+                    {showImg ? (
                       <img
-                        src={ad.imageUrl}
+                        src={imgSrc}
                         alt={ad.companyName}
-                        className="w-11 h-11 rounded-2xl object-cover border border-white/15 shrink-0 bg-white/5"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
+                        className="w-14 h-14 rounded-2xl object-cover border border-white/15 shrink-0 bg-white/5"
+                        onError={() =>
+                          setFailedImages((prev) => ({ ...prev, [ad.id]: true }))
+                        }
                       />
                     ) : (
-                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#9333EA]/25 to-[#E11D84]/15 border border-[#9333EA]/30 flex items-center justify-center shrink-0">
-                        <Building2 className="w-5 h-5 text-[#FFB800]" />
+                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#9333EA]/25 to-[#E11D84]/15 border border-[#9333EA]/30 flex items-center justify-center shrink-0">
+                        <Building2 className="w-6 h-6 text-[#FFB800]" />
                       </div>
                     )}
                     <div className="min-w-0">
@@ -538,10 +545,11 @@ export function JobAdsModule() {
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-400 pt-2.5 border-t border-white/10">
                   <span>
-                    {ad.startDate} → {ad.endDate} ({ad.days}D)
+                    {ad.startDate ? `${ad.startDate} → ` : 'Ends '}
+                    {ad.endDate} ({ad.days}D)
                   </span>
-                  <span className="font-bold text-white">
-                    ₹{ad.baseAmount} + ₹{ad.gstAmount} GST = <span className="text-[#FFB800]">₹{ad.totalAmount}</span>
+                  <span className="font-bold text-white whitespace-nowrap">
+                    ₹{baseAmt} + ₹{gstAmt} GST = <span className="text-[#FFB800]">₹{totalAmt}</span>
                   </span>
                 </div>
 
@@ -609,7 +617,8 @@ export function JobAdsModule() {
               </button>
             </div>
           </motion.div>
-        ))}
+          );
+        })}
         </div>
       )}
 
