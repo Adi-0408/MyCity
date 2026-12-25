@@ -17,6 +17,7 @@ import { toMillis, todayIsoDate } from '@/lib/dateUtils';
 import type { BookingRecord, BookingStatus, ProviderRecord, UserProfile } from '@/types/models';
 
 const BOOKINGS_LIMIT = 30;
+const CALLS_LIMIT = 50;
 
 function makeId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -99,6 +100,49 @@ export async function createServiceBooking(input: {
 
   await setDoc(doc(firestore, FIRESTORE_PATHS.bookings, id), record);
   return record;
+}
+
+/**
+ * Scoped real-time listener strictly for the active /calls page.
+ * Queries existing customerUid/providerUid + createdAt indexes (no extra composite index needed)
+ * and filters to bookingType === 'call' client-side. Always unsubscribe on unmount.
+ */
+export function subscribeCallsByRole(
+  mode: 'customer' | 'provider',
+  uid: string,
+  onUpdate: (items: BookingRecord[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const colRef = collection(firestore, FIRESTORE_PATHS.bookings);
+  const field = mode === 'customer' ? 'customerUid' : 'providerUid';
+  let fallbackUnsub: Unsubscribe | null = null;
+
+  const extractCalls = (docs: Array<{ id: string; data: () => unknown }>) =>
+    docs
+      .map((d) => ({ ...(d.data() as BookingRecord), id: d.id }))
+      .filter((item) => item.bookingType === 'call' || item.status === 'called')
+      .sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+
+  const mainUnsub = onSnapshot(
+    query(colRef, where(field, '==', uid), orderBy('createdAt', 'desc'), limit(CALLS_LIMIT)),
+    (snap) => {
+      onUpdate(extractCalls(snap.docs));
+    },
+    (err) => {
+      fallbackUnsub = onSnapshot(
+        query(colRef, where(field, '==', uid), limit(CALLS_LIMIT)),
+        (snap) => {
+          onUpdate(extractCalls(snap.docs));
+        },
+        (fbErr) => onError?.(fbErr || err)
+      );
+    }
+  );
+
+  return () => {
+    mainUnsub();
+    fallbackUnsub?.();
+  };
 }
 
 /**

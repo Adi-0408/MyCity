@@ -10,41 +10,80 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   query,
   setDoc,
   updateDoc,
   where,
   writeBatch,
+  type Unsubscribe,
 } from 'firebase/firestore';
 import { firestore, googleProvider } from '@/lib/firebase';
 import { FIRESTORE_PATHS } from '@/lib/firestorePaths';
 import type { UserProfile } from '@/types/models';
 
+function normalizeUserProfile(uid: string, raw: Partial<UserProfile> & Record<string, unknown>): UserProfile {
+  return {
+    uid: (typeof raw.uid === 'string' && raw.uid) || uid,
+    name:
+      (typeof raw.name === 'string' && raw.name) ||
+      (typeof raw.fullName === 'string' && raw.fullName) ||
+      'ApnoCity User',
+    email: typeof raw.email === 'string' ? raw.email : '',
+    role: (raw.role as UserProfile['role']) || 'customer',
+    city: typeof raw.city === 'string' && raw.city ? raw.city : 'Sangli',
+    phone: String(raw.phone || raw.mobile || ''),
+    address: typeof raw.address === 'string' ? raw.address : '',
+    serviceCategoryId: typeof raw.serviceCategoryId === 'string' ? raw.serviceCategoryId : '',
+    isPaid: raw.isPaid ?? true,
+    paymentStatus: (raw.paymentStatus as UserProfile['paymentStatus']) || 'free',
+    profilePhotoPath:
+      (typeof raw.profilePhotoPath === 'string' && raw.profilePhotoPath) ||
+      (typeof raw.profilePhotoUrl === 'string' && raw.profilePhotoUrl) ||
+      (typeof raw.photoUrl === 'string' && raw.photoUrl) ||
+      '',
+    shopPhotoPath:
+      (typeof raw.shopPhotoPath === 'string' && raw.shopPhotoPath) ||
+      (typeof raw.shopPhotoUrl === 'string' && raw.shopPhotoUrl) ||
+      '',
+    shopName: typeof raw.shopName === 'string' ? raw.shopName : '',
+    workTime: typeof raw.workTime === 'string' ? raw.workTime : '',
+    favoriteProviders: Array.isArray(raw.favoriteProviders) ? raw.favoriteProviders : [],
+    favoriteAds: Array.isArray(raw.favoriteAds) ? raw.favoriteAds : [],
+    createdAt: raw.createdAt as UserProfile['createdAt'],
+    updatedAt: raw.updatedAt as UserProfile['updatedAt'],
+  };
+}
+
 export async function fetchUserProfile(uid: string): Promise<UserProfile | null> {
   if (!uid) return null;
   const snap = await getDoc(doc(firestore, FIRESTORE_PATHS.users, uid));
   if (!snap.exists()) return null;
-  const raw = snap.data() as Partial<UserProfile>;
-  return {
-    uid: raw.uid || uid,
-    name: raw.name || 'ApnoCity User',
-    email: raw.email || '',
-    role: raw.role || 'customer',
-    city: raw.city || 'Sangli',
-    phone: String(raw.phone || ''),
-    address: raw.address || '',
-    serviceCategoryId: raw.serviceCategoryId || '',
-    isPaid: raw.isPaid ?? true,
-    paymentStatus: raw.paymentStatus || 'free',
-    profilePhotoPath: raw.profilePhotoPath || '',
-    shopPhotoPath: raw.shopPhotoPath || '',
-    shopName: raw.shopName || '',
-    workTime: raw.workTime || '',
-    favoriteProviders: Array.isArray(raw.favoriteProviders) ? raw.favoriteProviders : [],
-    favoriteAds: Array.isArray(raw.favoriteAds) ? raw.favoriteAds : [],
-    createdAt: raw.createdAt,
-    updatedAt: raw.updatedAt,
-  };
+  return normalizeUserProfile(uid, snap.data() as Partial<UserProfile> & Record<string, unknown>);
+}
+
+/**
+ * Real-time subscription to `users/{uid}` so profile edits, role changes,
+ * and saved favorites stay immediately in sync with the mobile app.
+ */
+export function subscribeUserProfile(
+  uid: string,
+  onUpdate: (profile: UserProfile | null) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  return onSnapshot(
+    doc(firestore, FIRESTORE_PATHS.users, uid),
+    (snap) => {
+      if (!snap.exists()) {
+        onUpdate(null);
+        return;
+      }
+      onUpdate(normalizeUserProfile(uid, snap.data() as Partial<UserProfile> & Record<string, unknown>));
+    },
+    (err) => {
+      onError?.(err);
+    }
+  );
 }
 
 export async function createOrHydrateUserProfile(

@@ -16,6 +16,7 @@ vi.mock('../src/data/repositories/catalogRepo', () => ({
     return { items: FALLBACK_EMERGENCY_HELPLINES, isFallback: true };
   }),
   fetchCategoryFields: vi.fn(async () => []),
+  fetchServiceById: vi.fn(async () => null),
   fetchServices: vi.fn(async () => []),
   fetchLocations: vi.fn(async () => []),
   fetchPlatformSettings: vi.fn(async () => ({

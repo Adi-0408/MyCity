@@ -30,7 +30,6 @@ import { SearchFilterDrawer } from '@/components/app/SearchFilterDrawer';
 import { BusinessAdCarousel } from '@/components/app/BusinessAdCarousel';
 import { ServiceCard } from '@/components/app/ServiceCard';
 import { ProviderCard } from '@/components/app/ProviderCard';
-import { BookingModal } from '@/components/app/BookingModal';
 import { ReviewsDrawer } from '@/components/app/ReviewsDrawer';
 import { QuickApplyModal } from '@/components/app/QuickApplyModal';
 import { EmptyState } from '@/components/app/EmptyState';
@@ -39,7 +38,9 @@ import sangliHeritage from '@/assets/sangli-heritage.jpg';
 export function HomePage() {
   const lang = useAppStore((s) => s.lang);
   const selectedCity = useAppStore((s) => s.selectedCity);
+  const userProfile = useAppStore((s) => s.userProfile);
   const locations = useAppStore((s) => s.locations);
+  const isProvider = userProfile?.role === 'service';
   const services = useAppStore((s) => s.services);
   const liveAds = useAppStore((s) => s.liveAds);
   const catalogLoading = useAppStore((s) => s.catalogLoading);
@@ -55,7 +56,6 @@ export function HomePage() {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedProviders, setSelectedProviders] = useState<ProviderRecord[]>([]);
   const [loadingProviders, setLoadingProviders] = useState(false);
-  const [bookingProvider, setBookingProvider] = useState<ProviderRecord | null>(null);
   const [reviewProvider, setReviewProvider] = useState<ProviderRecord | null>(null);
   const [applyAd, setApplyAd] = useState<JobAdRecord | null>(null);
 
@@ -149,12 +149,16 @@ export function HomePage() {
       icon: Tag,
       cls: 'bg-[#fbeee6] dark:bg-[#f06343]/15 border-[#edd0bc] dark:border-[#f06343]/35 text-[#8c3d19] dark:text-[#ffb49f]',
     },
-    {
-      to: '/join-service',
-      label: copy.home.quickJoin,
-      icon: UserPlus,
-      cls: 'bg-[var(--app-sage-bg)] border-[var(--app-sage-border)] text-[var(--app-sage)]',
-    },
+    ...(!isProvider
+      ? [
+          {
+            to: '/join-service',
+            label: copy.home.quickJoin,
+            icon: UserPlus,
+            cls: 'bg-[var(--app-sage-bg)] border-[var(--app-sage-border)] text-[var(--app-sage)]',
+          },
+        ]
+      : []),
     {
       to: '/business-ad',
       label: copy.home.quickPostAd,
@@ -279,16 +283,16 @@ export function HomePage() {
       </section>
 
       {/* Quick Action Pills */}
-      <section className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+      <section className="flex flex-wrap gap-2 sm:gap-2.5 pb-1">
         {quickPills.map((pill) => {
           const Icon = pill.icon;
           return (
             <Link
               key={pill.to}
               to={pill.to}
-              className={`shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-full border text-xs font-bold shadow-sm hover:opacity-90 transition-opacity ${pill.cls}`}
+              className={`inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full border text-xs font-bold shadow-sm hover:opacity-90 transition-opacity ${pill.cls}`}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className="w-3.5 h-3.5 shrink-0" />
               <span>{pill.label}</span>
             </Link>
           );
@@ -383,7 +387,6 @@ export function HomePage() {
                 <ProviderCard
                   key={provider.id}
                   provider={provider}
-                  onBook={setBookingProvider}
                   onOpenReviews={setReviewProvider}
                 />
               ))}
@@ -416,7 +419,6 @@ export function HomePage() {
         onChange={setFilters}
         services={services}
       />
-      <BookingModal provider={bookingProvider} onClose={() => setBookingProvider(null)} />
       <ReviewsDrawer provider={reviewProvider} onClose={() => setReviewProvider(null)} />
       <QuickApplyModal ad={applyAd} onClose={() => setApplyAd(null)} />
     </div>

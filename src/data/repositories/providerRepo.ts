@@ -4,6 +4,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
   setDoc,
@@ -13,6 +14,7 @@ import {
   writeBatch,
   type QueryDocumentSnapshot,
   type DocumentData,
+  type Unsubscribe,
 } from 'firebase/firestore';
 import { firestore } from '@/lib/firebase';
 import { FIRESTORE_PATHS } from '@/lib/firestorePaths';
@@ -110,6 +112,26 @@ export async function fetchProvidersByUser(userId: string): Promise<ProviderReco
   return snap.docs.map(normalizeProvider);
 }
 
+/**
+ * Real-time subscription to a signed-in user's own service provider listings
+ * so registrations, edits, and status changes sync live with the mobile app & admin panel.
+ */
+export function subscribeProvidersByUser(
+  userId: string,
+  onUpdate: (items: ProviderRecord[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  return onSnapshot(
+    query(collection(firestore, FIRESTORE_PATHS.providers), where('userId', '==', userId), limit(20)),
+    (snap) => {
+      onUpdate(snap.docs.map(normalizeProvider));
+    },
+    (err) => {
+      onError?.(err);
+    }
+  );
+}
+
 export async function fetchProviderReviews(providerId: string): Promise<ProviderReview[]> {
   if (!providerId) return [];
   const reviewsRef = collection(
@@ -205,6 +227,12 @@ export async function registerServiceProvider(input: RegisterServiceInput): Prom
 
   if (isPaidFlow) {
     const recordId = makeId('pay');
+    // Upsert canonical parent bucket doc for Flutter/Console consistency
+    batch.set(
+      doc(firestore, 'payments', 'registration_payments'),
+      { title: 'Registration Payments', type: 'registration', updatedAt: now },
+      { merge: true }
+    );
     batch.set(doc(firestore, ...FIRESTORE_PATHS.paymentsRegistrationRecords, recordId), {
       id: recordId,
       userId: input.userId,

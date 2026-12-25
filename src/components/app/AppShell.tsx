@@ -8,7 +8,9 @@ import { getAppCopy } from '@/i18n/appTranslations';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const lang = useAppStore((s) => s.lang);
+  const userProfile = useAppStore((s) => s.userProfile);
   const copy = getAppCopy(lang);
+  const isProvider = userProfile?.role === 'service';
 
   return (
     <div className="flex flex-col min-h-screen flex-1">
@@ -26,7 +28,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-5 font-semibold">
             <Link to="/" className="hover:text-[var(--app-heading)]">{copy.nav.landing}</Link>
-            <Link to="/join-service" className="hover:text-[var(--app-heading)]">{copy.nav.joinService}</Link>
+            {!isProvider && (
+              <Link to="/join-service" className="hover:text-[var(--app-heading)]">{copy.nav.joinService}</Link>
+            )}
             <Link to="/business-ad" className="hover:text-[var(--app-heading)]">{copy.nav.postAd}</Link>
             <Link to="/emergency" className="hover:text-[var(--app-heading)]">{copy.nav.emergency}</Link>
             <Link to="/help" className="hover:text-[var(--app-heading)]">{copy.nav.help}</Link>

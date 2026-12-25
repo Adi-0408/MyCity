@@ -844,6 +844,17 @@ html[lang='mr'] .apnocity-app {
 
 dialog.apnocity-dialog:modal {
   overscroll-behavior: contain;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  max-height: 88dvh;
+}
+dialog.apnocity-dialog.apnocity-dialog--drawer:modal {
+  inset: 0 0 0 auto;
+  margin: 0;
+  height: 100dvh;
+  max-height: 100dvh;
 }
 dialog.apnocity-dialog::backdrop {
   background: rgba(23, 6, 20, 0.62);

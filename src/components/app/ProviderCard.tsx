@@ -24,13 +24,13 @@ import { cn } from './cn';
 
 interface ProviderCardProps {
   provider: ProviderRecord;
-  onBook: (provider: ProviderRecord) => void;
   onOpenReviews: (provider: ProviderRecord) => void;
 }
 
-export function ProviderCard({ provider, onBook, onOpenReviews }: ProviderCardProps) {
+export function ProviderCard({ provider, onOpenReviews }: ProviderCardProps) {
   const lang = useAppStore((s) => s.lang);
   const selectedCity = useAppStore((s) => s.selectedCity);
+  const authUser = useAppStore((s) => s.authUser);
   const userProfile = useAppStore((s) => s.userProfile);
   const favoriteProviders = useAppStore((s) => s.favoriteProviders);
   const toggleFavoriteProvider = useAppStore((s) => s.toggleFavoriteProvider);
@@ -50,8 +50,23 @@ export function ProviderCard({ provider, onBook, onOpenReviews }: ProviderCardPr
   const initial = name.charAt(0).toUpperCase();
 
   const handleCall = () => {
+    const caller =
+      userProfile ||
+      (authUser
+        ? {
+            uid: authUser.uid,
+            name: authUser.displayName || authUser.email?.split('@')[0] || 'Customer',
+            email: authUser.email || '',
+            role: 'customer' as const,
+            city: selectedCity === 'All Cities' ? '' : selectedCity,
+            phone: authUser.phoneNumber || '',
+            address: '',
+            favoriteProviders: [],
+            favoriteAds: [],
+          }
+        : null);
     // Log to callLogs + create bookingType:'call', status:'called' (non-blocking)
-    void logProviderCall(provider, userProfile, selectedCity).catch(() => {});
+    void logProviderCall(provider, caller, selectedCity).catch(() => {});
     openPhoneDialer(provider.phone);
   };
 
@@ -131,7 +146,7 @@ export function ProviderCard({ provider, onBook, onOpenReviews }: ProviderCardPr
         )}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
         <button
           type="button"
           onClick={handleCall}
@@ -153,15 +168,6 @@ export function ProviderCard({ provider, onBook, onOpenReviews }: ProviderCardPr
         >
           <MessageCircle className="w-3.5 h-3.5" />
           <span>{copy.providers.whatsapp}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onBook(provider)}
-          className="app-coral-btn inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full text-xs font-bold"
-        >
-          <CalendarPlus className="w-3.5 h-3.5" />
-          <span>{copy.providers.book}</span>
         </button>
 
         <button

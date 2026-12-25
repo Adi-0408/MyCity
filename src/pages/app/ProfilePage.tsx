@@ -13,13 +13,19 @@ import {
   Trash2,
   User,
   UserPlus,
-  CalendarCheck,
   Heart,
+  Briefcase,
+  MapPin,
+  Clock,
+  Phone,
+  PhoneCall,
+  ExternalLink,
 } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
 import { subscribeMyJobAds } from '@/data/repositories/adsJobsRepo';
+import { subscribeProvidersByUser } from '@/data/repositories/providerRepo';
 import {
   deleteAccountCompletely,
   updateUserProfileAndSyncProviders,
@@ -27,7 +33,7 @@ import {
 import { getPhoneError } from '@/lib/phoneUtils';
 import { isAdLiveAndActive } from '@/lib/dateUtils';
 import { getLocationDisplayName, localizeCityText } from '@/i18n/localizeHelpers';
-import type { AppLanguage, AppThemeMode, JobAdRecord } from '@/types/models';
+import type { AppLanguage, AppThemeMode, JobAdRecord, ProviderRecord } from '@/types/models';
 import { PhoneInput } from '@/components/app/PhoneInput';
 import { ImageUploadField } from '@/components/app/ImageUploadField';
 import { ModalDialog } from '@/components/app/ModalDialog';
@@ -60,6 +66,30 @@ export function ProfilePage() {
 
   const [myAds, setMyAds] = useState<JobAdRecord[]>([]);
   const [adsLoading, setAdsLoading] = useState(false);
+  const [myProviders, setMyProviders] = useState<ProviderRecord[]>([]);
+  const [providersLoading, setProvidersLoading] = useState(false);
+
+  const isProvider = userProfile?.role === 'service' || myProviders.length > 0;
+
+  useEffect(() => {
+    if (!authUser) {
+      setMyProviders([]);
+      return;
+    }
+    setProvidersLoading(true);
+    const unsub = subscribeProvidersByUser(
+      authUser.uid,
+      (list) => {
+        setMyProviders(list);
+        setProvidersLoading(false);
+      },
+      () => {
+        setMyProviders([]);
+        setProvidersLoading(false);
+      }
+    );
+    return () => unsub();
+  }, [authUser]);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
@@ -236,11 +266,13 @@ export function ProfilePage() {
       )}
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className={cn('grid grid-cols-2 gap-3', isProvider ? 'sm:grid-cols-3' : 'sm:grid-cols-4')}>
         {[
-          { to: '/join-service', label: copy.nav.joinService, icon: UserPlus },
+          ...(!isProvider
+            ? [{ to: '/join-service', label: copy.nav.joinService, icon: UserPlus }]
+            : []),
+          { to: '/calls', label: copy.nav.calls, icon: PhoneCall },
           { to: '/business-ad', label: copy.nav.postAd, icon: Megaphone },
-          { to: '/bookings', label: copy.nav.bookings, icon: CalendarCheck },
           { to: '/favorites', label: copy.nav.saved, icon: Heart },
         ].map((item) => {
           const Icon = item.icon;
@@ -258,6 +290,75 @@ export function ProfilePage() {
           );
         })}
       </div>
+
+      {/* My Registered Service Listing(s) */}
+      {authUser && (providersLoading || myProviders.length > 0) && (
+        <section className="app-card p-5 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="app-editorial font-bold text-lg text-[var(--app-heading)] flex items-center gap-2">
+              <Briefcase className="w-4 h-4 text-[#ee6244]" />
+              <span>My Service</span>
+            </h2>
+          </div>
+
+          {providersLoading && myProviders.length === 0 ? (
+            <div className="h-20 rounded-xl bg-[var(--app-soft)] animate-pulse" />
+          ) : (
+            <div className="space-y-3">
+              {myProviders.map((prov) => (
+                <div
+                  key={prov.id}
+                  className="p-4 rounded-[14px] bg-[var(--app-soft)] border border-[var(--app-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-heading font-bold text-sm text-[var(--app-heading)]">
+                        {prov.categoryNameEn || prov.categoryName || 'Service Listing'}
+                      </h3>
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] text-[var(--app-sage)] text-[10px] font-bold uppercase tracking-wide">
+                        {prov.status === 'suspended' ? 'Suspended' : 'Live'}
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-[var(--app-text)]">
+                      {prov.shopName || prov.name}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--app-muted)]">
+                      {(prov.townNameEn || prov.districtId) && (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-[#ee6244]" />
+                          {localizeCityText(prov.townNameEn || prov.districtId || '', locations, lang)}
+                        </span>
+                      )}
+                      {prov.workTime && (
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {prov.workTime}
+                        </span>
+                      )}
+                      {prov.phone && (
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="w-3 h-3" />
+                          {prov.phone}
+                        </span>
+                      )}
+                      {prov.experience && <span>{prov.experience}</span>}
+                    </div>
+                  </div>
+                  {prov.categoryId && (
+                    <Link
+                      to={`/providers/${prov.categoryId}`}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-[#3d0e31] hover:bg-[#521642] text-white text-xs font-bold shrink-0 transition-colors"
+                    >
+                      <span>View Listing</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </Link>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* My Advertisement History */}
       {authUser && (

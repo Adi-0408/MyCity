@@ -47,6 +47,18 @@ export function formatShortDate(val: DateValue, lang: AppLanguage = 'en'): strin
   }).format(new Date(ms));
 }
 
+export function formatDateTime(val: DateValue, lang: AppLanguage = 'en'): string {
+  const ms = toMillis(val);
+  if (!ms) return '';
+  return new Intl.DateTimeFormat(getDateLocale(lang), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(ms));
+}
+
 export function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10);
 }

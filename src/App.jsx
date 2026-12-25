@@ -13,7 +13,7 @@ import { RegisterServicePage } from './pages/app/RegisterServicePage';
 import { BusinessAdPage } from './pages/app/BusinessAdPage';
 import { JobsPage } from './pages/app/JobsPage';
 import { DealsPage } from './pages/app/DealsPage';
-import { BookingsPage } from './pages/app/BookingsPage';
+import { CallsPage } from './pages/app/CallsPage';
 import { FavoritesPage } from './pages/app/FavoritesPage';
 import { EmergencyPage } from './pages/app/EmergencyPage';
 import { HelpPage } from './pages/app/HelpPage';
@@ -67,7 +67,7 @@ export default function App() {
             <Route path="/business-ad" element={<ProtectedApp><BusinessAdPage /></ProtectedApp>} />
             <Route path="/jobs" element={<ProtectedApp><JobsPage /></ProtectedApp>} />
             <Route path="/deals" element={<ProtectedApp><DealsPage /></ProtectedApp>} />
-            <Route path="/bookings" element={<ProtectedApp><BookingsPage /></ProtectedApp>} />
+            <Route path="/calls" element={<ProtectedApp><CallsPage /></ProtectedApp>} />
             <Route path="/favorites" element={<ProtectedApp><FavoritesPage /></ProtectedApp>} />
             <Route path="/emergency" element={<ProtectedApp><EmergencyPage /></ProtectedApp>} />
             <Route path="/help" element={<ProtectedApp><HelpPage /></ProtectedApp>} />

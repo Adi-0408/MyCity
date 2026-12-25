@@ -13,7 +13,6 @@ import {
 } from '@/lib/searchFilterUtils';
 import type { ProviderRecord, SearchFilterState } from '@/types/models';
 import { ProviderCard } from '@/components/app/ProviderCard';
-import { BookingModal } from '@/components/app/BookingModal';
 import { ReviewsDrawer } from '@/components/app/ReviewsDrawer';
 import { EmptyState } from '@/components/app/EmptyState';
 import { cn } from '@/components/app/cn';
@@ -41,7 +40,6 @@ export function ProvidersPage() {
   const [filters, setFilters] = useState<SearchFilterState>(DEFAULT_FILTERS);
   const [availableOnly, setAvailableOnly] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
-  const [bookingProvider, setBookingProvider] = useState<ProviderRecord | null>(null);
   const [reviewProvider, setReviewProvider] = useState<ProviderRecord | null>(null);
 
   const loadPage = useCallback(
@@ -230,7 +228,6 @@ export function ProvidersPage() {
               <ProviderCard
                 key={provider.id}
                 provider={provider}
-                onBook={setBookingProvider}
                 onOpenReviews={setReviewProvider}
               />
             ))}
@@ -252,7 +249,6 @@ export function ProvidersPage() {
         </>
       )}
 
-      <BookingModal provider={bookingProvider} onClose={() => setBookingProvider(null)} />
       <ReviewsDrawer
         provider={reviewProvider}
         onClose={() => setReviewProvider(null)}

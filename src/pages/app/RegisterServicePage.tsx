@@ -4,12 +4,12 @@ import { ArrowLeft, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
 import { getLocationDisplayName } from '@/i18n/localizeHelpers';
-import { fetchCategoryFields } from '@/data/repositories/catalogRepo';
+import { fetchCategoryFields, fetchServiceById } from '@/data/repositories/catalogRepo';
 import { registerServiceProvider } from '@/data/repositories/providerRepo';
 import { formatINR, getServiceRegistrationPrice } from '@/lib/pricingUtils';
 import { getPhoneError, sanitizePhoneInput } from '@/lib/phoneUtils';
 import { getServiceDisplayName } from '@/lib/searchFilterUtils';
-import type { CategoryField, CategoryFieldOption } from '@/types/models';
+import type { CategoryField, CategoryFieldOption, ServiceCategory } from '@/types/models';
 import { PhoneInput } from '@/components/app/PhoneInput';
 import { ImageUploadField } from '@/components/app/ImageUploadField';
 import { RazorpayCheckoutModal } from '@/components/app/RazorpayCheckoutModal';
@@ -31,16 +31,19 @@ export function RegisterServicePage() {
   const lang = useAppStore((s) => s.lang);
   const authUser = useAppStore((s) => s.authUser);
   const userProfile = useAppStore((s) => s.userProfile);
+  const setUserProfile = useAppStore((s) => s.setUserProfile);
   const services = useAppStore((s) => s.services);
   const locations = useAppStore((s) => s.locations);
   const selectedCity = useAppStore((s) => s.selectedCity);
   const pushToast = useAppStore((s) => s.pushToast);
   const copy = getAppCopy(lang);
 
-  const service = useMemo(
+  const cachedService = useMemo(
     () => services.find((s) => s.id === serviceId) || null,
     [services, serviceId]
   );
+  const [liveService, setLiveService] = useState<ServiceCategory | null>(null);
+  const service = liveService && liveService.id === serviceId ? liveService : cachedService;
 
   // CRITICAL PER-SERVICE SUBSCRIPTION PRICE: read strictly from services/{serviceId}
   const subscriptionPrice = getServiceRegistrationPrice(service);
@@ -71,6 +74,14 @@ export function RegisterServicePage() {
     if (!serviceId) return;
     let active = true;
     setLoadingFields(true);
+    // Always fetch fresh services/{serviceId} so subscriptionPrice is never stale from localStorage cache
+    fetchServiceById(serviceId)
+      .then((docItem) => {
+        if (active && docItem) setLiveService(docItem);
+      })
+      .catch(() => {
+        // Fallback to cached service if offline
+      });
     fetchCategoryFields(serviceId)
       .then((list) => {
         if (active) setFields(list);
@@ -159,9 +170,22 @@ export function RegisterServicePage() {
         shopPhotoPath: shopPhoto,
         extraFields: extraValues,
       });
+      if (userProfile) {
+        setUserProfile({
+          ...userProfile,
+          role: 'service',
+          serviceCategoryId: service.id,
+          shopName: shopName.trim() || fullName.trim(),
+          workTime: workTime.trim(),
+          isPaid: true,
+          paymentStatus: isFree ? 'free' : 'paid',
+          profilePhotoPath: profilePhoto || userProfile.profilePhotoPath,
+          shopPhotoPath: shopPhoto || userProfile.shopPhotoPath,
+        });
+      }
       setCheckoutOpen(false);
       pushToast(copy.register.submitSuccess, 'success');
-      navigate(`/providers/${service.id}`);
+      navigate('/profile');
     } catch (err) {
       setError(err instanceof Error ? err.message : copy.register.registrationError);
     } finally {

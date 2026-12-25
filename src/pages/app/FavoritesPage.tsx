@@ -8,7 +8,6 @@ import { fetchJobAdById } from '@/data/repositories/adsJobsRepo';
 import type { JobAdRecord, ProviderRecord } from '@/types/models';
 import { ProviderCard } from '@/components/app/ProviderCard';
 import { JobAdCard } from '@/components/app/JobAdCard';
-import { BookingModal } from '@/components/app/BookingModal';
 import { ReviewsDrawer } from '@/components/app/ReviewsDrawer';
 import { QuickApplyModal } from '@/components/app/QuickApplyModal';
 import { EmptyState } from '@/components/app/EmptyState';
@@ -27,7 +26,6 @@ export function FavoritesPage() {
   const [savedProviders, setSavedProviders] = useState<ProviderRecord[]>([]);
   const [savedAds, setSavedAds] = useState<JobAdRecord[]>([]);
   const [loading, setLoading] = useState(false);
-  const [bookingProvider, setBookingProvider] = useState<ProviderRecord | null>(null);
   const [reviewProvider, setReviewProvider] = useState<ProviderRecord | null>(null);
   const [applyAd, setApplyAd] = useState<JobAdRecord | null>(null);
 
@@ -134,7 +132,6 @@ export function FavoritesPage() {
                   <ProviderCard
                     key={provider.id}
                     provider={provider}
-                    onBook={setBookingProvider}
                     onOpenReviews={setReviewProvider}
                   />
                 ))}
@@ -157,7 +154,6 @@ export function FavoritesPage() {
         </>
       )}
 
-      <BookingModal provider={bookingProvider} onClose={() => setBookingProvider(null)} />
       <ReviewsDrawer provider={reviewProvider} onClose={() => setReviewProvider(null)} />
       <QuickApplyModal ad={applyAd} onClose={() => setApplyAd(null)} />
     </div>

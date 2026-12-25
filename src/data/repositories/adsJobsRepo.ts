@@ -230,12 +230,19 @@ export async function submitBusinessAd(input: SubmitBusinessAdInput): Promise<Jo
 
   const batch = writeBatch(firestore);
   batch.set(doc(firestore, FIRESTORE_PATHS.jobAds, adId), adDoc);
+  // Upsert canonical parent bucket doc for Flutter/Console consistency
+  batch.set(
+    doc(firestore, 'payments', 'ads_payments'),
+    { title: 'Ads Payments', type: 'ads', updatedAt: now },
+    { merge: true }
+  );
   batch.set(doc(firestore, ...FIRESTORE_PATHS.paymentsAdsRecords, payRecordId), {
     id: payRecordId,
     userId: input.userId,
     adId,
-    type: 'job_ad',
+    type: 'business_ad',
     role: input.role,
+    gateway: 'razorpay_demo',
     amount: input.totalAmount,
     baseAmount: input.baseAmount,
     gstAmount: input.gstAmount,

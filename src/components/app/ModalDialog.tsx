@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
@@ -15,10 +16,9 @@ interface ModalDialogProps {
 }
 
 /**
- * Native <dialog>-backed modal/drawer following modern platform best practices:
- * - Native top-layer, inert background, Esc/back gesture handling, focus return
- * - Scroll containment via CSS overscroll-behavior on dialog:modal & ::backdrop
- * - Progressive-enhanced light-dismiss on outside pointer press + release
+ * Portal-backed modal/drawer that mounts inside `.apnocity-app` so all theme CSS
+ * variables and button styles apply in both light & dark modes, centers vertically
+ * & horizontally in the viewport, and completely locks background scrolling on mobile.
  */
 export function ModalDialog({
   open,
@@ -29,92 +29,98 @@ export function ModalDialog({
   maxWidthClass = 'max-w-lg',
   variant = 'modal',
 }: ModalDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const lang = useAppStore((s) => s.lang);
   const copy = getAppCopy(lang);
   const titleId = useId();
-  const pressedOutsideRef = useRef(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
+    if (!open) return;
 
-    if (open) {
-      if (!dialog.open && typeof dialog.showModal === 'function') {
-        dialog.showModal();
-      } else if (!dialog.open) {
-        // Fallback for environments (e.g. jsdom) without showModal
-        dialog.setAttribute('open', '');
+    const html = document.documentElement;
+    const body = document.body;
+    const scrollY = window.scrollY;
+
+    const prevHtmlOverflow = html.style.overflow;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyPosition = body.style.position;
+    const prevBodyTop = body.style.top;
+    const prevBodyLeft = body.style.left;
+    const prevBodyRight = body.style.right;
+    const prevBodyWidth = body.style.width;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    body.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    body.style.overscrollBehavior = 'none';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
       }
-    } else if (dialog.open) {
-      if (typeof dialog.close === 'function') {
-        dialog.close();
-      } else {
-        dialog.removeAttribute('open');
-      }
-    }
-  }, [open]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    const handleClose = () => {
-      dialog.returnValue = '';
-      onClose();
     };
-    const handleCancel = (e: Event) => {
-      e.preventDefault();
-      onClose();
-    };
+    window.addEventListener('keydown', onKeyDown);
 
-    dialog.addEventListener('close', handleClose);
-    dialog.addEventListener('cancel', handleCancel);
     return () => {
-      dialog.removeEventListener('close', handleClose);
-      dialog.removeEventListener('cancel', handleCancel);
+      html.style.overflow = prevHtmlOverflow;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      body.style.overflow = prevBodyOverflow;
+      body.style.position = prevBodyPosition;
+      body.style.top = prevBodyTop;
+      body.style.left = prevBodyLeft;
+      body.style.right = prevBodyRight;
+      body.style.width = prevBodyWidth;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+      window.scrollTo(0, scrollY);
+      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [onClose]);
-
-  const isPointOutside = (e: React.PointerEvent<HTMLDialogElement>) => {
-    const el = dialogRef.current;
-    if (!el) return false;
-    const r = el.getBoundingClientRect();
-    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-  };
+  }, [open, onClose]);
 
   if (!open) return null;
 
-  return (
-    <dialog
-      ref={dialogRef}
+  const isDrawer = variant === 'drawer';
+
+  const overlay = (
+    <div
+      role="dialog"
+      aria-modal="true"
       aria-labelledby={titleId}
-      {...({ closedby: 'any' } as Record<string, string>)}
-      onPointerDown={(e) => {
-        pressedOutsideRef.current = isPointOutside(e);
-      }}
-      onPointerUp={(e) => {
-        if (pressedOutsideRef.current && isPointOutside(e)) {
-          onClose();
-        }
-        pressedOutsideRef.current = false;
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
       }}
       className={cn(
-        'apnocity-dialog p-0 bg-[var(--app-surface)] border border-[var(--app-border)] text-[var(--app-text)] shadow-2xl',
-        variant === 'drawer'
-          ? 'm-0 ml-auto h-full max-h-none w-full max-w-md rounded-l-[22px] border-r-0'
-          : cn('m-auto w-[calc(100%-1.5rem)] max-h-[90dvh] rounded-[20px]', maxWidthClass)
+        'fixed inset-0 z-[100] bg-[#170614]/65 backdrop-blur-[3px] overscroll-contain touch-none',
+        isDrawer
+          ? 'flex items-stretch justify-end'
+          : 'flex items-center justify-center p-4 sm:p-6'
       )}
     >
-      <div className="flex flex-col max-h-[90dvh] h-full">
+      <div
+        ref={panelRef}
+        onClick={(e) => e.stopPropagation()}
+        className={cn(
+          'flex flex-col bg-[var(--app-surface)] border border-[var(--app-border)] text-[var(--app-text)] shadow-2xl overflow-hidden touch-auto',
+          isDrawer
+            ? 'h-full w-full max-w-md rounded-l-[22px] border-r-0'
+            : cn('w-full max-h-[85dvh] rounded-[22px]', maxWidthClass)
+        )}
+      >
         <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[var(--app-border)] shrink-0">
           <div className="min-w-0">
-            <h1
+            <h2
               id={titleId}
               className="app-editorial font-bold text-lg text-[var(--app-heading)] leading-tight"
             >
               {title}
-            </h1>
+            </h2>
             {subtitle && (
               <p className="text-xs text-[var(--app-muted)] mt-0.5 leading-snug">{subtitle}</p>
             )}
@@ -128,8 +134,18 @@ export function ModalDialog({
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-5 overflow-y-auto thin-scroll flex-1">{children}</div>
+        <div className="p-5 overflow-y-auto overscroll-contain thin-scroll flex-1">
+          {children}
+        </div>
       </div>
-    </dialog>
+    </div>
   );
+
+  // Mount inside `.apnocity-app` so all --app-* CSS vars and button classes apply!
+  const portalTarget =
+    typeof document !== 'undefined'
+      ? document.querySelector('.apnocity-app') || document.body
+      : null;
+
+  return portalTarget ? createPortal(overlay, portalTarget) : overlay;
 }

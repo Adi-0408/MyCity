@@ -5,7 +5,8 @@ import { Loader2, MailCheck, LogOut, RefreshCw } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
-import { fetchUserProfile } from '@/data/repositories/userRepo';
+import { fetchUserProfile, subscribeUserProfile } from '@/data/repositories/userRepo';
+import { STORAGE_KEYS } from '@/lib/firestorePaths';
 import { ToastHost } from './ToastHost';
 
 function requiresEmailVerification(user: User | null): boolean {
@@ -54,24 +55,51 @@ export function AppAuthLayout() {
 
   useEffect(() => {
     let active = true;
-    const unsub = onAuthStateChanged(auth, async (user) => {
+    let unsubProfile: (() => void) | null = null;
+
+    const cleanupProfile = () => {
+      if (unsubProfile) {
+        unsubProfile();
+        unsubProfile = null;
+      }
+    };
+
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      cleanupProfile();
       if (!active) return;
       if (!user) {
         setAuthState(null, null, true);
         return;
       }
-      try {
-        const profile = await fetchUserProfile(user.uid);
-        if (!active) return;
-        setAuthState(user, profile, true);
-      } catch {
-        if (!active) return;
-        setAuthState(user, null, true);
-      }
+      // Keep users/{uid} synced in real time across web & mobile app
+      unsubProfile = subscribeUserProfile(
+        user.uid,
+        (profile) => {
+          if (!active) return;
+          setAuthState(user, profile, true);
+          // Sync account city if the browser has no saved city preference yet
+          if (profile?.city) {
+            try {
+              const saved = window.localStorage.getItem(STORAGE_KEYS.selectedCity);
+              if (!saved) {
+                useAppStore.getState().setCity(profile.city);
+              }
+            } catch {
+              // ignore storage errors
+            }
+          }
+        },
+        () => {
+          if (!active) return;
+          setAuthState(user, null, true);
+        }
+      );
     });
+
     return () => {
       active = false;
-      unsub();
+      cleanupProfile();
+      unsubAuth();
     };
   }, [setAuthState]);
 

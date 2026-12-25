@@ -45,6 +45,23 @@ export async function fetchServices(forceRefresh = false): Promise<ServiceCatego
   );
 }
 
+/**
+ * Fetches a single service document directly from Firestore `services/{serviceId}`
+ * so registration/checkout always uses the authoritative live `subscriptionPrice`.
+ */
+export async function fetchServiceById(serviceId: string): Promise<ServiceCategory | null> {
+  if (!serviceId) return null;
+  const snap = await getDoc(doc(firestore, FIRESTORE_PATHS.services, serviceId));
+  if (!snap.exists()) return null;
+  const raw = snap.data() as Partial<ServiceCategory>;
+  return {
+    ...raw,
+    id: snap.id,
+    nameEn: raw.nameEn || 'Service',
+    subscriptionPrice: Number(raw.subscriptionPrice ?? 0) || 0,
+  } as ServiceCategory;
+}
+
 export async function fetchLocations(forceRefresh = false): Promise<LocationItem[]> {
   return withTtlCache(
     STORAGE_KEYS.cacheLocations,

@@ -534,12 +534,28 @@ export function JobAdsModule() {
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
-                  {ad.positions.map((pos, posIdx) => (
+                  {(Array.isArray(ad.positions)
+                    ? ad.positions
+                    : typeof ad.positions === 'string' && ad.positions.trim()
+                    ? ad.positions.split(',').map((s) => ({ role: s.trim(), vacancies: null })).filter((p) => p.role)
+                    : []
+                  ).map((pos, posIdx) => (
                     <span
-                      key={`${pos.role}-${posIdx}`}
+                      key={`${typeof pos === 'string' ? pos : pos.role}-${posIdx}`}
                       className="max-w-full break-words [overflow-wrap:anywhere] px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-xs font-semibold text-slate-200"
                     >
-                      {pos.role}: <span className="text-[#FFB800]">{pos.vacancies}</span>
+                      {typeof pos === 'string' ? (
+                        pos
+                      ) : (
+                        <>
+                          {pos.role}
+                          {pos.vacancies !== null && pos.vacancies !== undefined && (
+                            <>
+                              : <span className="text-[#FFB800]">{pos.vacancies}</span>
+                            </>
+                          )}
+                        </>
+                      )}
                     </span>
                   ))}
                 </div>

@@ -161,17 +161,49 @@ export function JobsSection({ onScrollTo }) {
                       </div>
 
                       {/* Multiple positions with counts matching ABC Honda sketch */}
-                      <div className="flex flex-wrap gap-1.5">
-                        {ad.positions.map((pos) => (
-                          <span
-                            key={pos.role}
-                            className="px-2.5 py-1 rounded-lg bg-[#FAF7FF] border border-[#1B0642]/15 text-xs font-semibold text-[#1B0642]"
-                          >
-                            {tr(pos.role, pos.roleMr)}:{' '}
-                            <span className="text-[#BE185D]">{pos.vacancies}</span>
-                          </span>
-                        ))}
-                      </div>
+                      {(() => {
+                        const posList = Array.isArray(ad.positions)
+                          ? ad.positions.map((pos, i) =>
+                              typeof pos === 'string'
+                                ? { key: `${pos}-${i}`, role: pos, roleMr: undefined, vacancies: null }
+                                : {
+                                    key: `${pos?.role || 'role'}-${i}`,
+                                    role: pos?.role || 'Open Role',
+                                    roleMr: pos?.roleMr,
+                                    vacancies: pos?.vacancies ?? null,
+                                  }
+                            )
+                          : typeof ad.positions === 'string' && ad.positions.trim()
+                          ? ad.positions
+                              .split(',')
+                              .map((s) => s.trim())
+                              .filter(Boolean)
+                              .map((role, i) => ({
+                                key: `${role}-${i}`,
+                                role,
+                                roleMr: undefined,
+                                vacancies: null,
+                              }))
+                          : [];
+                        if (posList.length === 0) return null;
+                        return (
+                          <div className="flex flex-wrap gap-1.5">
+                            {posList.map((pos) => (
+                              <span
+                                key={pos.key}
+                                className="px-2.5 py-1 rounded-lg bg-[#FAF7FF] border border-[#1B0642]/15 text-xs font-semibold text-[#1B0642]"
+                              >
+                                {tr(pos.role, pos.roleMr)}
+                                {pos.vacancies !== null && pos.vacancies !== undefined && (
+                                  <>
+                                    : <span className="text-[#BE185D]">{pos.vacancies}</span>
+                                  </>
+                                )}
+                              </span>
+                            ))}
+                          </div>
+                        );
+                      })()}
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1B0642]/10">
                         <span className="text-xs text-[#1B0642]/70 flex items-center gap-1.5">

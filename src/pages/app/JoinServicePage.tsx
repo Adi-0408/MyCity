@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, Search, UserPlus } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
@@ -8,10 +8,15 @@ import { EmptyState } from '@/components/app/EmptyState';
 
 export function JoinServicePage() {
   const lang = useAppStore((s) => s.lang);
+  const userProfile = useAppStore((s) => s.userProfile);
   const services = useAppStore((s) => s.services);
   const catalogLoading = useAppStore((s) => s.catalogLoading);
   const copy = getAppCopy(lang);
   const [query, setQuery] = useState('');
+
+  if (userProfile?.role === 'service') {
+    return <Navigate to="/profile" replace />;
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

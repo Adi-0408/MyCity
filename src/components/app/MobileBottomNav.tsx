@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Briefcase, CalendarCheck, Heart, User } from 'lucide-react';
+import { Home, Briefcase, PhoneCall, Heart, User } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
 import { cn } from './cn';
@@ -11,7 +11,7 @@ export function MobileBottomNav() {
   const items = [
     { to: '/app', label: copy.nav.home, icon: Home },
     { to: '/jobs', label: copy.nav.jobs, icon: Briefcase },
-    { to: '/bookings', label: copy.nav.bookings, icon: CalendarCheck },
+    { to: '/calls', label: copy.nav.calls, icon: PhoneCall },
     { to: '/favorites', label: copy.nav.saved, icon: Heart },
     { to: '/profile', label: copy.nav.profile, icon: User },
   ];
