@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, Search, UserPlus } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
@@ -11,8 +11,15 @@ export function JoinServicePage() {
   const userProfile = useAppStore((s) => s.userProfile);
   const services = useAppStore((s) => s.services);
   const catalogLoading = useAppStore((s) => s.catalogLoading);
+  const loadCatalog = useAppStore((s) => s.loadCatalog);
   const copy = getAppCopy(lang);
   const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (userProfile?.role !== 'service') {
+      void loadCatalog(true);
+    }
+  }, [loadCatalog, userProfile?.role]);
 
   if (userProfile?.role === 'service') {
     return <Navigate to="/profile" replace />;

@@ -36,7 +36,7 @@ export const STORAGE_KEYS = {
 } as const;
 
 export const CACHE_TTL_MS = {
-  services: 30 * 60 * 1000, // 30 minutes
+  services: 2 * 60 * 1000, // 2 minutes so price edits in Firestore reflect promptly
   locations: 60 * 60 * 1000, // 60 minutes
   settings: 30 * 60 * 1000, // 30 minutes
   categoryFields: 30 * 60 * 1000, // 30 minutes per category
