@@ -8,6 +8,12 @@ export function PaymentsModule() {
   const [gstRate, setGstRate] = useState(db.settings.gstRate);
   const [adDailyRate, setAdDailyRate] = useState(db.settings.adDailyRate);
   const [adDurationDays, setAdDurationDays] = useState(db.settings.adDurationDays ?? 1);
+  const [adDurationOptionsText, setAdDurationOptionsText] = useState(
+    (Array.isArray(db.settings.adDurationOptions) && db.settings.adDurationOptions.length > 0
+      ? db.settings.adDurationOptions
+      : [1, 2, 5, 7, 15, 30]
+    ).join(', ')
+  );
   const [supportWhatsapp, setSupportWhatsapp] = useState(db.settings.supportWhatsapp || db.settings.supportPhone || '');
   const [supportHours, setSupportHours] = useState(db.settings.supportHours || '9:00 AM – 8:00 PM • Mon – Sun');
   const [saved, setSaved] = useState(false);
@@ -17,12 +23,19 @@ export function PaymentsModule() {
     setGstRate(db.settings.gstRate);
     setAdDailyRate(db.settings.adDailyRate);
     setAdDurationDays(db.settings.adDurationDays ?? 1);
+    setAdDurationOptionsText(
+      (Array.isArray(db.settings.adDurationOptions) && db.settings.adDurationOptions.length > 0
+        ? db.settings.adDurationOptions
+        : [1, 2, 5, 7, 15, 30]
+      ).join(', ')
+    );
     setSupportWhatsapp(db.settings.supportWhatsapp || db.settings.supportPhone || '');
     setSupportHours(db.settings.supportHours || '9:00 AM – 8:00 PM • Mon – Sun');
   }, [
     db.settings.gstRate,
     db.settings.adDailyRate,
     db.settings.adDurationDays,
+    db.settings.adDurationOptions,
     db.settings.supportWhatsapp,
     db.settings.supportPhone,
     db.settings.supportHours,
@@ -33,15 +46,27 @@ export function PaymentsModule() {
     const parsedGst = Math.min(100, Math.max(0, Number(gstRate) || 0));
     const parsedDailyRate = Math.min(100000, Math.max(1, Number(adDailyRate) || 1));
     const parsedDurationDays = Math.min(365, Math.max(1, Math.round(Number(adDurationDays) || 1)));
+    const parsedDurationOptions = Array.from(
+      new Set(
+        String(adDurationOptionsText || '')
+          .split(/[\s,]+/)
+          .map((v) => Math.round(Number(v)))
+          .filter((n) => Number.isFinite(n) && n >= 1 && n <= 365)
+      )
+    ).sort((a, b) => a - b);
+    const finalDurationOptions =
+      parsedDurationOptions.length > 0 ? parsedDurationOptions : [1, 2, 5, 7, 15, 30];
     const cleanSupportPhone = String(supportWhatsapp || '').trim();
     const cleanSupportHours = String(supportHours || '').trim();
     setGstRate(parsedGst);
     setAdDailyRate(parsedDailyRate);
     setAdDurationDays(parsedDurationDays);
+    setAdDurationOptionsText(finalDurationOptions.join(', '));
     updateSettings({
       gstRate: parsedGst,
       adDailyRate: parsedDailyRate,
       adDurationDays: parsedDurationDays,
+      adDurationOptions: finalDurationOptions,
       supportPhone: cleanSupportPhone,
       supportWhatsapp: cleanSupportPhone,
       supportHours: cleanSupportHours,
@@ -134,6 +159,23 @@ export function PaymentsModule() {
                     />
                     <p className="text-[11px] text-slate-400 mt-1">Added on top of base price.</p>
                   </div>
+                </div>
+
+                <div>
+                  <label htmlFor="ad-duration-options-input" className="block font-semibold text-slate-200 mb-1">
+                    Duration Options (Days)
+                  </label>
+                  <input
+                    id="ad-duration-options-input"
+                    type="text"
+                    placeholder="e.g. 1, 2, 5, 7, 15, 30"
+                    value={adDurationOptionsText}
+                    onChange={(e) => setAdDurationOptionsText(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl glass-input text-sm font-medium"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Comma-separated day presets shown in the Post Business Ad form (synced live from Firestore).
+                  </p>
                 </div>
 
                 {/* Live Example Bill */}

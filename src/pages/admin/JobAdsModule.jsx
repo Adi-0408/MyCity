@@ -432,7 +432,10 @@ export function JobAdsModule() {
           <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-white/10">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-slate-300">Duration:</span>
-              {[1, 2, 5].map((d) => (
+              {(Array.isArray(db.settings.adDurationOptions) && db.settings.adDurationOptions.length > 0
+                ? db.settings.adDurationOptions
+                : [1, 2, 5]
+              ).map((d) => (
                 <button
                   key={d}
                   type="button"

@@ -26,7 +26,7 @@ import { MagneticButton } from '../common/MagneticButton';
 const ORBIT_ICONS = [Wrench, Zap, Paintbrush, Car, Briefcase, Truck];
 
 export function DownloadFooterSection({ onScrollTo }) {
-  const { t, tr } = useLanguage();
+  const { lang, t, tr } = useLanguage();
   const { db } = useMyCityStore();
   const reducedMotion = usePrefersReducedMotion();
 
@@ -62,8 +62,23 @@ export function DownloadFooterSection({ onScrollTo }) {
               {t.download.subtitle}
             </p>
 
-            {/* Store Buttons + QR Box */}
+            {/* Store Buttons + Open Web App + QR Box */}
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4">
+              <Link
+                to="/app"
+                className="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#f06343] to-[#e05234] text-white shadow-card hover:opacity-95 transition-opacity"
+              >
+                <Smartphone className="w-6 h-6 text-white" aria-hidden="true" />
+                <span className="text-left">
+                  <span className="block text-[10px] uppercase tracking-wider text-white/85 font-semibold">
+                    {t.download.instantAccess}
+                  </span>
+                  <span className="block font-heading font-bold text-sm leading-tight">
+                    {t.nav.openAppFull}
+                  </span>
+                </span>
+              </Link>
+
               <MagneticButton
                 as="a"
                 href={CONFIG.storeLinks.googlePlay}
@@ -159,12 +174,29 @@ export function DownloadFooterSection({ onScrollTo }) {
             <p className="text-xs text-[#FAF7FF]/70 max-w-xs leading-relaxed">
               {t.brandTagline}
             </p>
-            <p className="text-xs font-semibold text-[#E11D84]">{CONFIG.brand.madeIn}</p>
+            <p className="text-xs font-semibold text-[#E11D84]">
+              {lang === 'mr' ? CONFIG.brand.madeInMr : lang === 'hi' ? CONFIG.brand.madeInHi : CONFIG.brand.madeIn}
+            </p>
           </div>
 
           <div className="space-y-2.5">
             <h4 className="font-heading font-semibold text-sm text-[#FAF7FF]">{t.footer.quickLinks}</h4>
             <ul className="space-y-1.5 text-xs text-[#FAF7FF]/75">
+              <li>
+                <Link to="/app" className="text-[#f06343] font-semibold hover:underline">
+                  {t.download.openWebApp}
+                </Link>
+              </li>
+              <li>
+                <Link to="/jobs" className="hover:text-[#E11D84]">
+                  {t.download.liveJobsAds}
+                </Link>
+              </li>
+              <li>
+                <Link to="/emergency" className="hover:text-[#E11D84]">
+                  {t.download.emergencySos}
+                </Link>
+              </li>
               <li>
                 <button type="button" onClick={() => onScrollTo('hero')} className="hover:text-[#E11D84]">
                   {t.nav.home}
@@ -223,7 +255,7 @@ export function DownloadFooterSection({ onScrollTo }) {
               <span>{t.footer.adminAccess}</span>
             </h4>
             <p className="text-xs text-[#FAF7FF]/70 leading-relaxed">
-              For apnocity staff only: add or delete categories, review subscribed provider details, and confirm services.
+              {t.footer.adminDesc}
             </p>
             <Link
               to="/admin"
@@ -238,7 +270,7 @@ export function DownloadFooterSection({ onScrollTo }) {
 
         <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#FAF7FF]/55">
           <p>© {new Date().getFullYear()} apnocity. {t.footer.rights}</p>
-          <p>{CONFIG.brand.region}</p>
+          <p>{lang === 'mr' ? CONFIG.brand.regionMr : lang === 'hi' ? CONFIG.brand.regionHi : CONFIG.brand.region}</p>
         </div>
       </footer>
 

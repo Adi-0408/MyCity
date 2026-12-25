@@ -93,7 +93,7 @@ export function JobsSection({ onScrollTo }) {
                         className="absolute inset-0 rounded-full bg-[#1B0642] shadow-sm -z-0"
                       />
                     )}
-                    <span className="relative z-10">{lang === 'mr' ? dist.mr : dist.en}</span>
+                    <span className="relative z-10">{lang === 'mr' ? dist.mr : lang === 'hi' ? dist.hi : dist.en}</span>
                   </button>
                 );
               })}
@@ -123,12 +123,10 @@ export function JobsSection({ onScrollTo }) {
                   <div className="job-stack-card rounded-[20px] bg-white border border-[#1B0642]/10 p-6 sm:p-8 shadow-soft text-center space-y-2">
                     <Briefcase className="w-8 h-8 text-[#E11D84] mx-auto" aria-hidden="true" />
                     <h3 className="font-heading font-bold text-base sm:text-lg text-[#1B0642]">
-                      {lang === 'mr' ? 'सध्या या विभागात कोणतीही नोकरी जाहिरात नाही' : 'No active job openings posted yet'}
+                      {t.jobs.emptyTitle}
                     </h3>
                     <p className="text-xs sm:text-sm text-[#1B0642]/70 max-w-md mx-auto">
-                      {lang === 'mr'
-                        ? 'नव्या जाहिराती येथे थेट दिसतील. व्यवसाय मालक उजव्या बाजूने ५ मिनिटांत जाहिरात देऊ शकतात.'
-                        : 'Live local vacancies will appear here automatically. Employers can post a multi-role opening on the right.'}
+                      {t.jobs.emptyDesc}
                     </p>
                   </div>
                 ) : (
@@ -143,7 +141,7 @@ export function JobsSection({ onScrollTo }) {
                     {/* Shop Photo SVG Placeholder */}
                     <div className="w-full sm:w-24 h-24 rounded-2xl bg-gradient-to-br from-[#1B0642] to-[#4C1D95] flex flex-col items-center justify-center text-[#FAF7FF] shrink-0 p-2 text-center">
                       <Building2 className="w-7 h-7 text-[#E11D84] mb-1" aria-hidden="true" />
-                      <span className="text-[10px] font-medium text-white/80">Shop Photo</span>
+                      <span className="text-[10px] font-medium text-white/80">{t.jobs.shopPhoto}</span>
                     </div>
 
                     <div className="flex-1 min-w-0 space-y-2.5">

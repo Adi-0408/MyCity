@@ -6,7 +6,7 @@ import apnocityLogo from '../../assets/apnocity-logo.png';
 import sangliHeritage from '../../assets/sangli-heritage.jpg';
 
 export function AdminLoginPage() {
-  const { loginAdmin } = useMyCityStore();
+  const { loginAdmin, loginAdminWithGoogle } = useMyCityStore();
   const [email, setEmail] = useState('admin@gmail.com');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -15,6 +15,21 @@ export function AdminLoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from || '/admin';
+
+  const handleGoogleLogin = async () => {
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await loginAdminWithGoogle();
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      navigate(redirectTo, { replace: true });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -146,6 +161,27 @@ export function AdminLoginPage() {
                 <span>{submitting ? 'Signing In...' : 'Sign In'}</span>
               </button>
             </form>
+
+            <div className="flex items-center gap-3 text-[11px] font-semibold text-[#857684]">
+              <span className="h-px flex-1 bg-[#e3dae4]" />
+              OR
+              <span className="h-px flex-1 bg-[#e3dae4]" />
+            </div>
+
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleGoogleLogin}
+              className="w-full py-2.5 rounded-full border border-[#d9cfdb] bg-[#f9f6fa] hover:bg-[#efeaf0] text-[#2e0a24] font-semibold text-sm flex items-center justify-center gap-2.5 transition-colors disabled:opacity-60"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.45c-.28 1.5-1.12 2.77-2.39 3.62v3.01h3.87c2.26-2.08 3.57-5.15 3.57-8.84z" />
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3.01c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1C3.26 21.3 7.31 24 12 24z" />
+                <path fill="#FBBC05" d="M5.29 14.29A7.19 7.19 0 0 1 4.91 12c0-.8.14-1.57.38-2.29v-3.1H1.29A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l4-3.1z" />
+                <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.61l4 3.1c.94-2.84 3.59-4.94 6.71-4.94z" />
+              </svg>
+              <span>Continue with Google</span>
+            </button>
           </div>
         </div>
       </div>

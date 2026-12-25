@@ -165,15 +165,15 @@ export function WhyMyCitySection() {
                 className="space-y-4"
               >
                 <p className="text-sm sm:text-lg text-[#1B0642]/85 leading-relaxed italic">
-                  “{lang === 'mr' ? activeTestimonial.quoteMr : activeTestimonial.quoteEn}”
+                  “{lang === 'mr' ? activeTestimonial.quoteMr : lang === 'hi' ? activeTestimonial.quoteHi : activeTestimonial.quoteEn}”
                 </p>
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[#1B0642]/10">
                   <div>
                     <p className="font-heading font-bold text-sm text-[#1B0642]">
-                      {lang === 'mr' ? activeTestimonial.nameMr : activeTestimonial.nameEn}
+                      {lang === 'mr' ? activeTestimonial.nameMr : lang === 'hi' ? activeTestimonial.nameHi : activeTestimonial.nameEn}
                     </p>
                     <p className="text-xs text-[#1B0642]/65">
-                      {lang === 'mr' ? activeTestimonial.roleMr : activeTestimonial.roleEn}
+                      {lang === 'mr' ? activeTestimonial.roleMr : lang === 'hi' ? activeTestimonial.roleHi : activeTestimonial.roleEn}
                     </p>
                   </div>
 
@@ -205,7 +205,7 @@ export function WhyMyCitySection() {
                           setQuoteDir(-1);
                           setQuoteIdx((i) => (i - 1 + CONFIG.testimonials.length) % CONFIG.testimonials.length);
                         }}
-                        aria-label="Previous testimonial"
+                        aria-label={t.why.prevTestimonial}
                         className="p-2 rounded-full border border-[#1B0642]/15 hover:bg-[#1B0642]/5 hover:border-[#E11D84]/50 transition-colors"
                       >
                         <ChevronLeft className="w-4 h-4" />
@@ -216,7 +216,7 @@ export function WhyMyCitySection() {
                           setQuoteDir(1);
                           setQuoteIdx((i) => (i + 1) % CONFIG.testimonials.length);
                         }}
-                        aria-label="Next testimonial"
+                        aria-label={t.why.nextTestimonial}
                         className="p-2 rounded-full border border-[#1B0642]/15 hover:bg-[#1B0642]/5 hover:border-[#E11D84]/50 transition-colors"
                       >
                         <ChevronRight className="w-4 h-4" />

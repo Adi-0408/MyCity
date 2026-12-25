@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Menu, X, Globe, Download } from 'lucide-react';
+import { Menu, X, Globe, Download, Smartphone } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useLanguage } from '../../hooks/useLanguage';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
@@ -66,7 +66,7 @@ export function Navbar({ onScrollTo, activeSectionId = 'hero' }) {
             handleLink('hero');
           }}
           className="shrink-0"
-          aria-label="apnocity Home"
+          aria-label="apnocity"
         >
           <BrandLogo />
         </a>
@@ -74,7 +74,7 @@ export function Navbar({ onScrollTo, activeSectionId = 'hero' }) {
         {/* Desktop navigation with animated active indicator */}
         <nav
           className="relative isolate hidden lg:flex items-center gap-1.5 px-2 py-1 rounded-full bg-[#1B0642]/[0.045] border border-[#1B0642]/10"
-          aria-label="Main navigation"
+          aria-label={t.nav.mainNav}
         >
           {navItems.map((item) => {
             const isActive =
@@ -115,8 +115,16 @@ export function Navbar({ onScrollTo, activeSectionId = 'hero' }) {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#1B0642]/15 bg-white/85 hover:bg-white hover:border-[#E11D84]/50 text-xs sm:text-sm font-semibold text-[#1B0642] transition-all shadow-sm whitespace-nowrap"
           >
             <Globe className="w-3.5 h-3.5 text-[#E11D84]" aria-hidden="true" />
-            <span>{lang === 'en' ? 'मराठी' : 'EN'}</span>
+            <span>{t.langName}</span>
           </button>
+
+          <a
+            href="/app"
+            className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#3d0e31] to-[#5d1d4a] hover:from-[#4e133e] hover:to-[#6d2357] text-white font-semibold text-sm shadow-sm transition-colors whitespace-nowrap"
+          >
+            <Smartphone className="w-4 h-4 text-[#f06343]" aria-hidden="true" />
+            <span>{t.nav.openApp}</span>
+          </a>
 
           <MagneticButton
             type="button"
@@ -131,7 +139,7 @@ export function Navbar({ onScrollTo, activeSectionId = 'hero' }) {
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             className="lg:hidden p-2 rounded-xl border border-[#1B0642]/15 bg-white/80 text-[#1B0642] transition-colors hover:bg-white"
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={mobileOpen ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -166,6 +174,13 @@ export function Navbar({ onScrollTo, activeSectionId = 'hero' }) {
                 </button>
               );
             })}
+            <a
+              href="/app"
+              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#3d0e31] to-[#5d1d4a] text-white font-semibold text-sm shadow-sm"
+            >
+              <Smartphone className="w-4 h-4 text-[#f06343]" aria-hidden="true" />
+              <span>{t.nav.openApp}</span>
+            </a>
             <button
               type="button"
               onClick={() => handleLink('download')}

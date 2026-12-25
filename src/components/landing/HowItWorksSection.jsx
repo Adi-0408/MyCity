@@ -229,7 +229,7 @@ export function HowItWorksSection() {
                           <Briefcase className="w-3.5 h-3.5 text-[#1B0642]" />
                           {t.hero.phoneJobsBtn}
                         </span>
-                        <span className="text-[#BE185D] font-bold">Tap 1</span>
+                        <span className="text-[#BE185D] font-bold">{t.howItWorks.tap1}</span>
                       </div>
                     </motion.div>
                   )}
@@ -249,7 +249,7 @@ export function HowItWorksSection() {
                           <Wrench className="w-4 h-4 text-[#E11D84]" />
                           {t.hero.cats.plumber}
                         </span>
-                        <span className="text-[11px] font-semibold text-[#10B981]">Tap 2</span>
+                        <span className="text-[11px] font-semibold text-[#10B981]">{t.howItWorks.tap2}</span>
                       </div>
 
                       {/* Town tabs bar matching Customer Sketch */}

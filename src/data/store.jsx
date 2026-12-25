@@ -10,8 +10,8 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { auth, firestore } from '../lib/firebase';
+import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth';
+import { auth, firestore, googleProvider } from '../lib/firebase';
 import { hasDevanagari, translateToMarathi } from '../lib/translate';
 import { INITIAL_DB } from './seedData';
 
@@ -70,7 +70,7 @@ const SORT_COMPARATORS = {
   admins: (a, b) => String(a.id || '').localeCompare(String(b.id || '')),
 };
 
-const StoreContext = createContext(null);
+export const StoreContext = createContext(null);
 
 function makeId(prefix) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -378,54 +378,54 @@ export function StoreProvider({ children }) {
       setDbError(null);
       seededConfirmed = true;
 
+      if (!adminUser) {
+        setDbStatus('connected');
+        return;
+      }
+
       attachSettings();
 
-      if (adminUser) {
-        for (const colName of COLLECTION_NAMES) {
-          attachCollection(colName, collection(firestore, getCollectionName(colName)));
-        }
-
-        // Organized Flutter payment subcollections
-        const attachPaymentSubcollection = (stateKey, pathSegments, defaultType) => {
-          const unsub = onSnapshot(
-            collection(firestore, ...pathSegments),
-            (snapshot) => {
-              if (!active) return;
-              const rawItems = snapshot.docs.map((d) => ({
-                ...d.data(),
-                id: d.id,
-                type: d.data()?.type || defaultType,
-                _collectionPath: pathSegments.join('/'),
-              }));
-              const normalized = sortCollectionItems('payments', normalizeCollectionDocs('payments', rawItems));
-              setDb((prev) => ({
-                ...prev,
-                [stateKey]: resolvePaymentUserNames(normalized, prev.users),
-              }));
-              setDbStatus('connected');
-              setDbError(null);
-            },
-            () => {
-              // Keep non-fatal if subcollection has no records/rules yet
-            }
-          );
-          unsubscribes.push(unsub);
-        };
-
-        attachPaymentSubcollection(
-          'registrationPayments',
-          ['payments', 'registration_payments', 'records'],
-          'registration'
-        );
-        attachPaymentSubcollection(
-          'adPayments',
-          ['payments', 'ads_payments', 'records'],
-          'job_ad'
-        );
-      } else {
-        attachCollection('categories', query(collection(firestore, SERVICES_COLLECTION), where('status', '==', 'published')));
-        attachCollection('jobAds', query(collection(firestore, 'jobAds'), where('status', '==', 'live')));
+      for (const colName of COLLECTION_NAMES) {
+        attachCollection(colName, collection(firestore, getCollectionName(colName)));
       }
+
+      // Organized Flutter payment subcollections
+      const attachPaymentSubcollection = (stateKey, pathSegments, defaultType) => {
+        const unsub = onSnapshot(
+          collection(firestore, ...pathSegments),
+          (snapshot) => {
+            if (!active) return;
+            const rawItems = snapshot.docs.map((d) => ({
+              ...d.data(),
+              id: d.id,
+              type: d.data()?.type || defaultType,
+              _collectionPath: pathSegments.join('/'),
+            }));
+            const normalized = sortCollectionItems('payments', normalizeCollectionDocs('payments', rawItems));
+            setDb((prev) => ({
+              ...prev,
+              [stateKey]: resolvePaymentUserNames(normalized, prev.users),
+            }));
+            setDbStatus('connected');
+            setDbError(null);
+          },
+          () => {
+            // Keep non-fatal if subcollection has no records/rules yet
+          }
+        );
+        unsubscribes.push(unsub);
+      };
+
+      attachPaymentSubcollection(
+        'registrationPayments',
+        ['payments', 'registration_payments', 'records'],
+        'registration'
+      );
+      attachPaymentSubcollection(
+        'adPayments',
+        ['payments', 'ads_payments', 'records'],
+        'job_ad'
+      );
     };
 
     init();
@@ -465,6 +465,23 @@ export function StoreProvider({ children }) {
       return { ok: true, user: ADMIN_ACCOUNT };
     } catch {
       return { ok: false, error: 'Invalid admin email or password.' };
+    }
+  }, []);
+
+  const loginAdminWithGoogle = useCallback(async () => {
+    try {
+      const credential = await signInWithPopup(auth, googleProvider);
+      if (credential.user.email?.toLowerCase() !== ADMIN_EMAIL || credential.user.isAnonymous) {
+        await signOut(auth);
+        return { ok: false, error: 'This Google account is not authorized for admin access.' };
+      }
+      setAdminUser(ADMIN_ACCOUNT);
+      return { ok: true, user: ADMIN_ACCOUNT };
+    } catch (err) {
+      if (err?.code === 'auth/popup-closed-by-user') {
+        return { ok: false, error: 'Google sign-in was cancelled.' };
+      }
+      return { ok: false, error: 'Google sign-in failed. Please try again.' };
     }
   }, []);
 
@@ -1186,6 +1203,7 @@ export function StoreProvider({ children }) {
         clearWriteError,
         adminUser,
         loginAdmin,
+        loginAdminWithGoogle,
         logoutAdmin,
         approveProvider,
         markProviderReviewed,

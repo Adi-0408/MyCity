@@ -1,0 +1,565 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (ApnoCity - Web, App, Admin Portal & Flutter APK)
+// ===============================================================
+//
+// Admin authority:
+//   - Authenticated non-anonymous user with token email == 'admin@gmail.com'
+//
+// Publicly readable (unauthenticated landing page `/` via PublicStoreProvider):
+//   - services/{serviceId} (non-PII service categories catalog)
+//   - settings/{docId} (non-PII platform configuration, e.g., settings/platform)
+//   - jobAds/{adId} (ONLY where status in ['live', 'scheduled', 'active', 'approved'])
+//
+// Authenticated-readable catalog collections (non-PII):
+//   - categories/{categoryId}
+//   - categoryFields/{fieldId}
+//   - locations/{locationId}
+//   - emergencyHelplines/{helplineId}
+//   - subscriptionPlans/{planId}
+//   - banners/{bannerId}
+//   - providers/{providerId} (admin write, or owner create/update own profile; authenticated review aggregate update)
+//   - providers/{providerId}/reviews/{reviewId}
+//   - reviews/{reviewId}
+//
+// Sensitive / PII collections (NO unauthenticated access; owner or admin only):
+//   - users/{userId} (uid, name, email, role, city, phone, address, favoriteProviders, favoriteAds, ...)
+//   - bookings/{bookingId} (customerUid, providerUid, providerId, customerPhone, providerPhone, status, ...)
+//   - payments/{paymentId} (userId, type, amount, status, ...)
+//   - payments/{bucket}/records/{recordId} (registration_payments, ads_payments)
+//   - supportTickets/{ticketId} (userId, userEmail, subject, message, contactPhone, status, ...)
+//   - jobApplications/{applicationId} (adId, userId, applicantName, applicantPhone, ...)
+//   - favorites/{favId} (userId, ...)
+//   - callLogs/{logId} (create by authenticated user; read/update/delete admin only)
+//
+// Admin-only collections:
+//   - admins/{adminId}
+//   - adminUsers/{adminUserId}
+//   - auditLogs/{logId}
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'admin@gmail.com'
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isResourceOwner(field) {
+      return isAuthenticated() && resource.data[field] == request.auth.uid;
+    }
+
+    function isRequestOwner(field) {
+      return isAuthenticated() && request.resource.data[field] == request.auth.uid;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalList(data, field, maxSize) {
+      return !(field in data) || (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    function isValidOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || (data[field] is bool);
+    }
+
+    function isValidOptionalMap(data, field, maxKeys) {
+      return !(field in data) || (data[field] is map && data[field].size() <= maxKeys);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 254
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isLiveAdStatus(status) {
+      return status in ['live', 'scheduled', 'active', 'approved'];
+    }
+
+    // ===============================================================
+    // Domain Validators (called on BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      return (!('uid' in data) || (data.uid is string && data.uid == userId))
+        && isValidOptionalString(data, 'name', 120)
+        && (!('email' in data) || data.email == '' || isValidEmail(data.email))
+        && (!('role' in data) || data.role in ['customer', 'service', 'admin'])
+        && isValidOptionalString(data, 'city', 120)
+        && isValidOptionalString(data, 'phone', 30)
+        && isValidOptionalString(data, 'address', 500)
+        && isValidOptionalString(data, 'serviceCategoryId', 120)
+        && isValidOptionalBool(data, 'isPaid')
+        && isValidOptionalString(data, 'paymentStatus', 40)
+        && isValidOptionalString(data, 'profilePhotoPath', 2000)
+        && isValidOptionalString(data, 'shopPhotoPath', 2000)
+        && isValidOptionalString(data, 'shopName', 200)
+        && isValidOptionalString(data, 'workTime', 120)
+        && isValidOptionalList(data, 'favoriteProviders', 200)
+        && isValidOptionalList(data, 'favoriteAds', 200);
+    }
+
+    function isValidProvider(data) {
+      return data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128
+        && isValidOptionalString(data, 'categoryId', 120)
+        && isValidOptionalString(data, 'categoryName', 150)
+        && isValidOptionalString(data, 'categoryNameEn', 150)
+        && isValidOptionalString(data, 'categoryNameMr', 200)
+        && isValidOptionalString(data, 'shopName', 200)
+        && isValidOptionalString(data, 'name', 150)
+        && isValidOptionalString(data, 'fullName', 150)
+        && isValidOptionalString(data, 'ownerName', 150)
+        && isValidOptionalString(data, 'workTime', 120)
+        && isValidOptionalString(data, 'phone', 30)
+        && isValidOptionalString(data, 'whatsapp', 30)
+        && isValidOptionalString(data, 'mobile', 30)
+        && isValidOptionalString(data, 'districtId', 120)
+        && isValidOptionalString(data, 'townNameEn', 150)
+        && isValidOptionalString(data, 'address', 500)
+        && isValidOptionalString(data, 'city', 120)
+        && isValidOptionalString(data, 'experience', 100)
+        && isValidOptionalBool(data, 'isVerified')
+        && isValidOptionalBool(data, 'aadhaarVerified')
+        && isValidOptionalBool(data, 'verified')
+        && isValidOptionalBool(data, 'isLive')
+        && isValidOptionalBool(data, 'isAvailable')
+        && isValidOptionalString(data, 'status', 40)
+        && isValidOptionalNumber(data, 'rating', 0, 5)
+        && isValidOptionalNumber(data, 'reviewCount', 0, 1000000)
+        && isValidOptionalNumber(data, 'subscriptionAmount', 0, 1000000)
+        && isValidOptionalString(data, 'paymentStatus', 40)
+        && isValidOptionalString(data, 'razorpayPaymentId', 120)
+        && isValidOptionalString(data, 'profilePhotoPath', 700000)
+        && isValidOptionalString(data, 'shopPhotoPath', 700000)
+        && isValidOptionalString(data, 'photoUrl', 700000)
+        && isValidOptionalMap(data, 'extraFields', 60)
+        && isValidOptionalMap(data, 'answers', 60);
+    }
+
+    function isReviewAggregateUpdate() {
+      return isAuthenticated()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'reviewCount', 'updatedAt'])
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 0
+        && request.resource.data.rating <= 5
+        && request.resource.data.reviewCount is number
+        && request.resource.data.reviewCount == resource.data.get('reviewCount', 0) + 1;
+    }
+
+    function isValidReview(data) {
+      return data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128
+        && isValidOptionalString(data, 'providerId', 128)
+        && isValidOptionalString(data, 'userName', 120)
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && isValidOptionalString(data, 'comment', 2000);
+    }
+
+    function isValidJobAd(data) {
+      return data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128
+        && isValidOptionalString(data, 'companyName', 200)
+        && isValidOptionalString(data, 'companyNameMr', 300)
+        && isValidOptionalString(data, 'ownerName', 150)
+        && isValidOptionalString(data, 'districtId', 120)
+        && isValidOptionalString(data, 'districtNameEn', 150)
+        && isValidOptionalString(data, 'place', 200)
+        && isValidOptionalString(data, 'placeMr', 300)
+        && isValidOptionalString(data, 'phone', 30)
+        && isValidOptionalString(data, 'whatsapp', 30)
+        && isValidOptionalString(data, 'payRange', 120)
+        && isValidOptionalString(data, 'jobType', 40)
+        && isValidOptionalString(data, 'experience', 100)
+        && (!('positions' in data)
+          || (data.positions is string && data.positions.size() <= 1000)
+          || (data.positions is list && data.positions.size() <= 50))
+        && isValidOptionalNumber(data, 'days', 0, 3650)
+        && isValidOptionalNumber(data, 'baseAmount', 0, 10000000)
+        && isValidOptionalNumber(data, 'gstAmount', 0, 10000000)
+        && isValidOptionalNumber(data, 'totalAmount', 0, 10000000)
+        && isValidOptionalString(data, 'startDate', 40)
+        && isValidOptionalString(data, 'endDate', 40)
+        && isValidOptionalString(data, 'photoUrl', 700000)
+        && isValidOptionalString(data, 'imageUrl', 700000)
+        && isValidOptionalString(data, 'descriptionEn', 3000)
+        && isValidOptionalString(data, 'descriptionMr', 4000)
+        && isValidOptionalString(data, 'paymentStatus', 40)
+        && isValidOptionalString(data, 'razorpayPaymentId', 120)
+        && data.status is string && data.status.size() > 0 && data.status.size() <= 40
+        && isValidOptionalBool(data, 'isActive')
+        && isValidOptionalString(data, 'rejectionReason', 1000)
+        && isValidOptionalString(data, 'adminNote', 1000);
+    }
+
+    function isValidBooking(data) {
+      return data.customerUid is string && data.customerUid.size() > 0 && data.customerUid.size() <= 128
+        && data.providerUid is string && data.providerUid.size() > 0 && data.providerUid.size() <= 128
+        && data.providerId is string && data.providerId.size() > 0 && data.providerId.size() <= 128
+        && isValidOptionalString(data, 'customerName', 150)
+        && isValidOptionalString(data, 'customerPhone', 30)
+        && isValidOptionalString(data, 'providerName', 200)
+        && isValidOptionalString(data, 'providerPhone', 30)
+        && isValidOptionalString(data, 'categoryId', 120)
+        && isValidOptionalString(data, 'categoryName', 150)
+        && isValidOptionalString(data, 'city', 120)
+        && isValidOptionalString(data, 'scheduledDate', 40)
+        && isValidOptionalString(data, 'scheduledSlot', 80)
+        && isValidOptionalString(data, 'issueNote', 2000)
+        && isValidOptionalString(data, 'providerNote', 2000)
+        && isValidOptionalString(data, 'bookingType', 40)
+        && data.status is string && data.status.size() > 0 && data.status.size() <= 40;
+    }
+
+    function isValidPayment(data) {
+      return data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128
+        && isValidOptionalString(data, 'type', 40)
+        && isValidOptionalString(data, 'role', 40)
+        && data.amount is number && data.amount >= 0 && data.amount <= 10000000
+        && isValidOptionalNumber(data, 'baseAmount', 0, 10000000)
+        && isValidOptionalNumber(data, 'gstAmount', 0, 10000000)
+        && isValidOptionalNumber(data, 'days', 0, 3650)
+        && isValidOptionalString(data, 'paymentMethod', 100)
+        && isValidOptionalString(data, 'razorpayPaymentId', 120)
+        && isValidOptionalString(data, 'status', 40)
+        && isValidOptionalString(data, 'adId', 128)
+        && isValidOptionalString(data, 'categoryId', 120)
+        && isValidOptionalString(data, 'categoryName', 150)
+        && isValidOptionalString(data, 'companyName', 200)
+        && isValidOptionalString(data, 'shopName', 200)
+        && isValidOptionalString(data, 'name', 150)
+        && isValidOptionalString(data, 'phone', 30);
+    }
+
+    function isValidCallLog(data) {
+      return data.providerId is string && data.providerId.size() > 0 && data.providerId.size() <= 128
+        && isValidOptionalString(data, 'providerPhone', 30)
+        && isValidOptionalString(data, 'categoryId', 120)
+        && isValidOptionalString(data, 'userId', 128);
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128
+        && (!('userEmail' in data) || data.userEmail == '' || isValidEmail(data.userEmail))
+        && data.subject is string && data.subject.size() > 0 && data.subject.size() <= 200
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 4000
+        && isValidOptionalString(data, 'contactPhone', 30)
+        && isValidOptionalString(data, 'status', 40);
+    }
+
+    function isValidJobApplication(data) {
+      return data.adId is string && data.adId.size() > 0 && data.adId.size() <= 128
+        && isValidOptionalString(data, 'companyName', 200)
+        && isValidOptionalString(data, 'userId', 128)
+        && data.applicantName is string && data.applicantName.size() > 0 && data.applicantName.size() <= 150
+        && data.applicantPhone is string && data.applicantPhone.size() > 0 && data.applicantPhone.size() <= 30
+        && isValidOptionalString(data, 'experience', 200)
+        && isValidOptionalString(data, 'note', 2000);
+    }
+
+    function isValidFavorite(data) {
+      return data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128
+        && isValidOptionalString(data, 'targetId', 128)
+        && isValidOptionalString(data, 'type', 40);
+    }
+
+    // ===============================================================
+    // Public Landing Page Collections (read-only for unauthenticated)
+    // ===============================================================
+
+    // Service categories catalog (read publicly by PublicStoreProvider on `/`)
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Platform settings (read publicly by PublicStoreProvider on `/` for settings/platform)
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ===============================================================
+    // Authenticated Catalog Collections (admin write)
+    // ===============================================================
+
+    match /categories/{categoryId} {
+      allow read: if isAuthenticated() || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /categoryFields/{fieldId} {
+      allow read: if isAuthenticated() || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /locations/{locationId} {
+      allow read: if isAuthenticated() || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /emergencyHelplines/{helplineId} {
+      allow read: if isAuthenticated() || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /subscriptionPlans/{planId} {
+      allow read: if isAuthenticated() || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /banners/{bannerId} {
+      allow read: if isAuthenticated() || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // ===============================================================
+    // Providers & Reviews
+    // ===============================================================
+
+    match /providers/{providerId} {
+      allow read: if isAuthenticated() || isAdmin();
+      allow create: if isAdmin() || (
+        isAuthenticated()
+        && isRequestOwner('userId')
+        && isValidProvider(request.resource.data)
+        && request.resource.data.get('isVerified', false) == false
+        && request.resource.data.get('aadhaarVerified', false) == false
+        && request.resource.data.get('verified', false) == false
+      );
+      allow update: if isAdmin() || (
+        isResourceOwner('userId')
+        && isValidProvider(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isVerified', 'aadhaarVerified', 'verified', 'createdAt'])
+      ) || isReviewAggregateUpdate();
+      allow delete: if isAdmin() || isResourceOwner('userId');
+
+      match /reviews/{reviewId} {
+        allow read: if isAuthenticated() || isAdmin();
+        allow create: if isAdmin() || (
+          isAuthenticated()
+          && isRequestOwner('userId')
+          && isValidReview(request.resource.data)
+        );
+        allow update: if isAdmin() || (
+          isResourceOwner('userId')
+          && isValidReview(request.resource.data)
+          && request.resource.data.userId == resource.data.userId
+          && (!('providerId' in resource.data) || request.resource.data.providerId == resource.data.providerId)
+        );
+        allow delete: if isAdmin() || isResourceOwner('userId');
+      }
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if isAuthenticated() || isAdmin();
+      allow create: if isAdmin() || (
+        isAuthenticated()
+        && isRequestOwner('userId')
+        && isValidReview(request.resource.data)
+      );
+      allow update: if isAdmin() || (
+        isResourceOwner('userId')
+        && isValidReview(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+      );
+      allow delete: if isAdmin() || isResourceOwner('userId');
+    }
+
+    // ===============================================================
+    // Job Ads (Public read ONLY for live/scheduled/active/approved ads)
+    // ===============================================================
+
+    match /jobAds/{adId} {
+      allow read: if isAdmin()
+        || isAuthenticated()
+        || isLiveAdStatus(resource.data.status);
+      allow create: if isAdmin() || (
+        isAuthenticated()
+        && isRequestOwner('userId')
+        && isValidJobAd(request.resource.data)
+        && request.resource.data.status == 'pending_approval'
+        && request.resource.data.get('isActive', false) == false
+      );
+      allow update: if isAdmin() || (
+        isResourceOwner('userId')
+        && isValidJobAd(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.get('isActive', false) == resource.data.get('isActive', false)
+        && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt)
+      );
+      allow delete: if isAdmin() || isResourceOwner('userId');
+    }
+
+    // ===============================================================
+    // Users (PII - strictly owner or admin)
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAdmin() || (
+        isOwner(userId)
+        && isValidUser(request.resource.data, userId)
+        && request.resource.data.get('role', 'customer') in ['customer', 'service']
+      );
+      allow update: if isAdmin() || (
+        isOwner(userId)
+        && isValidUser(request.resource.data, userId)
+        && request.resource.data.get('role', 'customer') in ['customer', 'service']
+        && (
+          request.resource.data.get('role', 'customer') == resource.data.get('role', 'customer')
+          || (resource.data.get('role', 'customer') == 'customer' && request.resource.data.get('role', 'customer') == 'service')
+        )
+        && (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid)
+        && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt)
+      );
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // ===============================================================
+    // Bookings (PII - customer, provider, or admin only)
+    // ===============================================================
+
+    match /bookings/{bookingId} {
+      allow read: if isAdmin() || (
+        isAuthenticated()
+        && (resource.data.customerUid == request.auth.uid || resource.data.providerUid == request.auth.uid)
+      );
+      allow create: if isAdmin() || (
+        isAuthenticated()
+        && request.resource.data.customerUid == request.auth.uid
+        && isValidBooking(request.resource.data)
+        && request.resource.data.status in ['requested', 'called']
+      );
+      allow update: if isAdmin() || (
+        isAuthenticated()
+        && (resource.data.customerUid == request.auth.uid || resource.data.providerUid == request.auth.uid)
+        && isValidBooking(request.resource.data)
+        && request.resource.data.customerUid == resource.data.customerUid
+        && request.resource.data.providerUid == resource.data.providerUid
+        && request.resource.data.providerId == resource.data.providerId
+        && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // Payments & Organized Payment Subcollections (owner or admin)
+    // ===============================================================
+
+    match /payments/{paymentId} {
+      allow read: if isAdmin() || isResourceOwner('userId');
+      allow create: if isAdmin() || (
+        isAuthenticated()
+        && isRequestOwner('userId')
+        && isValidPayment(request.resource.data)
+      );
+      allow update, delete: if isAdmin();
+
+      match /records/{recordId} {
+        allow read: if isAdmin() || isResourceOwner('userId');
+        allow create: if isAdmin() || (
+          isAuthenticated()
+          && isRequestOwner('userId')
+          && isValidPayment(request.resource.data)
+        );
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // ===============================================================
+    // Call Logs, Support Tickets, Job Applications, Favorites
+    // ===============================================================
+
+    match /callLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() || (
+        isAuthenticated()
+        && isValidCallLog(request.resource.data)
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    match /supportTickets/{ticketId} {
+      allow read: if isAdmin() || isResourceOwner('userId');
+      allow create: if isAdmin() || (
+        isAuthenticated()
+        && isRequestOwner('userId')
+        && isValidSupportTicket(request.resource.data)
+        && request.resource.data.get('status', 'open') == 'open'
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    match /jobApplications/{applicationId} {
+      allow read: if isAdmin() || isResourceOwner('userId');
+      allow create: if isAdmin() || (
+        isAuthenticated()
+        && (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid)
+        && isValidJobApplication(request.resource.data)
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    match /favorites/{favId} {
+      allow read: if isAdmin() || isResourceOwner('userId') || isOwner(favId);
+      allow create: if isAdmin() || (
+        isAuthenticated()
+        && isRequestOwner('userId')
+        && isValidFavorite(request.resource.data)
+      );
+      allow update: if isAdmin() || (
+        isResourceOwner('userId')
+        && isValidFavorite(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+      );
+      allow delete: if isAdmin() || isResourceOwner('userId') || isOwner(favId);
+    }
+
+    // ===============================================================
+    // Admin-Only Collections
+    // ===============================================================
+
+    match /admins/{adminId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /adminUsers/{adminUserId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /auditLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

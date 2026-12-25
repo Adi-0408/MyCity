@@ -24,7 +24,7 @@ export function ProvidersSection({ onScrollTo }) {
   // Merge static marquee chips with any new categories added via Admin Panel
   const adminChips = db.categories
     .filter((c) => c.status === 'published' && c.type !== 'job_ad')
-    .map((c) => ({ key: c.id, en: c.nameEn, mr: c.nameMr }));
+    .map((c) => ({ key: c.id, en: c.nameEn, mr: c.nameMr, hi: c.nameHi }));
 
   const row1Base = [
     ...adminChips,
@@ -170,12 +170,12 @@ export function ProvidersSection({ onScrollTo }) {
               {marqueePaused ? (
                 <>
                   <Play className="w-3 h-3 text-[#10B981]" aria-hidden="true" />
-                  <span>Play</span>
+                  <span>{t.providers.playShort}</span>
                 </>
               ) : (
                 <>
                   <Pause className="w-3 h-3 text-[#E11D84]" aria-hidden="true" />
-                  <span>Pause</span>
+                  <span>{t.providers.pauseShort}</span>
                 </>
               )}
             </button>
@@ -191,7 +191,7 @@ export function ProvidersSection({ onScrollTo }) {
                   style={{ animationDelay: `${i * -0.38}s` }}
                   className="profession-chip px-4 py-2 rounded-full bg-white border border-[#1B0642]/15 hover:border-[#E11D84] text-xs sm:text-sm font-semibold text-[#1B0642] shadow-sm transition-colors whitespace-nowrap"
                 >
-                  {tr(chip.en, chip.mr)}
+                  {tr(chip.en, chip.mr, chip.hi)}
                 </span>
               ))}
             </div>
@@ -205,7 +205,7 @@ export function ProvidersSection({ onScrollTo }) {
                   style={{ animationDelay: `${(i + 2) * -0.38}s` }}
                   className="profession-chip px-4 py-2 rounded-full bg-[#1B0642] hover:bg-[#4C1D95] text-[#FAF7FF] text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap"
                 >
-                  {tr(chip.en, chip.mr)}
+                  {tr(chip.en, chip.mr, chip.hi)}
                 </span>
               ))}
             </div>

@@ -181,11 +181,19 @@ export function HeroSection({ onScrollTo }) {
             {t.hero.subline}
           </p>
 
-          <div className="hero-stagger flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
+          <div className="hero-stagger flex flex-col sm:flex-row flex-wrap items-center justify-center lg:justify-start gap-3.5 pt-2">
+            <a
+              href="/app"
+              className="btn-shimmer w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-gradient-to-r from-[#3d0e31] to-[#5d1d4a] hover:from-[#4e133e] hover:to-[#6d2357] text-[#FAF7FF] font-semibold text-sm sm:text-base shadow-card transition-colors group"
+            >
+              <span>{t.nav.openAppFull}</span>
+              <ArrowRight className="w-4 h-4 text-[#f06343] transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+            </a>
+
             <MagneticButton
               type="button"
               onClick={() => onScrollTo('download')}
-              className="btn-shimmer w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#1B0642] hover:bg-[#4C1D95] text-[#FAF7FF] font-semibold text-sm sm:text-base shadow-card transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#1B0642] hover:bg-[#4C1D95] text-[#FAF7FF] font-semibold text-sm sm:text-base shadow-card transition-colors"
             >
               <Download className="w-4 h-4 text-[#E11D84]" aria-hidden="true" />
               <span>{t.hero.ctaPrimary}</span>
@@ -255,7 +263,7 @@ export function HeroSection({ onScrollTo }) {
             className="hero-float-icon hidden md:flex absolute -bottom-2 left-1/4 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-sm shadow-card border border-[#10B981]/30 items-center gap-1.5 text-[#059669] text-[11px] font-bold z-10"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#E11D84]" />
-            <span>0% Commission</span>
+            <span>{t.hero.commissionBadge}</span>
           </div>
 
           {/* CSS Phone Frame matching Customer Sketch 5 Home Screen */}
@@ -309,7 +317,7 @@ export function HeroSection({ onScrollTo }) {
                       />
                     </div>
                     <span className="text-[10px] font-semibold text-[#1B0642] text-center leading-tight line-clamp-1">
-                      {tr(cat.nameEn, cat.nameMr)}
+                      {tr(cat.nameEn, cat.nameMr, cat.nameHi)}
                     </span>
                   </motion.div>
                 ))}
