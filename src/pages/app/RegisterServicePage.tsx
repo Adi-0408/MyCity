@@ -851,30 +851,30 @@ export function RegisterServicePage() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="w-full max-w-5xl mx-auto pt-2 pb-10 space-y-5">
       <div className="flex items-center justify-between gap-2">
         <Link
           to="/join-service"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--app-muted)] hover:text-[var(--app-heading)]"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--app-surface)] border border-[var(--app-border)] text-xs font-semibold text-[var(--app-muted)] hover:text-[var(--app-heading)] hover:border-[#ee6244]/40 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> {copy.register.backCategories}
         </Link>
       </div>
 
       {/* Service Header + CRITICAL Per-Service Plan Card */}
-      <div className="app-hero-banner rounded-[22px] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="app-hero-banner rounded-[24px] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4 shadow-[0_18px_40px_-18px_rgba(61,14,49,0.45)]">
         <div className="space-y-1">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-white/70">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/75">
             {copy.register.badge}
           </p>
-          <h1 className="app-editorial font-bold text-2xl text-white">
+          <h1 className="app-editorial font-bold text-2xl sm:text-3xl text-white">
             {service ? getServiceDisplayName(service, lang) : copy.common.loading}
           </h1>
         </div>
 
         {isFree ? (
-          <div className="px-4 py-2.5 rounded-2xl bg-[#e3efe0] border border-[#c5dfc0] text-[#255320] text-center">
-            <span className="block font-heading font-extrabold text-lg leading-none">
+          <div className="px-5 py-3 rounded-2xl bg-[#e3efe0] border border-[#c5dfc0] text-[#255320] text-center">
+            <span className="block font-heading font-extrabold text-xl leading-none">
               {copy.home.freeBadge}
             </span>
             <span className="block text-[10px] font-bold uppercase mt-1">
@@ -882,72 +882,80 @@ export function RegisterServicePage() {
             </span>
           </div>
         ) : (
-          <div className="px-4 py-2.5 rounded-2xl bg-white/12 border border-white/20 text-white text-right">
-            <span className="block font-heading font-extrabold text-xl leading-none">
+          <div className="px-5 py-3 rounded-2xl bg-white/14 border border-white/25 text-white text-right backdrop-blur-sm">
+            <span className="block font-heading font-extrabold text-2xl leading-none">
               {formatINR(subscriptionPrice)}
             </span>
-            <span className="block text-[10px] font-semibold uppercase text-white/75 mt-1">
-              {copy.register.perServicePlan}
+            <span className="block text-[10px] font-semibold uppercase tracking-wide text-white/80 mt-1">
+              {isTrade ? 'Shop Setup Fee' : hasTermsStep ? 'Subscription Fee' : copy.register.perServicePlan}
             </span>
           </div>
         )}
       </div>
 
-      <form onSubmit={handleSubmit} className="app-card p-5 sm:p-6 space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label htmlFor="reg-name" className="block text-xs font-semibold text-[var(--app-heading)]">
-              {copy.register.fullName} <span className="text-[#ee6244]">*</span>
-            </label>
-            <input
-              id="reg-name"
-              type="text"
-              required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+      <form onSubmit={handleSubmit} className="app-card rounded-[24px] p-5 sm:p-8 space-y-6">
+        <div className="space-y-4">
+          <h2 className="font-heading font-bold text-sm text-[var(--app-heading)] pb-2 border-b border-[var(--app-border)]">
+            Basic &amp; Contact Details
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className={isTrade || isCareProfile ? 'space-y-1.5 sm:col-span-2' : 'space-y-1.5'}>
+              <label htmlFor="reg-name" className="block text-xs font-semibold text-[var(--app-heading)]">
+                {copy.register.fullName} <span className="text-[#ee6244]">*</span>
+              </label>
+              <input
+                id="reg-name"
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+              />
+            </div>
+
+            {!isTrade && !isCareProfile && (
+              <div className="space-y-1.5">
+                <label htmlFor="reg-shop" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  {copy.register.shopName}
+                </label>
+                <input
+                  id="reg-shop"
+                  type="text"
+                  value={shopName}
+                  onChange={(e) => setShopName(e.target.value)}
+                  placeholder={copy.common.optional}
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+            )}
+
+            <PhoneInput label={copy.register.phone} value={phone} onChange={setPhone} required />
+            <PhoneInput
+              label={copy.register.whatsapp}
+              value={whatsapp}
+              onChange={setWhatsapp}
+              required={isVehicleProfile}
             />
-          </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="reg-shop" className="block text-xs font-semibold text-[var(--app-heading)]">
-              {copy.register.shopName}
-            </label>
-            <input
-              id="reg-shop"
-              type="text"
-              value={shopName}
-              onChange={(e) => setShopName(e.target.value)}
-              placeholder={copy.common.optional}
-              className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
-            />
-          </div>
-
-          <PhoneInput label={copy.register.phone} value={phone} onChange={setPhone} required />
-          <PhoneInput
-            label={copy.register.whatsapp}
-            value={whatsapp}
-            onChange={setWhatsapp}
-            required={isVehicleProfile}
-          />
-
-          <div className="space-y-1.5">
-            <label htmlFor="reg-city" className="block text-xs font-semibold text-[var(--app-heading)]">
-              {copy.register.cityDistrict}
-            </label>
-            <select
-              id="reg-city"
-              value={districtId}
-              onChange={(e) => setDistrictId(e.target.value)}
-              className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
-            >
-              {locations.map((loc) => (
-                <option key={loc.id} value={loc.nameEn || loc.name}>
-                  {getLocationDisplayName(loc, lang)}
-                </option>
-              ))}
-            </select>
-          </div>
+            {!isTrade && (
+              <div className="space-y-1.5">
+                <label htmlFor="reg-city" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  {copy.register.cityDistrict}
+                </label>
+                <select
+                  id="reg-city"
+                  value={districtId}
+                  onChange={(e) => setDistrictId(e.target.value)}
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                >
+                  {locations.map((loc) => (
+                    <option key={loc.id} value={loc.nameEn || loc.name}>
+                      {getLocationDisplayName(loc, lang)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
           <div className="space-y-1.5">
             <label htmlFor="reg-time" className="block text-xs font-semibold text-[var(--app-heading)]">
@@ -994,7 +1002,7 @@ export function RegisterServicePage() {
             />
           </div>
 
-          <div className="space-y-1.5">
+          <div className={isTrade ? 'space-y-1.5 sm:col-span-2' : 'space-y-1.5'}>
             <label htmlFor="reg-addr" className="block text-xs font-semibold text-[var(--app-heading)]">
               {hasTermsStep ? 'Full Address' : copy.register.address}{' '}
               {hasTermsStep && <span className="text-[#ee6244]">*</span>}
@@ -1008,6 +1016,7 @@ export function RegisterServicePage() {
               placeholder={copy.register.addressPlaceholder}
               className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
             />
+          </div>
           </div>
         </div>
 
