@@ -3,8 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   Search,
   SlidersHorizontal,
-  ShieldAlert,
-  HelpCircle,
   Tag,
   Briefcase,
   Megaphone,
@@ -131,18 +129,6 @@ export function HomePage() {
   }, [selectedProviders, providersCache, filters, selectedCity]);
 
   const quickPills = [
-    {
-      to: '/emergency',
-      label: copy.home.quickEmergency,
-      icon: ShieldAlert,
-      cls: 'bg-[#f9e6e8] dark:bg-rose-500/20 border-[#eac7cc] dark:border-rose-500/40 text-[#a62639] dark:text-rose-200',
-    },
-    {
-      to: '/help',
-      label: copy.home.quickHelp,
-      icon: HelpCircle,
-      cls: 'bg-[var(--app-surface)] border-[var(--app-border)] text-[var(--app-heading)]',
-    },
     {
       to: '/deals',
       label: copy.home.quickDeals,

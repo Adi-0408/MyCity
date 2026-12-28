@@ -214,6 +214,39 @@ export interface RegisterServiceInput {
   experience: string;
   profilePhotoPath?: string;
   shopPhotoPath?: string;
+  carPhotoUrls?: string[];
+  carBrandModel?: string;
+  seatingCapacity?: string;
+  drivingExperienceYears?: string;
+  longestTripTravelled?: string;
+  serviceAreas?: string;
+  outstationTravelAvailable?: boolean;
+  outsideMaharashtraTravel?: boolean;
+  vehiclePhotoUrls?: string[];
+  vehicleType?: string;
+  vehicleBrandModel?: string;
+  loadCapacity?: string;
+  vehicleSize?: string;
+  localCityTransport?: boolean;
+  outstationTransport?: boolean;
+  loadingUnloadingService?: boolean;
+  houseShiftingService?: boolean;
+  commercialGoodsTransport?: boolean;
+  gender?: string;
+  age?: string;
+  workDetails?: string[];
+  workDetailsOther?: string;
+  babyAgeGroup?: string[];
+  workType?: string;
+  workPhotoUrls?: string[];
+  taluka?: string;
+  village?: string;
+  area?: string;
+  state?: string;
+  city?: string;
+  workDetailsText?: string;
+  workingDays?: string;
+  termsAccepted?: boolean;
   extraFields: Record<string, unknown>;
 }
 
@@ -273,6 +306,8 @@ export async function registerServiceProvider(input: RegisterServiceInput): Prom
     experience: input.experience.trim(),
     isVerified: false,
     aadhaarVerified: false,
+    verificationStatus: 'pending',
+    profileStatus: 'active',
     isLive: true,
     isAvailable: true,
     status: 'active',
@@ -283,7 +318,72 @@ export async function registerServiceProvider(input: RegisterServiceInput): Prom
     razorpayPaymentId: paymentId,
     profilePhotoPath: input.profilePhotoPath || '',
     shopPhotoPath: input.shopPhotoPath || '',
-    photoUrl: input.shopPhotoPath || input.profilePhotoPath || '',
+    photoUrl:
+      input.shopPhotoPath ||
+      input.carPhotoUrls?.[0] ||
+      input.vehiclePhotoUrls?.[0] ||
+      input.workPhotoUrls?.[0] ||
+      input.profilePhotoPath ||
+      '',
+    ...(input.carPhotoUrls && input.carPhotoUrls.length > 0
+      ? { carPhotoUrls: input.carPhotoUrls, carPhotos: input.carPhotoUrls }
+      : {}),
+    ...(input.vehiclePhotoUrls && input.vehiclePhotoUrls.length > 0
+      ? { vehiclePhotoUrls: input.vehiclePhotoUrls, vehiclePhotos: input.vehiclePhotoUrls }
+      : {}),
+    ...(input.carBrandModel ? { carBrandModel: input.carBrandModel.trim() } : {}),
+    ...(input.seatingCapacity ? { seatingCapacity: input.seatingCapacity.trim() } : {}),
+    ...(input.drivingExperienceYears
+      ? { drivingExperienceYears: input.drivingExperienceYears.trim() }
+      : {}),
+    ...(input.longestTripTravelled ? { longestTripTravelled: input.longestTripTravelled.trim() } : {}),
+    ...(input.vehicleType ? { vehicleType: input.vehicleType.trim() } : {}),
+    ...(input.vehicleBrandModel ? { vehicleBrandModel: input.vehicleBrandModel.trim() } : {}),
+    ...(input.loadCapacity ? { loadCapacity: input.loadCapacity.trim() } : {}),
+    ...(input.vehicleSize ? { vehicleSize: input.vehicleSize.trim() } : {}),
+    ...(input.serviceAreas ? { serviceAreas: input.serviceAreas.trim() } : {}),
+    ...(typeof input.outstationTravelAvailable === 'boolean'
+      ? { outstationTravelAvailable: input.outstationTravelAvailable }
+      : {}),
+    ...(typeof input.outsideMaharashtraTravel === 'boolean'
+      ? { outsideMaharashtraTravel: input.outsideMaharashtraTravel }
+      : {}),
+    ...(typeof input.localCityTransport === 'boolean'
+      ? { localCityTransport: input.localCityTransport }
+      : {}),
+    ...(typeof input.outstationTransport === 'boolean'
+      ? { outstationTransport: input.outstationTransport }
+      : {}),
+    ...(typeof input.loadingUnloadingService === 'boolean'
+      ? { loadingUnloadingService: input.loadingUnloadingService }
+      : {}),
+    ...(typeof input.houseShiftingService === 'boolean'
+      ? { houseShiftingService: input.houseShiftingService }
+      : {}),
+    ...(typeof input.commercialGoodsTransport === 'boolean'
+      ? { commercialGoodsTransport: input.commercialGoodsTransport }
+      : {}),
+    ...(input.gender ? { gender: input.gender.trim() } : {}),
+    ...(input.age ? { age: input.age.trim() } : {}),
+    ...(input.workDetails && input.workDetails.length > 0
+      ? { workDetails: input.workDetails }
+      : {}),
+    ...(input.workDetailsOther ? { workDetailsOther: input.workDetailsOther.trim() } : {}),
+    ...(input.babyAgeGroup && input.babyAgeGroup.length > 0
+      ? { babyAgeGroup: input.babyAgeGroup }
+      : {}),
+    ...(input.workType ? { workType: input.workType.trim() } : {}),
+    ...(input.workPhotoUrls && input.workPhotoUrls.length > 0
+      ? { workPhotoUrls: input.workPhotoUrls, workPhotos: input.workPhotoUrls }
+      : {}),
+    ...(input.city ? { city: input.city.trim() } : {}),
+    ...(input.taluka ? { taluka: input.taluka.trim() } : {}),
+    ...(input.village ? { village: input.village.trim() } : {}),
+    ...(input.area ? { area: input.area.trim() } : {}),
+    ...(input.state ? { state: input.state.trim() } : {}),
+    ...(input.workDetailsText ? { workDetailsText: input.workDetailsText.trim() } : {}),
+    ...(input.workingDays ? { workingDays: input.workingDays.trim() } : {}),
+    ...(input.termsAccepted ? { termsAccepted: true, termsAcceptedAt: now } : {}),
     extraFields: input.extraFields,
     answers: input.extraFields,
     createdAt: now,

@@ -20,6 +20,9 @@ import {
   Phone,
   PhoneCall,
   ExternalLink,
+  ShieldAlert,
+  HelpCircle,
+  ChevronRight,
 } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import { useAppStore } from '@/store/useAppStore';
@@ -480,6 +483,36 @@ export function ProfilePage() {
                 {l.label}
               </button>
             ))}
+          </div>
+        </div>
+
+        <div className="space-y-2 pt-2 border-t border-[var(--app-border)]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <Link
+              to="/emergency"
+              className="flex items-center justify-between gap-3 p-3 rounded-[14px] bg-[#f9e6e8] dark:bg-rose-500/20 border border-[#eac7cc] dark:border-rose-500/40 text-[#a62639] dark:text-rose-200 hover:opacity-90 transition-opacity"
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-xl bg-white/70 dark:bg-rose-500/25 flex items-center justify-center shrink-0">
+                  <ShieldAlert className="w-4 h-4" />
+                </span>
+                <span className="text-xs font-bold truncate">{copy.home.quickEmergency}</span>
+              </span>
+              <ChevronRight className="w-4 h-4 shrink-0 opacity-75" />
+            </Link>
+
+            <Link
+              to="/help"
+              className="flex items-center justify-between gap-3 p-3 rounded-[14px] bg-[var(--app-soft)] border border-[var(--app-border)] text-[var(--app-heading)] hover:border-[#ee6244]/50 transition-colors"
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-xl bg-[var(--app-surface)] border border-[var(--app-border)] flex items-center justify-center shrink-0 text-[#5d1d4a] dark:text-[#f06343]">
+                  <HelpCircle className="w-4 h-4" />
+                </span>
+                <span className="text-xs font-bold truncate">{copy.home.quickHelp}</span>
+              </span>
+              <ChevronRight className="w-4 h-4 shrink-0 text-[var(--app-muted)]" />
+            </Link>
           </div>
         </div>
       </section>

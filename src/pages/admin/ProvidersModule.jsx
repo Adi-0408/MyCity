@@ -64,21 +64,79 @@ function extractProviderPhotos(provider) {
     seen.add(trimmed);
     photos.push({ key, label, src: trimmed });
   };
-  push('profile', 'Profile Photo', provider.profilePhotoUrl || provider.profilePhotoPath || provider.photoUrl || '');
+  push('profile', 'Driver / Profile Photo', provider.profilePhotoUrl || provider.profilePhotoPath || provider.photoUrl || '');
   push('shop', 'Shop / Work Photo', provider.shopPhotoUrl || provider.shopPhotoPath || '');
   push('vehicle', 'Vehicle Photo', provider.vehiclePhotoUrl || provider.vehiclePhotoPath || '');
+  const carSlotLabels = ['Front View', 'Rear View', 'Side View', 'Interior View'];
+  const carPhotoList = Array.isArray(provider.carPhotoUrls)
+    ? provider.carPhotoUrls
+    : Array.isArray(provider.carPhotos)
+    ? provider.carPhotos
+    : Array.isArray(provider.extraFields?.car_photos)
+    ? provider.extraFields.car_photos
+    : Array.isArray(provider.answers?.car_photos)
+    ? provider.answers.car_photos
+    : [];
+  carPhotoList.forEach((url, idx) => {
+    push(`car_${idx}`, `Car Photo ${idx + 1} (${carSlotLabels[idx] || 'Photo'})`, url);
+  });
+  const vehicleSlotLabels = ['Front View', 'Rear View', 'Side View', 'Loading Deck'];
+  const vehiclePhotoList = Array.isArray(provider.vehiclePhotoUrls)
+    ? provider.vehiclePhotoUrls
+    : Array.isArray(provider.vehiclePhotos)
+    ? provider.vehiclePhotos
+    : Array.isArray(provider.extraFields?.vehicle_photos)
+    ? provider.extraFields.vehicle_photos
+    : Array.isArray(provider.answers?.vehicle_photos)
+    ? provider.answers.vehicle_photos
+    : [];
+  vehiclePhotoList.forEach((url, idx) => {
+    push(`veh_${idx}`, `Vehicle Photo ${idx + 1} (${vehicleSlotLabels[idx] || 'Photo'})`, url);
+  });
+  const workPhotoList = Array.isArray(provider.workPhotoUrls)
+    ? provider.workPhotoUrls
+    : Array.isArray(provider.workPhotos)
+    ? provider.workPhotos
+    : Array.isArray(provider.extraFields?.work_photos)
+    ? provider.extraFields.work_photos
+    : Array.isArray(provider.answers?.work_photos)
+    ? provider.answers.work_photos
+    : [];
+  workPhotoList.forEach((url, idx) => {
+    push(`work_${idx}`, `Work Photo ${idx + 1}`, url);
+  });
   push('aadhaar', 'Aadhaar / ID Proof', provider.aadhaarPhotoUrl || provider.aadhaarUrl || '');
   const answers = getProviderAnswers(provider);
   Object.entries(answers).forEach(([k, v]) => {
     if (typeof v === 'string' && isDisplayableImage(v)) {
       push(`ans_${k}`, formatAnswerLabel(k), v);
+    } else if (Array.isArray(v)) {
+      v.forEach((item, idx) => {
+        if (typeof item === 'string' && isDisplayableImage(item)) {
+          push(`ans_${k}_${idx}`, `${formatAnswerLabel(k)} #${idx + 1}`, item);
+        }
+      });
     }
   });
   return photos;
 }
 
+function getVerificationStatus(provider) {
+  if (!provider) return 'pending';
+  const raw = String(provider.verificationStatus || '').toLowerCase();
+  if (raw === 'verified' || raw === 'rejected' || raw === 'pending') return raw;
+  if (provider.isVerified || provider.aadhaarVerified || provider.verified) return 'verified';
+  return 'pending';
+}
+
+function verificationBadgeClass(status) {
+  if (status === 'verified') return 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30';
+  if (status === 'rejected') return 'bg-rose-500/20 text-rose-300 border border-rose-400/30';
+  return 'bg-amber-500/20 text-amber-200 border border-amber-400/30';
+}
+
 export function ProvidersModule() {
-  const { db, toggleProviderStatus } = useMyCityStore();
+  const { db, toggleProviderStatus, updateProviderVerificationStatus } = useMyCityStore();
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('all');
   const [townFilter, setTownFilter] = useState('all');
@@ -397,10 +455,96 @@ export function ProvidersModule() {
         const { townLabel } = resolveProviderTown(db.locations, selectedProvider);
         const photos = extractProviderPhotos(selectedProvider);
         const answers = getProviderAnswers(selectedProvider);
+        const verificationStatus = getVerificationStatus(selectedProvider);
+        const carBrandModel = selectedProvider.carBrandModel || answers.car_brand_model;
+        const seatingCapacity = selectedProvider.seatingCapacity || answers.seating_capacity;
+        const drivingExp = selectedProvider.drivingExperienceYears || answers.driving_experience_years || selectedProvider.experience;
+        const longestTrip = selectedProvider.longestTripTravelled || answers.longest_trip_travelled;
+        const serviceAreas = selectedProvider.serviceAreas || answers.service_areas;
+        const outstationVal =
+          selectedProvider.outstationTravelAvailable ?? answers.outstation_travel_available;
+        const outsideMhVal =
+          selectedProvider.outsideMaharashtraTravel ?? answers.outside_maharashtra_travel;
+        const hasCarDetails = Boolean(
+          carBrandModel || seatingCapacity || longestTrip || serviceAreas || outstationVal !== undefined || outsideMhVal !== undefined
+        );
+        const vehicleType = selectedProvider.vehicleType || answers.vehicle_type;
+        const vehicleBrandModel = selectedProvider.vehicleBrandModel || answers.vehicle_brand_model;
+        const loadCapacity = selectedProvider.loadCapacity || answers.load_capacity;
+        const vehicleSize = selectedProvider.vehicleSize || answers.vehicle_size;
+        const localCityTransport =
+          selectedProvider.localCityTransport ?? answers.local_city_transport;
+        const outstationTransport =
+          selectedProvider.outstationTransport ?? answers.outstation_transport;
+        const loadingUnloading =
+          selectedProvider.loadingUnloadingService ?? answers.loading_unloading_service;
+        const houseShifting =
+          selectedProvider.houseShiftingService ?? answers.house_shifting_service;
+        const commercialGoods =
+          selectedProvider.commercialGoodsTransport ?? answers.commercial_goods_transport;
+        const hasTempoDetails = Boolean(
+          vehicleType ||
+            vehicleBrandModel ||
+            loadCapacity ||
+            vehicleSize ||
+            localCityTransport !== undefined ||
+            outstationTransport !== undefined ||
+            loadingUnloading !== undefined ||
+            houseShifting !== undefined ||
+            commercialGoods !== undefined
+        );
+        const hkGender = selectedProvider.gender || answers.gender;
+        const hkAge = selectedProvider.age || answers.age;
+        const hkWorkDetails = Array.isArray(selectedProvider.workDetails)
+          ? selectedProvider.workDetails
+          : Array.isArray(answers.work_details)
+          ? answers.work_details
+          : [];
+        const hkWorkOther = selectedProvider.workDetailsOther || answers.work_details_other;
+        const babyAgeGroup = Array.isArray(selectedProvider.babyAgeGroup)
+          ? selectedProvider.babyAgeGroup
+          : Array.isArray(answers.baby_age_group)
+          ? answers.baby_age_group
+          : [];
+        const workType = selectedProvider.workType || answers.work_type;
+        const isBabyCareProvider =
+          String(selectedProvider.categoryId || '').toLowerCase().includes('baby_care') ||
+          babyAgeGroup.length > 0;
+        const isSeniorCareProvider =
+          String(selectedProvider.categoryId || '').toLowerCase().includes('elderly_care') ||
+          String(selectedProvider.categoryId || '').toLowerCase().includes('senior_care') ||
+          String(selectedProvider.categoryId || '').toLowerCase().includes('patient_care');
+        const hasHousekeepingDetails = Boolean(
+          hkGender || hkAge || hkWorkDetails.length > 0 || babyAgeGroup.length > 0 || workType
+        );
+        const tradeCity = selectedProvider.city || answers.city;
+        const tradeTaluka = selectedProvider.taluka || answers.taluka;
+        const tradeVillage = selectedProvider.village || answers.village;
+        const tradeArea = selectedProvider.area || answers.area;
+        const tradeState = selectedProvider.state || answers.state;
+        const tradeWorkDetails =
+          selectedProvider.workDetailsText ||
+          (typeof answers.work_details === 'string' ? answers.work_details : '');
+        const tradeWorkingDays = selectedProvider.workingDays || answers.working_days;
+        const tradeWorkingHours = selectedProvider.workTime || answers.working_hours;
+        const hasTradeDetails = Boolean(
+          tradeTaluka ||
+            tradeVillage ||
+            tradeArea ||
+            tradeState ||
+            tradeWorkDetails ||
+            tradeWorkingDays
+        );
         const detailEntries = Object.entries(answers).filter(
           ([k, v]) =>
             k !== 'paymentDocId' &&
             k !== 'aadhaar_card' &&
+            k !== 'car_photos' &&
+            k !== 'vehicle_photos' &&
+            k !== 'work_photos' &&
+            k !== 'work_details' &&
+            k !== 'baby_age_group' &&
+            !Array.isArray(v) &&
             v !== null &&
             v !== undefined &&
             String(v).trim() !== '' &&
@@ -427,16 +571,14 @@ export function ProvidersModule() {
                         ? selectedProvider.name
                         : categoryLabel}
                     </h3>
-                    {selectedProvider.aadhaarVerified && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold">
-                        <ShieldCheck className="w-3 h-3" /> Verified
-                      </span>
-                    )}
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${verificationBadgeClass(verificationStatus)}`}>
+                      <ShieldCheck className="w-3 h-3" /> Verification: {verificationStatus}
+                    </span>
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusBadge(selectedProvider.status)}`}>
                       {selectedProvider.status === 'active'
-                        ? selectedProvider.adminReviewed
-                          ? 'Live • Inspected'
-                          : 'Live (Instant)'
+                        ? 'Profile: Active'
+                        : selectedProvider.status === 'suspended'
+                        ? 'Profile: Inactive / Suspended'
                         : selectedProvider.status.replace('_', ' ')}
                     </span>
                   </div>
@@ -586,6 +728,293 @@ export function ProvidersModule() {
                 </div>
               </div>
 
+              {/* Car Rental / Vehicle Profile Details */}
+              {hasCarDetails && (
+                <div className="space-y-2.5">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Four Wheeler / Car Rental Profile Details
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    {carBrandModel && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Car Brand &amp; Model</p>
+                        <p className="text-slate-100 font-semibold">{String(carBrandModel)}</p>
+                      </div>
+                    )}
+                    {seatingCapacity && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Seating Capacity</p>
+                        <p className="text-slate-100 font-semibold">{String(seatingCapacity)}</p>
+                      </div>
+                    )}
+                    {drivingExp && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Driving Experience</p>
+                        <p className="text-slate-100 font-semibold">{String(drivingExp)} yrs</p>
+                      </div>
+                    )}
+                    {longestTrip && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Longest Trip Travelled</p>
+                        <p className="text-slate-100 font-semibold">{String(longestTrip)}</p>
+                      </div>
+                    )}
+                    {serviceAreas && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5 sm:col-span-2">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Service Areas</p>
+                        <p className="text-slate-100 font-semibold">{String(serviceAreas)}</p>
+                      </div>
+                    )}
+                    {outstationVal !== undefined && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Outstation Travel Available</p>
+                        <p className="text-slate-100 font-semibold">{outstationVal === true || outstationVal === 'Yes' ? 'Yes' : 'No'}</p>
+                      </div>
+                    )}
+                    {outsideMhVal !== undefined && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Outside Maharashtra Travel</p>
+                        <p className="text-slate-100 font-semibold">{outsideMhVal === true || outsideMhVal === 'Yes' ? 'Yes' : 'No'}</p>
+                      </div>
+                    )}
+                    {selectedProvider.termsAccepted && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Terms &amp; Conditions</p>
+                        <p className="text-emerald-300 font-semibold">Accepted ✓</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Tempo / Goods Transport & Shifting Profile Details */}
+              {hasTempoDetails && (
+                <div className="space-y-2.5">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Tempo — Goods Transport &amp; Shifting Profile Details
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    {vehicleType && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Vehicle Type</p>
+                        <p className="text-slate-100 font-semibold">{String(vehicleType)}</p>
+                      </div>
+                    )}
+                    {vehicleBrandModel && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Vehicle Brand &amp; Model</p>
+                        <p className="text-slate-100 font-semibold">{String(vehicleBrandModel)}</p>
+                      </div>
+                    )}
+                    {loadCapacity && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Load Capacity</p>
+                        <p className="text-slate-100 font-semibold">{String(loadCapacity)}</p>
+                      </div>
+                    )}
+                    {vehicleSize && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Vehicle Size</p>
+                        <p className="text-slate-100 font-semibold">{String(vehicleSize)}</p>
+                      </div>
+                    )}
+                    {serviceAreas && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5 sm:col-span-2">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Service Areas</p>
+                        <p className="text-slate-100 font-semibold">{String(serviceAreas)}</p>
+                      </div>
+                    )}
+                    {localCityTransport !== undefined && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Local City Transport</p>
+                        <p className="text-slate-100 font-semibold">{localCityTransport === true || localCityTransport === 'Yes' ? 'Yes' : 'No'}</p>
+                      </div>
+                    )}
+                    {outstationTransport !== undefined && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Outstation Transport</p>
+                        <p className="text-slate-100 font-semibold">{outstationTransport === true || outstationTransport === 'Yes' ? 'Yes' : 'No'}</p>
+                      </div>
+                    )}
+                    {loadingUnloading !== undefined && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Loading &amp; Unloading</p>
+                        <p className="text-slate-100 font-semibold">{loadingUnloading === true || loadingUnloading === 'Yes' ? 'Yes' : 'No'}</p>
+                      </div>
+                    )}
+                    {houseShifting !== undefined && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">House Shifting</p>
+                        <p className="text-slate-100 font-semibold">{houseShifting === true || houseShifting === 'Yes' ? 'Yes' : 'No'}</p>
+                      </div>
+                    )}
+                    {commercialGoods !== undefined && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Shop &amp; Commercial Goods</p>
+                        <p className="text-slate-100 font-semibold">{commercialGoods === true || commercialGoods === 'Yes' ? 'Yes' : 'No'}</p>
+                      </div>
+                    )}
+                    {selectedProvider.termsAccepted && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Terms &amp; Conditions</p>
+                        <p className="text-emerald-300 font-semibold">Accepted ✓</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Housekeeping / Baby Caregiver Profile Details */}
+              {hasHousekeepingDetails && (
+                <div className="space-y-2.5">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    {isBabyCareProvider
+                      ? 'Baby Caregiver Profile Details'
+                      : isSeniorCareProvider
+                      ? 'Senior & Patient Caregiver Profile Details'
+                      : 'Housekeeping Service Profile Details'}
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    {hkGender && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Gender</p>
+                        <p className="text-slate-100 font-semibold">{String(hkGender)}</p>
+                      </div>
+                    )}
+                    {hkAge && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Age</p>
+                        <p className="text-slate-100 font-semibold">{String(hkAge)} yrs</p>
+                      </div>
+                    )}
+                    {workType && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Work Type</p>
+                        <p className="text-slate-100 font-semibold">{String(workType)}</p>
+                      </div>
+                    )}
+                    {babyAgeGroup.length > 0 && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-1.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Age Group of Babies</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {babyAgeGroup.map((item, idx) => (
+                            <span
+                              key={idx}
+                              className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200 text-[10px] font-semibold"
+                            >
+                              {String(item)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {serviceAreas && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5 sm:col-span-2">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Service Areas</p>
+                        <p className="text-slate-100 font-semibold">{String(serviceAreas)}</p>
+                      </div>
+                    )}
+                    {hkWorkDetails.length > 0 && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-1.5 sm:col-span-2">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Work Details</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {hkWorkDetails.map((item, idx) => (
+                            <span
+                              key={idx}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-semibold"
+                            >
+                              ✓ {String(item)}
+                            </span>
+                          ))}
+                        </div>
+                        {hkWorkOther && (
+                          <p className="text-[11px] text-slate-300 pt-1">
+                            <strong>Other:</strong> {String(hkWorkOther)}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    {selectedProvider.termsAccepted && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Terms &amp; Conditions</p>
+                        <p className="text-emerald-300 font-semibold">Accepted ✓</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Trade / Skilled Service Profile Details */}
+              {hasTradeDetails && (
+                <div className="space-y-2.5">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Service Location &amp; Work Details
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    {tradeCity && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">City</p>
+                        <p className="text-slate-100 font-semibold">{String(tradeCity)}</p>
+                      </div>
+                    )}
+                    {tradeTaluka && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Taluka</p>
+                        <p className="text-slate-100 font-semibold">{String(tradeTaluka)}</p>
+                      </div>
+                    )}
+                    {tradeVillage && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Village</p>
+                        <p className="text-slate-100 font-semibold">{String(tradeVillage)}</p>
+                      </div>
+                    )}
+                    {tradeArea && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Area</p>
+                        <p className="text-slate-100 font-semibold">{String(tradeArea)}</p>
+                      </div>
+                    )}
+                    {tradeState && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">State</p>
+                        <p className="text-slate-100 font-semibold">{String(tradeState)}</p>
+                      </div>
+                    )}
+                    {serviceAreas && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Service Areas</p>
+                        <p className="text-slate-100 font-semibold">{String(serviceAreas)}</p>
+                      </div>
+                    )}
+                    {tradeWorkingHours && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Working Hours</p>
+                        <p className="text-slate-100 font-semibold">{String(tradeWorkingHours)}</p>
+                      </div>
+                    )}
+                    {tradeWorkingDays && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Days</p>
+                        <p className="text-slate-100 font-semibold">{String(tradeWorkingDays)}</p>
+                      </div>
+                    )}
+                    {tradeWorkDetails && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5 sm:col-span-2">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Work Details</p>
+                        <p className="text-slate-100 font-semibold break-words">{String(tradeWorkDetails)}</p>
+                      </div>
+                    )}
+                    {selectedProvider.termsAccepted && (
+                      <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-0.5">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Terms &amp; Conditions</p>
+                        <p className="text-emerald-300 font-semibold">Accepted ✓</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Extra Form Answers */}
               {detailEntries.length > 0 && (
                 <div className="space-y-2.5">
@@ -606,37 +1035,79 @@ export function ProvidersModule() {
               )}
 
               {/* Footer Actions */}
-              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-3 border-t border-white/10">
-                {selectedProvider.status === 'active' ? (
+              <div className="space-y-3 pt-3 border-t border-white/10">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                    Verification Status:
+                  </span>
+                  {['pending', 'verified', 'rejected'].map((vs) => (
+                    <button
+                      key={vs}
+                      type="button"
+                      onClick={() => {
+                        updateProviderVerificationStatus(selectedProvider.id, vs);
+                        setSelectedProvider((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                verificationStatus: vs,
+                                isVerified: vs === 'verified',
+                                aadhaarVerified: vs === 'verified',
+                              }
+                            : null
+                        );
+                      }}
+                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold capitalize border transition-colors ${
+                        verificationStatus === vs
+                          ? vs === 'verified'
+                            ? 'bg-emerald-500 text-white border-emerald-500'
+                            : vs === 'rejected'
+                            ? 'bg-rose-500 text-white border-rose-500'
+                            : 'bg-amber-400 text-slate-950 border-amber-400'
+                          : 'bg-white/[0.05] text-slate-200 border-white/15 hover:bg-white/10'
+                      }`}
+                    >
+                      {vs}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
+                  {selectedProvider.status === 'active' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleProviderStatus(selectedProvider.id, 'suspended');
+                        setSelectedProvider((prev) =>
+                          prev ? { ...prev, status: 'suspended', profileStatus: 'inactive' } : null
+                        );
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 text-xs font-bold"
+                    >
+                      <Ban className="w-3.5 h-3.5" /> Set Inactive / Suspend
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleProviderStatus(selectedProvider.id, 'active');
+                        setSelectedProvider((prev) =>
+                          prev ? { ...prev, status: 'active', profileStatus: 'active' } : null
+                        );
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs font-bold"
+                    >
+                      <CheckCircle className="w-3.5 h-3.5" /> Set Active
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => {
-                      toggleProviderStatus(selectedProvider.id, 'suspended');
-                      setSelectedProvider((prev) => (prev ? { ...prev, status: 'suspended' } : null));
-                    }}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 text-xs font-bold"
+                    onClick={() => setSelectedProvider(null)}
+                    className="px-5 py-2.5 rounded-full border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
                   >
-                    <Ban className="w-3.5 h-3.5" /> Suspend Provider
+                    Close
                   </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      toggleProviderStatus(selectedProvider.id, 'active');
-                      setSelectedProvider((prev) => (prev ? { ...prev, status: 'active' } : null));
-                    }}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs font-bold"
-                  >
-                    <CheckCircle className="w-3.5 h-3.5" /> Activate Provider
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setSelectedProvider(null)}
-                  className="px-5 py-2.5 rounded-full border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
-                >
-                  Close
-                </button>
+                </div>
               </div>
             </div>
           </div>

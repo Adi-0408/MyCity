@@ -9,6 +9,44 @@ import { registerServiceProvider } from '@/data/repositories/providerRepo';
 import { formatINR, getServiceRegistrationPrice } from '@/lib/pricingUtils';
 import { getPhoneError, sanitizePhoneInput } from '@/lib/phoneUtils';
 import { getServiceDisplayName } from '@/lib/searchFilterUtils';
+import {
+  CAR_PHOTO_SLOTS,
+  CAR_RENTAL_CANONICAL_FIELDS,
+  SEATING_CAPACITY_OPTIONS,
+  isCarRentalService,
+} from '@/lib/carRentalConfig';
+import {
+  TEMPO_PHOTO_SLOTS,
+  TEMPO_RENTAL_CANONICAL_FIELDS,
+  TEMPO_VEHICLE_SIZE_OPTIONS,
+  TEMPO_VEHICLE_TYPE_OPTIONS,
+  isTempoRentalService,
+} from '@/lib/tempoRentalConfig';
+import {
+  GENDER_OPTIONS,
+  HOUSEKEEPING_CANONICAL_FIELDS,
+  HOUSEKEEPING_WORK_OPTIONS,
+  isHousekeepingService,
+} from '@/lib/housekeepingConfig';
+import {
+  BABY_AGE_GROUP_OPTIONS,
+  BABY_CAREGIVER_CANONICAL_FIELDS,
+  BABY_CARE_WORK_OPTIONS,
+  CAREGIVER_WORK_TYPE_OPTIONS,
+  isBabyCaregiverService,
+} from '@/lib/babyCaregiverConfig';
+import {
+  SENIOR_CAREGIVER_CANONICAL_FIELDS,
+  SENIOR_CARE_WORK_OPTIONS,
+  SENIOR_CARE_WORK_TYPE_OPTIONS,
+  isSeniorCaregiverService,
+} from '@/lib/seniorCaregiverConfig';
+import {
+  TRADE_SERVICE_CANONICAL_FIELDS,
+  WORKING_DAY_SHORT,
+  WORK_PHOTO_SLOTS,
+  isTradeService,
+} from '@/lib/tradeServiceConfig';
 import type { CategoryField, CategoryFieldOption, ServiceCategory } from '@/types/models';
 import { PhoneInput } from '@/components/app/PhoneInput';
 import { ImageUploadField } from '@/components/app/ImageUploadField';
@@ -48,6 +86,73 @@ export function RegisterServicePage() {
   // CRITICAL PER-SERVICE SUBSCRIPTION PRICE: read strictly from services/{serviceId}
   const subscriptionPrice = getServiceRegistrationPrice(service);
   const isFree = subscriptionPrice === 0;
+  const isCarRental = useMemo(
+    () => isCarRentalService(service || serviceId),
+    [service, serviceId]
+  );
+  const isTempoRental = useMemo(
+    () => !isCarRental && isTempoRentalService(service || serviceId),
+    [isCarRental, service, serviceId]
+  );
+  const isHousekeeping = useMemo(
+    () => !isCarRental && !isTempoRental && isHousekeepingService(service || serviceId),
+    [isCarRental, isTempoRental, service, serviceId]
+  );
+  const isBabyCaregiver = useMemo(
+    () =>
+      !isCarRental &&
+      !isTempoRental &&
+      !isHousekeeping &&
+      isBabyCaregiverService(service || serviceId),
+    [isCarRental, isTempoRental, isHousekeeping, service, serviceId]
+  );
+  const isSeniorCaregiver = useMemo(
+    () =>
+      !isCarRental &&
+      !isTempoRental &&
+      !isHousekeeping &&
+      !isBabyCaregiver &&
+      isSeniorCaregiverService(service || serviceId),
+    [isCarRental, isTempoRental, isHousekeeping, isBabyCaregiver, service, serviceId]
+  );
+  const isTrade = useMemo(
+    () =>
+      !isCarRental &&
+      !isTempoRental &&
+      !isHousekeeping &&
+      !isBabyCaregiver &&
+      !isSeniorCaregiver &&
+      isTradeService(service || serviceId),
+    [isCarRental, isTempoRental, isHousekeeping, isBabyCaregiver, isSeniorCaregiver, service, serviceId]
+  );
+  const isVehicleProfile = isCarRental || isTempoRental;
+  const isCareProfile = isHousekeeping || isBabyCaregiver || isSeniorCaregiver;
+  const hasTermsStep = isVehicleProfile || isCareProfile || isTrade;
+  const hasExperienceField = isCarRental || isBabyCaregiver || isSeniorCaregiver || isTrade;
+  const carRentalKeySet = useMemo(
+    () => new Set(CAR_RENTAL_CANONICAL_FIELDS.map((f) => f.key)),
+    []
+  );
+  const tempoRentalKeySet = useMemo(
+    () => new Set(TEMPO_RENTAL_CANONICAL_FIELDS.map((f) => f.key)),
+    []
+  );
+  const housekeepingKeySet = useMemo(
+    () => new Set(HOUSEKEEPING_CANONICAL_FIELDS.map((f) => f.key)),
+    []
+  );
+  const babyCaregiverKeySet = useMemo(
+    () => new Set(BABY_CAREGIVER_CANONICAL_FIELDS.map((f) => f.key)),
+    []
+  );
+  const seniorCaregiverKeySet = useMemo(
+    () => new Set(SENIOR_CAREGIVER_CANONICAL_FIELDS.map((f) => f.key)),
+    []
+  );
+  const tradeKeySet = useMemo(
+    () => new Set(TRADE_SERVICE_CANONICAL_FIELDS.map((f) => f.key)),
+    []
+  );
 
   const [fields, setFields] = useState<CategoryField[]>([]);
   const [loadingFields, setLoadingFields] = useState(true);
@@ -65,6 +170,52 @@ export function RegisterServicePage() {
   const [profilePhoto, setProfilePhoto] = useState(userProfile?.profilePhotoPath || '');
   const [shopPhoto, setShopPhoto] = useState(userProfile?.shopPhotoPath || '');
   const [extraValues, setExtraValues] = useState<Record<string, unknown>>({});
+
+  // Car Rental / Four Wheeler specific fields
+  const [carBrandModel, setCarBrandModel] = useState('');
+  const [seatingMode, setSeatingMode] = useState<string>('');
+  const [seatingManual, setSeatingManual] = useState('');
+  const [longestTrip, setLongestTrip] = useState('');
+  const [serviceAreas, setServiceAreas] = useState('');
+  const [outstationTravel, setOutstationTravel] = useState<boolean | null>(null);
+  const [outsideMaharashtra, setOutsideMaharashtra] = useState<boolean | null>(null);
+  const [carPhotos, setCarPhotos] = useState<string[]>(['', '', '', '']);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+
+  // Tempo / Goods Transport & Shifting specific fields
+  const [tempoVehicleType, setTempoVehicleType] = useState('');
+  const [tempoVehicleTypeOther, setTempoVehicleTypeOther] = useState('');
+  const [tempoBrandModel, setTempoBrandModel] = useState('');
+  const [loadCapacity, setLoadCapacity] = useState('');
+  const [vehicleSize, setVehicleSize] = useState('');
+  const [localCityTransport, setLocalCityTransport] = useState<boolean | null>(null);
+  const [outstationTransport, setOutstationTransport] = useState<boolean | null>(null);
+  const [loadingUnloading, setLoadingUnloading] = useState<boolean | null>(null);
+  const [houseShifting, setHouseShifting] = useState<boolean | null>(null);
+  const [commercialGoods, setCommercialGoods] = useState<boolean | null>(null);
+  const [tempoPhotos, setTempoPhotos] = useState<string[]>(['', '', '', '']);
+
+  // Housekeeping specific fields
+  const [hkGender, setHkGender] = useState('');
+  const [hkAge, setHkAge] = useState('');
+  const [hkWorkDetails, setHkWorkDetails] = useState<string[]>([]);
+  const [hkWorkOther, setHkWorkOther] = useState('');
+
+  // Baby Caregiver specific fields
+  const [babyAgeGroups, setBabyAgeGroups] = useState<string[]>([]);
+  const [workType, setWorkType] = useState('');
+
+  // Trade / Skilled Service (15 services) specific fields
+  const [tradeCity, setTradeCity] = useState(
+    selectedCity !== 'All Cities' ? selectedCity : userProfile?.city || ''
+  );
+  const [taluka, setTaluka] = useState('');
+  const [village, setVillage] = useState('');
+  const [area, setArea] = useState('');
+  const [stateName, setStateName] = useState('Maharashtra');
+  const [workDetailsText, setWorkDetailsText] = useState('');
+  const [workingDaysPreset, setWorkingDaysPreset] = useState<string[]>([]);
+  const [workPhotos, setWorkPhotos] = useState<string[]>(['', '', '', '']);
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -117,13 +268,312 @@ export function RegisterServicePage() {
       setError(phoneErr);
       return false;
     }
-    const waErr = getPhoneError(whatsapp, { required: false, label: copy.register.whatsapp, lang });
+    const waErr = getPhoneError(whatsapp, { required: isVehicleProfile, label: copy.register.whatsapp, lang });
     if (waErr) {
       setError(waErr);
       return false;
     }
+    if (isCarRental) {
+      if (!profilePhoto.trim()) {
+        setError('Driver Profile Photo is required.');
+        return false;
+      }
+      if (!experience.trim()) {
+        setError('Driving Experience (Years) is required.');
+        return false;
+      }
+      if (!carBrandModel.trim()) {
+        setError('Car Brand & Model Name is required.');
+        return false;
+      }
+      const resolvedSeating = seatingMode === 'manual' ? seatingManual.trim() : seatingMode;
+      if (!resolvedSeating) {
+        setError('Seating Capacity is required.');
+        return false;
+      }
+      if (!longestTrip.trim()) {
+        setError('Longest Trip Travelled (Destination / City Name) is required.');
+        return false;
+      }
+      if (!address.trim()) {
+        setError('Full Address is required.');
+        return false;
+      }
+      if (!serviceAreas.trim()) {
+        setError('Service Areas is required.');
+        return false;
+      }
+      if (outstationTravel === null) {
+        setError('Please select whether Outstation Travel is available (Yes / No).');
+        return false;
+      }
+      if (outsideMaharashtra === null) {
+        setError('Please select whether Outside Maharashtra Travel is available (Yes / No).');
+        return false;
+      }
+      const missingPhotoIdx = carPhotos.findIndex((p) => !p.trim());
+      if (missingPhotoIdx !== -1) {
+        setError(`Please upload all 4 car photos (${CAR_PHOTO_SLOTS[missingPhotoIdx].label} is missing).`);
+        return false;
+      }
+      if (!termsAccepted) {
+        setError('Please accept the Terms & Conditions to continue.');
+        return false;
+      }
+    }
+    if (isTempoRental) {
+      if (!profilePhoto.trim()) {
+        setError('Owner / Driver Profile Photo is required.');
+        return false;
+      }
+      const resolvedVehType =
+        tempoVehicleType === 'Other' ? tempoVehicleTypeOther.trim() : tempoVehicleType;
+      if (!resolvedVehType) {
+        setError('Vehicle Type is required.');
+        return false;
+      }
+      if (!tempoBrandModel.trim()) {
+        setError('Vehicle Brand & Model Name is required.');
+        return false;
+      }
+      if (!loadCapacity.trim()) {
+        setError('Load Capacity (KG / Ton) is required.');
+        return false;
+      }
+      if (!vehicleSize) {
+        setError('Vehicle Size (Small / Medium / Large) is required.');
+        return false;
+      }
+      if (!address.trim()) {
+        setError('Full Address is required.');
+        return false;
+      }
+      if (!serviceAreas.trim()) {
+        setError('Service Areas is required.');
+        return false;
+      }
+      if (localCityTransport === null) {
+        setError('Please select Local City Transport availability (Yes / No).');
+        return false;
+      }
+      if (outstationTransport === null) {
+        setError('Please select Outstation Transport availability (Yes / No).');
+        return false;
+      }
+      if (loadingUnloading === null) {
+        setError('Please select Loading & Unloading Service availability (Yes / No).');
+        return false;
+      }
+      if (houseShifting === null) {
+        setError('Please select House Shifting Service availability (Yes / No).');
+        return false;
+      }
+      if (commercialGoods === null) {
+        setError('Please select Shop & Commercial Goods Transport availability (Yes / No).');
+        return false;
+      }
+      const missingTempoIdx = tempoPhotos.findIndex((p) => !p.trim());
+      if (missingTempoIdx !== -1) {
+        setError(`Please upload all 4 vehicle photos (${TEMPO_PHOTO_SLOTS[missingTempoIdx].label} is missing).`);
+        return false;
+      }
+      if (!termsAccepted) {
+        setError('Please accept the Terms & Conditions to continue.');
+        return false;
+      }
+    }
+    if (isHousekeeping) {
+      if (!profilePhoto.trim()) {
+        setError('Profile Photo is required.');
+        return false;
+      }
+      if (!hkGender) {
+        setError('Please select Gender.');
+        return false;
+      }
+      const parsedAge = Number(hkAge);
+      if (!hkAge.trim() || !Number.isFinite(parsedAge) || parsedAge < 18 || parsedAge > 90) {
+        setError('Please enter a valid Age (18–90).');
+        return false;
+      }
+      if (hkWorkDetails.length === 0) {
+        setError('Please select at least one work detail.');
+        return false;
+      }
+      if (hkWorkDetails.includes('Other') && !hkWorkOther.trim()) {
+        setError('Please specify the "Other" work detail.');
+        return false;
+      }
+      if (!serviceAreas.trim()) {
+        setError('Service Areas is required.');
+        return false;
+      }
+      if (!address.trim()) {
+        setError('Full Address is required.');
+        return false;
+      }
+      if (!termsAccepted) {
+        setError('Please accept the Terms & Conditions to continue.');
+        return false;
+      }
+    }
+    if (isBabyCaregiver) {
+      if (!profilePhoto.trim()) {
+        setError('Profile Photo is required.');
+        return false;
+      }
+      if (!hkGender) {
+        setError('Please select Gender.');
+        return false;
+      }
+      const parsedAge = Number(hkAge);
+      if (!hkAge.trim() || !Number.isFinite(parsedAge) || parsedAge < 18 || parsedAge > 90) {
+        setError('Please enter a valid Age (18–90).');
+        return false;
+      }
+      if (!experience.trim()) {
+        setError('Work Experience (Years) is required.');
+        return false;
+      }
+      if (hkWorkDetails.length === 0) {
+        setError('Please select at least one work detail.');
+        return false;
+      }
+      if (hkWorkDetails.includes('Other') && !hkWorkOther.trim()) {
+        setError('Please specify the "Other" work detail.');
+        return false;
+      }
+      if (babyAgeGroups.length === 0) {
+        setError('Please select at least one Age Group of Babies.');
+        return false;
+      }
+      if (!workType) {
+        setError('Please select Work Type (Full-Time / Part-Time).');
+        return false;
+      }
+      if (!serviceAreas.trim()) {
+        setError('Service Areas is required.');
+        return false;
+      }
+      if (!address.trim()) {
+        setError('Full Address is required.');
+        return false;
+      }
+      if (!termsAccepted) {
+        setError('Please accept the Terms & Conditions to continue.');
+        return false;
+      }
+    }
+    if (isSeniorCaregiver) {
+      if (!profilePhoto.trim()) {
+        setError('Profile Photo is required.');
+        return false;
+      }
+      if (!hkGender) {
+        setError('Please select Gender.');
+        return false;
+      }
+      const parsedAge = Number(hkAge);
+      if (!hkAge.trim() || !Number.isFinite(parsedAge) || parsedAge < 18 || parsedAge > 90) {
+        setError('Please enter a valid Age (18–90).');
+        return false;
+      }
+      if (!experience.trim()) {
+        setError('Work Experience (Years) is required.');
+        return false;
+      }
+      if (hkWorkDetails.length === 0) {
+        setError('Please select at least one work detail.');
+        return false;
+      }
+      if (hkWorkDetails.includes('Other') && !hkWorkOther.trim()) {
+        setError('Please specify the "Other" work detail.');
+        return false;
+      }
+      if (!workType) {
+        setError('Please select Work Type (Full-Time / Part-Time / 24-Hour Care).');
+        return false;
+      }
+      if (!serviceAreas.trim()) {
+        setError('Service Areas is required.');
+        return false;
+      }
+      if (!address.trim()) {
+        setError('Full Address is required.');
+        return false;
+      }
+      if (!termsAccepted) {
+        setError('Please accept the Terms & Conditions to continue.');
+        return false;
+      }
+    }
+    if (isTrade) {
+      if (!profilePhoto.trim()) {
+        setError('Profile Photo is required.');
+        return false;
+      }
+      if (!address.trim()) {
+        setError('Address is required.');
+        return false;
+      }
+      if (!tradeCity.trim()) {
+        setError('City is required.');
+        return false;
+      }
+      if (!taluka.trim()) {
+        setError('Taluka is required.');
+        return false;
+      }
+      if (!village.trim()) {
+        setError('Village is required.');
+        return false;
+      }
+      if (!area.trim()) {
+        setError('Area is required.');
+        return false;
+      }
+      if (!stateName.trim()) {
+        setError('State is required.');
+        return false;
+      }
+      if (!serviceAreas.trim()) {
+        setError('Service Areas is required.');
+        return false;
+      }
+      if (!workDetailsText.trim()) {
+        setError('Work Details is required.');
+        return false;
+      }
+      if (!experience.trim()) {
+        setError('Work Experience is required.');
+        return false;
+      }
+      if (!workTime.trim()) {
+        setError('Working Hours is required.');
+        return false;
+      }
+      if (workingDaysPreset.length === 0) {
+        setError('Please select at least one Working Day.');
+        return false;
+      }
+      const missingWorkIdx = workPhotos.findIndex((p) => !p.trim());
+      if (missingWorkIdx !== -1) {
+        setError(`Please upload all 4 work photos (${WORK_PHOTO_SLOTS[missingWorkIdx].label} is missing).`);
+        return false;
+      }
+      if (!termsAccepted) {
+        setError('Please accept the Terms & Conditions to continue.');
+        return false;
+      }
+    }
     for (const f of fields) {
       const key = f.fieldKey || f.key || f.id;
+      if (isCarRental && carRentalKeySet.has(key)) continue;
+      if (isTempoRental && tempoRentalKeySet.has(key)) continue;
+      if (isHousekeeping && housekeepingKeySet.has(key)) continue;
+      if (isBabyCaregiver && babyCaregiverKeySet.has(key)) continue;
+      if (isSeniorCaregiver && seniorCaregiverKeySet.has(key)) continue;
+      if (isTrade && tradeKeySet.has(key)) continue;
       const val = extraValues[key];
       const req = Boolean(f.isRequired ?? f.required);
       const lbl =
@@ -152,13 +602,118 @@ export function RegisterServicePage() {
     setSubmitting(true);
     setError(null);
     try {
+      const resolvedSeating =
+        seatingMode === 'manual' ? seatingManual.trim() : seatingMode;
+      const resolvedVehType =
+        tempoVehicleType === 'Other' ? tempoVehicleTypeOther.trim() : tempoVehicleType;
+      const mergedExtraFields: Record<string, unknown> = {
+        ...extraValues,
+        ...(isCarRental
+          ? {
+              driving_experience_years: experience.trim(),
+              car_brand_model: carBrandModel.trim(),
+              seating_capacity: resolvedSeating,
+              longest_trip_travelled: longestTrip.trim(),
+              service_areas: serviceAreas.trim(),
+              outstation_travel_available: Boolean(outstationTravel),
+              outside_maharashtra_travel: Boolean(outsideMaharashtra),
+              car_photos: carPhotos.filter(Boolean),
+              terms_accepted: termsAccepted,
+              verification_status: 'pending',
+              profile_status: 'active',
+            }
+          : {}),
+        ...(isTempoRental
+          ? {
+              vehicle_type: resolvedVehType,
+              vehicle_brand_model: tempoBrandModel.trim(),
+              load_capacity: loadCapacity.trim(),
+              vehicle_size: vehicleSize,
+              service_areas: serviceAreas.trim(),
+              local_city_transport: Boolean(localCityTransport),
+              outstation_transport: Boolean(outstationTransport),
+              loading_unloading_service: Boolean(loadingUnloading),
+              house_shifting_service: Boolean(houseShifting),
+              commercial_goods_transport: Boolean(commercialGoods),
+              vehicle_photos: tempoPhotos.filter(Boolean),
+              terms_accepted: termsAccepted,
+              verification_status: 'pending',
+              profile_status: 'active',
+            }
+          : {}),
+        ...(isHousekeeping
+          ? {
+              gender: hkGender,
+              age: hkAge.trim(),
+              work_details: hkWorkDetails,
+              ...(hkWorkDetails.includes('Other') && hkWorkOther.trim()
+                ? { work_details_other: hkWorkOther.trim() }
+                : {}),
+              service_areas: serviceAreas.trim(),
+              terms_accepted: termsAccepted,
+              profile_status: 'active',
+            }
+          : {}),
+        ...(isBabyCaregiver
+          ? {
+              gender: hkGender,
+              age: hkAge.trim(),
+              work_experience_years: experience.trim(),
+              work_details: hkWorkDetails,
+              ...(hkWorkDetails.includes('Other') && hkWorkOther.trim()
+                ? { work_details_other: hkWorkOther.trim() }
+                : {}),
+              baby_age_group: babyAgeGroups,
+              work_type: workType,
+              service_areas: serviceAreas.trim(),
+              terms_accepted: termsAccepted,
+              profile_status: 'active',
+            }
+          : {}),
+        ...(isSeniorCaregiver
+          ? {
+              gender: hkGender,
+              age: hkAge.trim(),
+              work_experience_years: experience.trim(),
+              work_details: hkWorkDetails,
+              ...(hkWorkDetails.includes('Other') && hkWorkOther.trim()
+                ? { work_details_other: hkWorkOther.trim() }
+                : {}),
+              work_type: workType,
+              service_areas: serviceAreas.trim(),
+              terms_accepted: termsAccepted,
+              profile_status: 'active',
+            }
+          : {}),
+        ...(isTrade
+          ? {
+              city: tradeCity.trim(),
+              taluka: taluka.trim(),
+              village: village.trim(),
+              area: area.trim(),
+              state: stateName.trim(),
+              service_areas: serviceAreas.trim(),
+              work_details: workDetailsText.trim(),
+              work_experience: experience.trim(),
+              working_hours: workTime.trim(),
+              working_days: workingDaysPreset.join(', '),
+              work_photos: workPhotos.filter(Boolean),
+              terms_accepted: termsAccepted,
+              verification_status: 'pending',
+              profile_status: 'active',
+            }
+          : {}),
+      };
       await registerServiceProvider({
         userId: authUser.uid,
         service,
         subscriptionAmount: isFree ? 0 : subscriptionPrice,
         razorpayPaymentId: paymentId,
         paymentMethod,
-        shopName: shopName.trim() || fullName.trim(),
+        shopName:
+          shopName.trim() ||
+          (isCarRental ? carBrandModel.trim() : isTempoRental ? tempoBrandModel.trim() : fullName.trim()) ||
+          fullName.trim(),
         fullName: fullName.trim(),
         phone,
         whatsapp: whatsapp || phone,
@@ -167,8 +722,100 @@ export function RegisterServicePage() {
         workTime,
         experience,
         profilePhotoPath: profilePhoto,
-        shopPhotoPath: shopPhoto,
-        extraFields: extraValues,
+        shopPhotoPath:
+          shopPhoto ||
+          (isCarRental
+            ? carPhotos[0] || ''
+            : isTempoRental
+            ? tempoPhotos[0] || ''
+            : isTrade
+            ? workPhotos[0] || ''
+            : ''),
+        ...(isCarRental
+          ? {
+              carPhotoUrls: carPhotos.filter(Boolean),
+              carBrandModel: carBrandModel.trim(),
+              seatingCapacity: resolvedSeating,
+              drivingExperienceYears: experience.trim(),
+              longestTripTravelled: longestTrip.trim(),
+              serviceAreas: serviceAreas.trim(),
+              outstationTravelAvailable: Boolean(outstationTravel),
+              outsideMaharashtraTravel: Boolean(outsideMaharashtra),
+              termsAccepted,
+            }
+          : {}),
+        ...(isTempoRental
+          ? {
+              vehiclePhotoUrls: tempoPhotos.filter(Boolean),
+              vehicleType: resolvedVehType,
+              vehicleBrandModel: tempoBrandModel.trim(),
+              loadCapacity: loadCapacity.trim(),
+              vehicleSize,
+              serviceAreas: serviceAreas.trim(),
+              localCityTransport: Boolean(localCityTransport),
+              outstationTransport: Boolean(outstationTransport),
+              loadingUnloadingService: Boolean(loadingUnloading),
+              houseShiftingService: Boolean(houseShifting),
+              commercialGoodsTransport: Boolean(commercialGoods),
+              termsAccepted,
+            }
+          : {}),
+        ...(isHousekeeping
+          ? {
+              gender: hkGender,
+              age: hkAge.trim(),
+              workDetails: hkWorkDetails,
+              ...(hkWorkDetails.includes('Other') && hkWorkOther.trim()
+                ? { workDetailsOther: hkWorkOther.trim() }
+                : {}),
+              serviceAreas: serviceAreas.trim(),
+              termsAccepted,
+            }
+          : {}),
+        ...(isBabyCaregiver
+          ? {
+              gender: hkGender,
+              age: hkAge.trim(),
+              drivingExperienceYears: experience.trim(),
+              workDetails: hkWorkDetails,
+              ...(hkWorkDetails.includes('Other') && hkWorkOther.trim()
+                ? { workDetailsOther: hkWorkOther.trim() }
+                : {}),
+              babyAgeGroup: babyAgeGroups,
+              workType,
+              serviceAreas: serviceAreas.trim(),
+              termsAccepted,
+            }
+          : {}),
+        ...(isSeniorCaregiver
+          ? {
+              gender: hkGender,
+              age: hkAge.trim(),
+              drivingExperienceYears: experience.trim(),
+              workDetails: hkWorkDetails,
+              ...(hkWorkDetails.includes('Other') && hkWorkOther.trim()
+                ? { workDetailsOther: hkWorkOther.trim() }
+                : {}),
+              workType,
+              serviceAreas: serviceAreas.trim(),
+              termsAccepted,
+            }
+          : {}),
+        ...(isTrade
+          ? {
+              workPhotoUrls: workPhotos.filter(Boolean),
+              city: tradeCity.trim(),
+              taluka: taluka.trim(),
+              village: village.trim(),
+              area: area.trim(),
+              state: stateName.trim(),
+              serviceAreas: serviceAreas.trim(),
+              workDetailsText: workDetailsText.trim(),
+              workingDays: workingDaysPreset.join(', '),
+              termsAccepted,
+            }
+          : {}),
+        extraFields: mergedExtraFields,
       });
       if (userProfile) {
         setUserProfile({
@@ -277,7 +924,12 @@ export function RegisterServicePage() {
           </div>
 
           <PhoneInput label={copy.register.phone} value={phone} onChange={setPhone} required />
-          <PhoneInput label={copy.register.whatsapp} value={whatsapp} onChange={setWhatsapp} />
+          <PhoneInput
+            label={copy.register.whatsapp}
+            value={whatsapp}
+            onChange={setWhatsapp}
+            required={isVehicleProfile}
+          />
 
           <div className="space-y-1.5">
             <label htmlFor="reg-city" className="block text-xs font-semibold text-[var(--app-heading)]">
@@ -299,11 +951,13 @@ export function RegisterServicePage() {
 
           <div className="space-y-1.5">
             <label htmlFor="reg-time" className="block text-xs font-semibold text-[var(--app-heading)]">
-              {copy.register.workingHours}
+              {copy.register.workingHours}{' '}
+              {isTrade && <span className="text-[#ee6244]">*</span>}
             </label>
             <input
               id="reg-time"
               type="text"
+              required={isTrade}
               value={workTime}
               onChange={(e) => setWorkTime(e.target.value)}
               placeholder={copy.register.workingHoursPlaceholder}
@@ -313,25 +967,42 @@ export function RegisterServicePage() {
 
           <div className="space-y-1.5">
             <label htmlFor="reg-exp" className="block text-xs font-semibold text-[var(--app-heading)]">
-              {copy.register.experience}
+              {isCarRental
+                ? 'Driving Experience (Years)'
+                : isBabyCaregiver || isSeniorCaregiver
+                ? 'Work Experience (Years)'
+                : isTrade
+                ? 'Work Experience'
+                : copy.register.experience}{' '}
+              {hasExperienceField && <span className="text-[#ee6244]">*</span>}
             </label>
             <input
               id="reg-exp"
-              type="text"
+              type={hasExperienceField && !isTrade ? 'number' : 'text'}
+              min={hasExperienceField && !isTrade ? 0 : undefined}
+              required={hasExperienceField}
               value={experience}
               onChange={(e) => setExperience(e.target.value)}
-              placeholder={copy.register.experiencePlaceholder}
+              placeholder={
+                isTrade
+                  ? 'e.g. 5 Years'
+                  : hasExperienceField
+                  ? 'e.g. 5'
+                  : copy.register.experiencePlaceholder
+              }
               className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
             />
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="reg-addr" className="block text-xs font-semibold text-[var(--app-heading)]">
-              {copy.register.address}
+              {hasTermsStep ? 'Full Address' : copy.register.address}{' '}
+              {hasTermsStep && <span className="text-[#ee6244]">*</span>}
             </label>
             <input
               id="reg-addr"
               type="text"
+              required={hasTermsStep}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder={copy.register.addressPlaceholder}
@@ -340,6 +1011,772 @@ export function RegisterServicePage() {
           </div>
         </div>
 
+        {/* Dedicated Four Wheeler Rental / Car Rental Profile Details */}
+        {isCarRental && (
+          <div className="space-y-4 pt-3 border-t border-[var(--app-border)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-heading font-bold text-sm text-[var(--app-heading)]">
+                Four Wheeler / Car Rental Details
+              </h2>
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide">
+                <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300">
+                  Verification: Pending
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] text-[var(--app-sage)]">
+                  Profile: Active
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5 sm:col-span-2">
+                <label htmlFor="car-brand-model" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Car Brand &amp; Model Name <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="car-brand-model"
+                  type="text"
+                  required
+                  value={carBrandModel}
+                  onChange={(e) => setCarBrandModel(e.target.value)}
+                  placeholder="e.g. Maruti Ertiga ZXi / Toyota Innova Crysta"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+
+              <div className="space-y-2 sm:col-span-2">
+                <label className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Seating Capacity <span className="text-[#ee6244]">*</span>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {SEATING_CAPACITY_OPTIONS.map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setSeatingMode(opt)}
+                      className={`px-3.5 py-2 rounded-full border text-xs font-bold transition-colors ${
+                        seatingMode === opt
+                          ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
+                          : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)] hover:border-[#ee6244]/50'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setSeatingMode('manual')}
+                    className={`px-3.5 py-2 rounded-full border text-xs font-bold transition-colors ${
+                      seatingMode === 'manual'
+                        ? 'bg-[#ee6244] border-[#ee6244] text-white'
+                        : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)] hover:border-[#ee6244]/50'
+                    }`}
+                  >
+                    + Manual Entry
+                  </button>
+                </div>
+                {seatingMode === 'manual' && (
+                  <input
+                    type="text"
+                    required
+                    value={seatingManual}
+                    onChange={(e) => setSeatingManual(e.target.value)}
+                    placeholder="Enter seating capacity (e.g. 9 Seater, 12 Seater)"
+                    className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium mt-1"
+                  />
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="car-longest-trip" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Longest Trip Travelled (Destination / City Name) <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="car-longest-trip"
+                  type="text"
+                  required
+                  value={longestTrip}
+                  onChange={(e) => setLongestTrip(e.target.value)}
+                  placeholder="e.g. Goa, Mumbai, Shirdi, Tirupati"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="car-service-areas" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Service Areas <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="car-service-areas"
+                  type="text"
+                  required
+                  value={serviceAreas}
+                  onChange={(e) => setServiceAreas(e.target.value)}
+                  placeholder="e.g. Sangli, Miraj, Kupwad, Kolhapur"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Outstation Travel Available <span className="text-[#ee6244]">*</span>
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { label: 'Yes', value: true },
+                    { label: 'No', value: false },
+                  ].map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => setOutstationTravel(opt.value)}
+                      className={`py-2.5 rounded-[12px] border text-xs font-bold transition-colors ${
+                        outstationTravel === opt.value
+                          ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
+                          : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Outside Maharashtra Travel <span className="text-[#ee6244]">*</span>
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { label: 'Yes', value: true },
+                    { label: 'No', value: false },
+                  ].map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => setOutsideMaharashtra(opt.value)}
+                      className={`py-2.5 rounded-[12px] border text-xs font-bold transition-colors ${
+                        outsideMaharashtra === opt.value
+                          ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
+                          : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* 4 Car Photo Slots */}
+            <div className="space-y-2.5 pt-2">
+              <p className="text-xs font-semibold text-[var(--app-heading)]">
+                Car Photos (4 Photos) <span className="text-[#ee6244]">*</span>
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {CAR_PHOTO_SLOTS.map((slot, idx) => (
+                  <ImageUploadField
+                    key={slot.key}
+                    label={slot.label}
+                    value={carPhotos[idx]}
+                    onChange={(url) =>
+                      setCarPhotos((prev) => {
+                        const next = [...prev];
+                        next[idx] = url;
+                        return next;
+                      })
+                    }
+                    aspectClass="h-32"
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Dedicated Tempo — Goods Transport & Shifting Profile Details */}
+        {isTempoRental && (
+          <div className="space-y-4 pt-3 border-t border-[var(--app-border)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-heading font-bold text-sm text-[var(--app-heading)]">
+                Tempo — Goods Transport &amp; Shifting Details
+              </h2>
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide">
+                <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300">
+                  Verification: Pending
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] text-[var(--app-sage)]">
+                  Profile: Active
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Vehicle Type */}
+              <div className="space-y-2 sm:col-span-2">
+                <label className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Vehicle Type <span className="text-[#ee6244]">*</span>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {TEMPO_VEHICLE_TYPE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setTempoVehicleType(opt)}
+                      className={`px-3.5 py-2 rounded-full border text-xs font-bold transition-colors ${
+                        tempoVehicleType === opt
+                          ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
+                          : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)] hover:border-[#ee6244]/50'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+                {tempoVehicleType === 'Other' && (
+                  <input
+                    type="text"
+                    required
+                    value={tempoVehicleTypeOther}
+                    onChange={(e) => setTempoVehicleTypeOther(e.target.value)}
+                    placeholder="Specify vehicle type"
+                    className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium mt-1"
+                  />
+                )}
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <label htmlFor="tempo-brand-model" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Vehicle Brand &amp; Model Name <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="tempo-brand-model"
+                  type="text"
+                  required
+                  value={tempoBrandModel}
+                  onChange={(e) => setTempoBrandModel(e.target.value)}
+                  placeholder="e.g. Tata Ace Gold / Mahindra Bolero Pickup"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="tempo-load-capacity" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Load Capacity (KG / Ton) <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="tempo-load-capacity"
+                  type="text"
+                  required
+                  value={loadCapacity}
+                  onChange={(e) => setLoadCapacity(e.target.value)}
+                  placeholder="e.g. 1000 KG / 1.5 Ton"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Vehicle Size <span className="text-[#ee6244]">*</span>
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {TEMPO_VEHICLE_SIZE_OPTIONS.map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={() => setVehicleSize(sz)}
+                      className={`py-2.5 rounded-[12px] border text-xs font-bold transition-colors ${
+                        vehicleSize === sz
+                          ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
+                          : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)]'
+                      }`}
+                    >
+                      {sz}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <label htmlFor="tempo-service-areas" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Service Areas <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="tempo-service-areas"
+                  type="text"
+                  required
+                  value={serviceAreas}
+                  onChange={(e) => setServiceAreas(e.target.value)}
+                  placeholder="e.g. Sangli, Miraj, Kupwad, Kolhapur"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+
+              {[
+                { label: 'Local City Transport Available', val: localCityTransport, set: setLocalCityTransport },
+                { label: 'Outstation Transport Available', val: outstationTransport, set: setOutstationTransport },
+                { label: 'Loading & Unloading Service Available', val: loadingUnloading, set: setLoadingUnloading },
+                { label: 'House Shifting Service Available', val: houseShifting, set: setHouseShifting },
+                { label: 'Shop & Commercial Goods Transport Available', val: commercialGoods, set: setCommercialGoods },
+              ].map((item) => (
+                <div key={item.label} className="space-y-2">
+                  <label className="block text-xs font-semibold text-[var(--app-heading)]">
+                    {item.label} <span className="text-[#ee6244]">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { label: 'Yes', value: true },
+                      { label: 'No', value: false },
+                    ].map((opt) => (
+                      <button
+                        key={opt.label}
+                        type="button"
+                        onClick={() => item.set(opt.value)}
+                        className={`py-2.5 rounded-[12px] border text-xs font-bold transition-colors ${
+                          item.val === opt.value
+                            ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
+                            : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* 4 Vehicle Photo Slots */}
+            <div className="space-y-2.5 pt-2">
+              <p className="text-xs font-semibold text-[var(--app-heading)]">
+                Vehicle Photos (4 Photos) <span className="text-[#ee6244]">*</span>
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {TEMPO_PHOTO_SLOTS.map((slot, idx) => (
+                  <ImageUploadField
+                    key={slot.key}
+                    label={slot.label}
+                    value={tempoPhotos[idx]}
+                    onChange={(url) =>
+                      setTempoPhotos((prev) => {
+                        const next = [...prev];
+                        next[idx] = url;
+                        return next;
+                      })
+                    }
+                    aspectClass="h-32"
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Dedicated Housekeeping / Baby Caregiver Service Profile Details */}
+        {isCareProfile && (
+          <div className="space-y-4 pt-3 border-t border-[var(--app-border)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-heading font-bold text-sm text-[var(--app-heading)]">
+                {isBabyCaregiver
+                  ? 'Baby Caregiver Profile Details'
+                  : isSeniorCaregiver
+                  ? 'Senior & Patient Caregiver Profile Details'
+                  : 'Housekeeping Service Profile Details'}
+              </h2>
+              <span className="px-2.5 py-1 rounded-full bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] text-[var(--app-sage)] text-[10px] font-bold uppercase tracking-wide">
+                Profile Status: Active
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Gender */}
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Gender <span className="text-[#ee6244]">*</span>
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {GENDER_OPTIONS.map((g) => (
+                    <button
+                      key={g.en}
+                      type="button"
+                      onClick={() => setHkGender(g.en)}
+                      className={`py-2.5 rounded-[12px] border text-xs font-bold transition-colors ${
+                        hkGender === g.en
+                          ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
+                          : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)]'
+                      }`}
+                    >
+                      {lang === 'mr' ? g.mr : g.en}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Age */}
+              <div className="space-y-1.5">
+                <label htmlFor="hk-age" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Age <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="hk-age"
+                  type="number"
+                  min={18}
+                  max={90}
+                  required
+                  value={hkAge}
+                  onChange={(e) => setHkAge(e.target.value)}
+                  placeholder="e.g. 28"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+
+              {/* Work Details (Multiple Selection with Tick Marks) */}
+              <div className="space-y-2 sm:col-span-2">
+                <label className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Work Details (Select one or more) <span className="text-[#ee6244]">*</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {(isBabyCaregiver
+                    ? BABY_CARE_WORK_OPTIONS
+                    : isSeniorCaregiver
+                    ? SENIOR_CARE_WORK_OPTIONS
+                    : HOUSEKEEPING_WORK_OPTIONS
+                  ).map((opt) => {
+                      const checked = hkWorkDetails.includes(opt.en);
+                      return (
+                        <label
+                          key={opt.key}
+                          className={`flex items-center gap-2.5 p-3 rounded-[12px] border text-xs font-semibold cursor-pointer transition-colors ${
+                            checked
+                              ? 'bg-[#3d0e31]/10 dark:bg-[#3d0e31]/40 border-[#3d0e31] text-[var(--app-heading)]'
+                              : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)] hover:border-[#ee6244]/40'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setHkWorkDetails((prev) =>
+                                prev.includes(opt.en)
+                                  ? prev.filter((item) => item !== opt.en)
+                                  : [...prev, opt.en]
+                              )
+                            }
+                            className="w-4 h-4 accent-[#ee6244] shrink-0"
+                          />
+                          <span>
+                            {opt.en}{' '}
+                            <span className="text-[var(--app-muted)] font-normal">({opt.mr})</span>
+                          </span>
+                        </label>
+                      );
+                    }
+                  )}
+                </div>
+                {hkWorkDetails.includes('Other') && (
+                  <input
+                    type="text"
+                    required
+                    value={hkWorkOther}
+                    onChange={(e) => setHkWorkOther(e.target.value)}
+                    placeholder="Please specify other work detail"
+                    className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium mt-1"
+                  />
+                )}
+              </div>
+
+              {/* Baby Caregiver: Age Group of Babies & Work Type */}
+              {isBabyCaregiver && (
+                <>
+                  <div className="space-y-2 sm:col-span-2">
+                    <label className="block text-xs font-semibold text-[var(--app-heading)]">
+                      Age Group of Babies (बाळांचे वयोगट) <span className="text-[#ee6244]">*</span>
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {BABY_AGE_GROUP_OPTIONS.map((grp) => {
+                        const active = babyAgeGroups.includes(grp.en);
+                        return (
+                          <button
+                            key={grp.en}
+                            type="button"
+                            onClick={() =>
+                              setBabyAgeGroups((prev) =>
+                                prev.includes(grp.en)
+                                  ? prev.filter((item) => item !== grp.en)
+                                  : [...prev, grp.en]
+                              )
+                            }
+                            className={`px-3.5 py-2 rounded-full border text-xs font-bold transition-colors ${
+                              active
+                                ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
+                                : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)] hover:border-[#ee6244]/50'
+                            }`}
+                          >
+                            {active ? '✓ ' : ''}
+                            {lang === 'mr' ? grp.mr : grp.en}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 sm:col-span-2">
+                    <label className="block text-xs font-semibold text-[var(--app-heading)]">
+                      Work Type <span className="text-[#ee6244]">*</span>
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {CAREGIVER_WORK_TYPE_OPTIONS.map((wt) => (
+                        <button
+                          key={wt.en}
+                          type="button"
+                          onClick={() => setWorkType(wt.en)}
+                          className={`py-2.5 rounded-[12px] border text-xs font-bold transition-colors ${
+                            workType === wt.en
+                              ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
+                              : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)]'
+                          }`}
+                        >
+                          {lang === 'mr' ? wt.mr : wt.en}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Senior & Patient Caregiver: Work Type */}
+              {isSeniorCaregiver && (
+                <div className="space-y-2 sm:col-span-2">
+                  <label className="block text-xs font-semibold text-[var(--app-heading)]">
+                    Work Type <span className="text-[#ee6244]">*</span>
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {SENIOR_CARE_WORK_TYPE_OPTIONS.map((wt) => (
+                      <button
+                        key={wt.en}
+                        type="button"
+                        onClick={() => setWorkType(wt.en)}
+                        className={`py-2.5 rounded-[12px] border text-xs font-bold transition-colors ${
+                          workType === wt.en
+                            ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
+                            : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)]'
+                        }`}
+                      >
+                        {lang === 'mr' ? wt.mr : wt.en}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Service Areas */}
+              <div className="space-y-1.5 sm:col-span-2">
+                <label htmlFor="hk-service-areas" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Service Areas <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="hk-service-areas"
+                  type="text"
+                  required
+                  value={serviceAreas}
+                  onChange={(e) => setServiceAreas(e.target.value)}
+                  placeholder="e.g. Sangli, Miraj, Kupwad"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Dedicated Trade / Skilled Service (15 Services) Profile Details */}
+        {isTrade && (
+          <div className="space-y-4 pt-3 border-t border-[var(--app-border)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-heading font-bold text-sm text-[var(--app-heading)]">
+                Location, Work &amp; Availability Details
+              </h2>
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide">
+                <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300">
+                  Verification: Pending
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] text-[var(--app-sage)]">
+                  Profile Activity: Active
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label htmlFor="trade-city" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  City <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="trade-city"
+                  type="text"
+                  required
+                  value={tradeCity}
+                  onChange={(e) => setTradeCity(e.target.value)}
+                  placeholder="e.g. Sangli"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="trade-taluka" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Taluka <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="trade-taluka"
+                  type="text"
+                  required
+                  value={taluka}
+                  onChange={(e) => setTaluka(e.target.value)}
+                  placeholder="e.g. Miraj"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="trade-village" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Village <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="trade-village"
+                  type="text"
+                  required
+                  value={village}
+                  onChange={(e) => setVillage(e.target.value)}
+                  placeholder="e.g. Kupwad"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="trade-area" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Area <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="trade-area"
+                  type="text"
+                  required
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                  placeholder="e.g. Vishrambag"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="trade-state" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  State <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="trade-state"
+                  type="text"
+                  required
+                  value={stateName}
+                  onChange={(e) => setStateName(e.target.value)}
+                  placeholder="Maharashtra"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="trade-service-areas" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Service Areas <span className="text-[#ee6244]">*</span>
+                </label>
+                <input
+                  id="trade-service-areas"
+                  type="text"
+                  required
+                  value={serviceAreas}
+                  onChange={(e) => setServiceAreas(e.target.value)}
+                  placeholder="e.g. Sangli, Miraj, Kupwad, Kolhapur"
+                  className="app-input w-full min-h-[44px] px-3.5 text-sm font-medium"
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <label htmlFor="trade-work-details" className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Work Details <span className="text-[#ee6244]">*</span>
+                </label>
+                <textarea
+                  id="trade-work-details"
+                  rows={3}
+                  required
+                  value={workDetailsText}
+                  onChange={(e) => setWorkDetailsText(e.target.value)}
+                  placeholder="Describe the services you provide, tools/specialties, and typical jobs"
+                  className="app-input w-full p-3 text-sm font-medium"
+                />
+              </div>
+
+              <div className="space-y-2 sm:col-span-2">
+                <label className="block text-xs font-semibold text-[var(--app-heading)]">
+                  Days (Working Days) <span className="text-[#ee6244]">*</span>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {WORKING_DAY_SHORT.map((day) => {
+                    const active = workingDaysPreset.includes(day);
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() =>
+                          setWorkingDaysPreset((prev) =>
+                            prev.includes(day)
+                              ? prev.filter((d) => d !== day)
+                              : [...prev, day]
+                          )
+                        }
+                        className={`px-3.5 py-2 rounded-full border text-xs font-bold transition-colors ${
+                          active
+                            ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
+                            : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)] hover:border-[#ee6244]/50'
+                        }`}
+                      >
+                        {active ? '✓ ' : ''}
+                        {day}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => setWorkingDaysPreset([...WORKING_DAY_SHORT])}
+                    className="px-3.5 py-2 rounded-full border border-dashed border-[#ee6244]/60 text-[11px] font-bold text-[#ee6244] hover:bg-[#fbeee6] transition-colors"
+                  >
+                    Select All
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* 4 Work Photo Slots */}
+            <div className="space-y-2.5 pt-2">
+              <p className="text-xs font-semibold text-[var(--app-heading)]">
+                Work Photos (4 Photos) <span className="text-[#ee6244]">*</span>
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {WORK_PHOTO_SLOTS.map((slot, idx) => (
+                  <ImageUploadField
+                    key={slot.key}
+                    label={slot.label}
+                    value={workPhotos[idx]}
+                    onChange={(url) =>
+                      setWorkPhotos((prev) => {
+                        const next = [...prev];
+                        next[idx] = url;
+                        return next;
+                      })
+                    }
+                    aspectClass="h-32"
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Dynamic fields loaded from categoryFields */}
         {loadingFields ? (
           <div className="flex items-center gap-2 text-xs text-[var(--app-muted)] py-2">
@@ -347,13 +1784,33 @@ export function RegisterServicePage() {
             {copy.register.loadingFields}
           </div>
         ) : (
-          fields.length > 0 && (
+          fields.filter((f) => {
+            const key = f.fieldKey || f.key || f.id;
+            if (isCarRental && carRentalKeySet.has(key)) return false;
+            if (isTempoRental && tempoRentalKeySet.has(key)) return false;
+            if (isHousekeeping && housekeepingKeySet.has(key)) return false;
+            if (isBabyCaregiver && babyCaregiverKeySet.has(key)) return false;
+            if (isSeniorCaregiver && seniorCaregiverKeySet.has(key)) return false;
+            if (isTrade && tradeKeySet.has(key)) return false;
+            return true;
+          }).length > 0 && (
             <div className="space-y-4 pt-3 border-t border-[var(--app-border)]">
               <h2 className="font-heading font-bold text-sm text-[var(--app-heading)]">
                 {copy.register.additionalDetails}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {fields.map((field) => {
+                {fields
+                  .filter((f) => {
+                    const key = f.fieldKey || f.key || f.id;
+                    if (isCarRental && carRentalKeySet.has(key)) return false;
+                    if (isTempoRental && tempoRentalKeySet.has(key)) return false;
+                    if (isHousekeeping && housekeepingKeySet.has(key)) return false;
+                    if (isBabyCaregiver && babyCaregiverKeySet.has(key)) return false;
+                    if (isSeniorCaregiver && seniorCaregiverKeySet.has(key)) return false;
+                    if (isTrade && tradeKeySet.has(key)) return false;
+                    return true;
+                  })
+                  .map((field) => {
                   const key = field.fieldKey || field.key || field.id;
                   const label =
                     lang === 'mr' && field.labelMr
@@ -423,6 +1880,51 @@ export function RegisterServicePage() {
                     );
                   }
 
+                  if (fType === 'boolean') {
+                    return (
+                      <div key={field.id} className="space-y-1.5">
+                        <label className="block text-xs font-semibold text-[var(--app-heading)]">
+                          {label} {required && <span className="text-[#ee6244]">*</span>}
+                        </label>
+                        <div className="grid grid-cols-2 gap-2">
+                          {[
+                            { txt: 'Yes', v: true },
+                            { txt: 'No', v: false },
+                          ].map((opt) => (
+                            <button
+                              key={opt.txt}
+                              type="button"
+                              onClick={() =>
+                                setExtraValues((prev) => ({ ...prev, [key]: opt.v }))
+                              }
+                              className={`py-2.5 rounded-[12px] border text-xs font-bold transition-colors ${
+                                val === opt.v
+                                  ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
+                                  : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)]'
+                              }`}
+                            >
+                              {opt.txt}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  if (fType === 'photo' || fType === 'document') {
+                    return (
+                      <ImageUploadField
+                        key={field.id}
+                        label={`${label}${required ? ' *' : ''}`}
+                        value={typeof val === 'string' ? val : ''}
+                        onChange={(url) =>
+                          setExtraValues((prev) => ({ ...prev, [key]: url }))
+                        }
+                        aspectClass="h-32"
+                      />
+                    );
+                  }
+
                   if (fType === 'checkbox') {
                     return (
                       <label
@@ -467,18 +1969,47 @@ export function RegisterServicePage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[var(--app-border)]">
           <ImageUploadField
-            label={copy.register.profilePhotoOptional}
+            label={
+              isCarRental
+                ? 'Driver Profile Photo *'
+                : isTempoRental
+                ? 'Owner / Driver Profile Photo *'
+                : isCareProfile || isTrade
+                ? 'Profile Photo *'
+                : copy.register.profilePhotoOptional
+            }
             value={profilePhoto}
             onChange={setProfilePhoto}
             aspectClass="h-32"
           />
-          <ImageUploadField
-            label={copy.register.shopPhotoOptional}
-            value={shopPhoto}
-            onChange={setShopPhoto}
-            aspectClass="h-32"
-          />
+          {!hasTermsStep && (
+            <ImageUploadField
+              label={copy.register.shopPhotoOptional}
+              value={shopPhoto}
+              onChange={setShopPhoto}
+              aspectClass="h-32"
+            />
+          )}
         </div>
+
+        {/* Terms & Conditions */}
+        {hasTermsStep && (
+          <label className="flex items-start gap-2.5 p-3.5 rounded-[14px] bg-[var(--app-soft)] border border-[var(--app-border)] text-xs text-[var(--app-heading)] cursor-pointer">
+            <input
+              type="checkbox"
+              required
+              checked={termsAccepted}
+              onChange={(e) => setTermsAccepted(e.target.checked)}
+              className="w-4 h-4 mt-0.5 accent-[#ee6244] shrink-0"
+            />
+            <span>
+              I agree to the <strong>Terms &amp; Conditions</strong> and confirm that all vehicle,
+              driver, and travel details provided are accurate. My verification status will remain{' '}
+              <strong>Pending</strong> until reviewed by the Admin.{' '}
+              <span className="text-[#ee6244]">*</span>
+            </span>
+          </label>
+        )}
 
         {/* Summary Card */}
         <div
@@ -497,7 +2028,7 @@ export function RegisterServicePage() {
             <p className="font-bold">
               {isFree
                 ? copy.register.freeHeading
-                : `${copy.register.paidHeading}: ${formatINR(subscriptionPrice)}`}
+                : `${isTrade ? 'Shop Setup Fee' : copy.register.paidHeading}: ${formatINR(subscriptionPrice)}`}
             </p>
             <p className="opacity-85 mt-0.5">
               {isFree ? copy.register.freeNote : copy.register.paidNote}
@@ -518,7 +2049,11 @@ export function RegisterServicePage() {
         >
           {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
           <span>
-            {isFree
+            {isHousekeeping
+              ? isFree
+                ? 'Create Profile'
+                : `Create Profile (${formatINR(subscriptionPrice)})`
+              : isFree
               ? copy.register.registerFree
               : `${copy.register.payAndRegister} (${formatINR(subscriptionPrice)})`}
           </span>

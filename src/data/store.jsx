@@ -568,13 +568,50 @@ export function StoreProvider({ children }) {
       runDbWrite(async () => {
         const target = dbRef.current.providers.find((p) => p.id === providerId);
         if (!target) return;
+        const isActive = status === 'active';
+        const isSettled =
+          target.paymentStatus === 'paid' ||
+          target.paymentStatus === 'free' ||
+          Number(target.subscriptionAmount || 0) === 0;
         await commitInBatches([
           {
             type: 'update',
             ref: doc(firestore, 'providers', providerId),
             data: {
               status,
-              isLive: status === 'active' && target.paymentStatus === 'paid',
+              profileStatus: isActive ? 'active' : 'inactive',
+              isLive: isActive && isSettled,
+              isAvailable: isActive,
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        ]);
+      }),
+    [runDbWrite]
+  );
+
+  const updateProviderVerificationStatus = useCallback(
+    (providerId, verificationStatus) =>
+      runDbWrite(async () => {
+        const target = dbRef.current.providers.find((p) => p.id === providerId);
+        if (!target) return;
+        const normalized =
+          verificationStatus === 'verified'
+            ? 'verified'
+            : verificationStatus === 'rejected'
+            ? 'rejected'
+            : 'pending';
+        await commitInBatches([
+          {
+            type: 'update',
+            ref: doc(firestore, 'providers', providerId),
+            data: {
+              verificationStatus: normalized,
+              isVerified: normalized === 'verified',
+              aadhaarVerified: normalized === 'verified',
+              verified: normalized === 'verified',
+              adminReviewed: normalized !== 'pending',
+              updatedAt: new Date().toISOString(),
             },
           },
         ]);
@@ -1210,6 +1247,7 @@ export function StoreProvider({ children }) {
         rejectProvider,
         requestProviderChanges,
         toggleProviderStatus,
+        updateProviderVerificationStatus,
         toggleProviderFeatured,
         logAadhaarView,
         saveCategory,

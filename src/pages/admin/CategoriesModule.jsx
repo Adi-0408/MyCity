@@ -26,13 +26,32 @@ import {
 } from 'lucide-react';
 import { useMyCityStore } from '../../data/store';
 import { AVAILABLE_ICON_NAMES, CategoryIcon } from '../../components/common/CategoryIcon';
+import { CAR_RENTAL_CANONICAL_FIELDS, isCarRentalService } from '../../lib/carRentalConfig';
+import { TEMPO_RENTAL_CANONICAL_FIELDS, isTempoRentalService } from '../../lib/tempoRentalConfig';
+import { HOUSEKEEPING_CANONICAL_FIELDS, isHousekeepingService } from '../../lib/housekeepingConfig';
+import { BABY_CAREGIVER_CANONICAL_FIELDS, isBabyCaregiverService } from '../../lib/babyCaregiverConfig';
+import { SENIOR_CAREGIVER_CANONICAL_FIELDS, isSeniorCaregiverService } from '../../lib/seniorCaregiverConfig';
+import { TRADE_SERVICE_CANONICAL_FIELDS, isTradeService } from '../../lib/tradeServiceConfig';
+
+function getCanonicalFieldsForCategory(cat) {
+  if (!cat || cat.type === 'job_ad') return [];
+  if (isCarRentalService(cat)) return CAR_RENTAL_CANONICAL_FIELDS;
+  if (isTempoRentalService(cat)) return TEMPO_RENTAL_CANONICAL_FIELDS;
+  if (isHousekeepingService(cat)) return HOUSEKEEPING_CANONICAL_FIELDS;
+  if (isBabyCaregiverService(cat)) return BABY_CAREGIVER_CANONICAL_FIELDS;
+  if (isSeniorCaregiverService(cat)) return SENIOR_CAREGIVER_CANONICAL_FIELDS;
+  if (isTradeService(cat)) return TRADE_SERVICE_CANONICAL_FIELDS;
+  return [];
+}
 
 const FIELD_TYPES = [
   { value: 'text', label: 'Short Text' },
   { value: 'number', label: 'Number' },
   { value: 'dropdown', label: 'Dropdown (Choices)' },
+  { value: 'multiselect', label: 'Multi-Select (Checkboxes)' },
   { value: 'boolean', label: 'Yes / No' },
   { value: 'photo', label: 'Photo Upload' },
+  { value: 'multi_photo', label: 'Multi Photo (4 Photos)' },
   { value: 'document', label: 'Document Upload' },
   { value: 'price_range', label: 'Price Range' },
   { value: 'date_range', label: 'Date Range' },
@@ -73,19 +92,75 @@ const QUICK_FIELD_PRESETS = [
 const STARTER_TEMPLATES = [
   {
     id: 'home_service',
-    title: 'Home Service',
-    subtitle: 'Plumber, Electrician, Painter, AC Repair',
+    title: 'Trade / Skilled Service (15 Services)',
+    subtitle: 'Electrician, Plumber, AC, CCTV, Solar, JCB...',
     icon: 'Wrench',
     color: '#9333EA',
     type: 'service_profile',
     subscriptionPrice: 199,
-    descriptionEn: 'Verified local home repair and maintenance professionals near you.',
+    descriptionEn: 'Verified local skilled technicians and trade professionals near you.',
     IconComponent: Wrench,
-    fields: [
-      { key: 'experience', labelEn: 'Experience (Years)', fieldType: 'text', required: true, showOnCard: true, options: [] },
-      { key: 'work_hours', labelEn: 'Work Hours / Day', fieldType: 'text', required: true, showOnCard: true, options: [] },
-      { key: 'visit_charge', labelEn: 'Visit / Base Charge (₹)', fieldType: 'number', required: false, showOnCard: true, options: [] },
-    ],
+    fields: TRADE_SERVICE_CANONICAL_FIELDS,
+  },
+  {
+    id: 'car_rental',
+    title: 'Four Wheeler / Car Rental',
+    subtitle: 'Car Brand, 4 Photos, Seating, Outstation',
+    icon: 'Car',
+    color: '#2563EB',
+    type: 'vehicle_service',
+    subscriptionPrice: 299,
+    descriptionEn: 'Four-wheeler rental cars and verified local/outstation drivers.',
+    IconComponent: Car,
+    fields: CAR_RENTAL_CANONICAL_FIELDS,
+  },
+  {
+    id: 'tempo_rental',
+    title: 'Tempo / Goods Transport',
+    subtitle: 'Load Capacity, 4 Photos, Shifting Services',
+    icon: 'Truck',
+    color: '#0369A1',
+    type: 'vehicle_service',
+    subscriptionPrice: 299,
+    descriptionEn: 'Tempo, pickup, truck and goods transport with house & commercial shifting.',
+    IconComponent: Car,
+    fields: TEMPO_RENTAL_CANONICAL_FIELDS,
+  },
+  {
+    id: 'housekeeping',
+    title: 'Housekeeping Service',
+    subtitle: 'Gender, Age, Work Details Checklist',
+    icon: 'Sparkles',
+    color: '#7C3AED',
+    type: 'service_profile',
+    subscriptionPrice: 0,
+    descriptionEn: 'Trusted local housekeeping and home cleaning professionals.',
+    IconComponent: Sparkles,
+    fields: HOUSEKEEPING_CANONICAL_FIELDS,
+  },
+  {
+    id: 'baby_caregiver',
+    title: 'Baby Caregivers',
+    subtitle: 'Newborn/Infant Care, Age Group, Work Type',
+    icon: 'Baby',
+    color: '#EC4899',
+    type: 'service_profile',
+    subscriptionPrice: 199,
+    descriptionEn: 'Experienced and caring local baby caregivers and nannies.',
+    IconComponent: Sparkles,
+    fields: BABY_CAREGIVER_CANONICAL_FIELDS,
+  },
+  {
+    id: 'senior_caregiver',
+    title: 'Senior & Patient Caregivers',
+    subtitle: 'Elderly Care, Bedridden Care, 24-Hr Care',
+    icon: 'HeartHandshake',
+    color: '#0D9488',
+    type: 'service_profile',
+    subscriptionPrice: 199,
+    descriptionEn: 'Compassionate elderly and patient caregivers for home and hospital support.',
+    IconComponent: Sparkles,
+    fields: SENIOR_CAREGIVER_CANONICAL_FIELDS,
   },
   {
     id: 'vehicle_service',
@@ -440,6 +515,80 @@ export function CategoriesModule() {
     setDraftFields((prev) => prev.filter((_, i) => i !== idx));
   };
 
+  const currentCanonicalFields = useMemo(
+    () => getCanonicalFieldsForCategory(draftCat),
+    [draftCat]
+  );
+
+  const handleLoadDefaultFields = () => {
+    if (currentCanonicalFields.length === 0) return;
+    setDraftFields((prev) => {
+      const existingKeys = new Set(prev.map((f) => f.key || f.fieldKey));
+      const toAdd = currentCanonicalFields
+        .filter((f) => !existingKeys.has(f.key))
+        .map((f, idx) => ({
+          id: `cf_${draftCat.id || 'new'}_${f.key}_${Date.now()}_${idx}`,
+          key: f.key,
+          fieldKey: f.key,
+          labelEn: f.labelEn,
+          labelMr: f.labelMr || '',
+          placeholderEn: f.placeholderEn || '',
+          fieldType: f.fieldType || 'text',
+          required: Boolean(f.required),
+          showOnCard: f.showOnCard !== false,
+          options: Array.isArray(f.options) ? f.options.map((o) => ({ ...o })) : [],
+          isCustomNew: false,
+        }));
+      return [...prev, ...toAdd];
+    });
+    setSavedToast(`Loaded ${currentCanonicalFields.length} default fields — click Save Changes to publish.`);
+    setTimeout(() => setSavedToast(''), 4000);
+  };
+
+  const emptyCanonicalCount = useMemo(
+    () =>
+      db.categories.filter((cat) => {
+        if (cat.type === 'job_ad') return false;
+        const hasFields = db.categoryFields.some((f) => f.categoryId === cat.id);
+        return !hasFields && getCanonicalFieldsForCategory(cat).length > 0;
+      }).length,
+    [db.categories, db.categoryFields]
+  );
+
+  const handleSyncAllDefaultFields = () => {
+    let synced = 0;
+    db.categories.forEach((cat) => {
+      if (cat.type === 'job_ad') return;
+      const existing = db.categoryFields.filter((f) => f.categoryId === cat.id);
+      const canonical = getCanonicalFieldsForCategory(cat);
+      if (existing.length > 0 || canonical.length === 0) return;
+      const fieldsPayload = canonical.map((f, idx) => ({
+        id: `cf_${cat.id}_${f.key}`,
+        key: f.key,
+        fieldKey: f.key,
+        labelEn: f.labelEn,
+        labelMr: f.labelMr || '',
+        placeholderEn: f.placeholderEn || '',
+        fieldType: f.fieldType || 'text',
+        required: Boolean(f.required),
+        showOnCard: f.showOnCard !== false,
+        options: Array.isArray(f.options) ? f.options.map((o) => ({ ...o })) : [],
+        order: idx + 1,
+      }));
+      saveCategory(cat, fieldsPayload);
+      synced += 1;
+      if (cat.id === selectedId) {
+        setDraftFields(fieldsPayload.map((f) => ({ ...f, isCustomNew: false })));
+      }
+    });
+    setSavedToast(
+      synced > 0
+        ? `Synced default form fields for ${synced} categories to Firestore.`
+        : 'All matching categories already have form fields.'
+    );
+    setTimeout(() => setSavedToast(''), 4000);
+  };
+
   const handleSave = (overrideStatus) => {
     if (!draftCat.nameEn?.trim()) {
       setSavedToast('Please enter a category name first.');
@@ -683,7 +832,17 @@ export function CategoriesModule() {
         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
           Select a service category to update its name, price, icon, or signup questions.
         </p>
-        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
+          {emptyCanonicalCount > 0 && (
+            <button
+              type="button"
+              onClick={handleSyncAllDefaultFields}
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold min-h-[42px] whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>Sync Default Fields ({emptyCanonicalCount})</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowPreviewMobile((v) => !v)}
@@ -1077,13 +1236,24 @@ export function CategoriesModule() {
                   Name, Mobile, Photo &amp; Address are already asked automatically.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => addField()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#9333EA]/25 hover:bg-[#9333EA]/35 border border-[#9333EA]/40 text-[#F5D0FE] font-bold"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Question
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {currentCanonicalFields.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleLoadDefaultFields}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-700 dark:text-emerald-200 font-bold"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> Load Default Fields ({currentCanonicalFields.length})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => addField()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#9333EA]/25 hover:bg-[#9333EA]/35 border border-[#9333EA]/40 text-[#F5D0FE] font-bold"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Question
+                </button>
+              </div>
             </div>
 
             {/* Quick Add Presets */}
