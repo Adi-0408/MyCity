@@ -7,30 +7,21 @@ import {
   Phone,
   Mail,
   Shield,
-  Wrench,
-  Zap,
-  Paintbrush,
-  Car,
-  Briefcase,
-  Truck,
   X,
   Lock,
+  ArrowRight,
+  Sparkles,
 } from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useMyCityStore } from '../../data/store';
-import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { CONFIG } from '../../data/config';
 import { BrandLogo } from './Navbar';
-import { MagneticButton } from '../common/MagneticButton';
+import sangliHeritage from '../../assets/sangli-heritage.jpg';
 
-const ORBIT_ICONS = [Wrench, Zap, Paintbrush, Car, Briefcase, Truck];
-
-export function DownloadFooterSection({ onScrollTo }) {
-  const { lang, t, tr } = useLanguage();
+export function DownloadFooterSection() {
+  const { t, tr } = useLanguage();
   const { db } = useMyCityStore();
-  const reducedMotion = usePrefersReducedMotion();
-
-  const [legalModal, setLegalModal] = useState(null); // 'privacy' | 'terms' | null
+  const [legalModal, setLegalModal] = useState(null);
 
   useEffect(() => {
     if (!legalModal) return;
@@ -44,286 +35,183 @@ export function DownloadFooterSection({ onScrollTo }) {
   return (
     <section
       id="download"
-      className="relative min-h-[82vh] bg-[#1B0642] text-[#FAF7FF] flex flex-col justify-between pt-24 pb-10 overflow-hidden"
+      className="relative pt-20 pb-12 bg-[#efeaf0]/70 overflow-hidden flex flex-col justify-between gap-16"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full flex-1 flex items-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Left: Headline, Store buttons, QR placeholder */}
-          <div className="lg:col-span-7 space-y-7 text-center lg:text-left">
-            <span className="inline-block px-3.5 py-1 rounded-full bg-[#E11D84]/15 text-[#E11D84] text-xs font-semibold uppercase tracking-wider">
+      {/* Subtle heritage bridge watermark across footer base */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute bottom-0 inset-x-0 h-52 opacity-40 overflow-hidden"
+      >
+        <img
+          src={sangliHeritage}
+          alt=""
+          className="w-full h-full object-cover object-bottom mix-blend-multiply"
+          style={{
+            maskImage: 'linear-gradient(to top, rgba(0,0,0,0.85) 20%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to top, rgba(0,0,0,0.85) 20%, transparent 100%)',
+          }}
+        />
+      </div>
+
+      <div className="relative z-10 w-full px-4 sm:px-6 lg:px-10 xl:px-12">
+        <div className="plum-hero-card rounded-[28px] p-8 sm:p-12 lg:p-14 text-white grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative overflow-hidden">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 420 260"
+            className="pointer-events-none absolute right-0 top-0 h-full w-[62%] opacity-35"
+            fill="none"
+          >
+            <circle cx="340" cy="240" r="120" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+            <circle cx="340" cy="240" r="180" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
+            <circle cx="170" cy="80" r="3.5" fill="#f06343" />
+          </svg>
+
+          <div className="relative z-10 lg:col-span-7 space-y-5 text-center lg:text-left">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/15 border border-white/20 text-[10.5px] font-bold uppercase tracking-[0.14em]">
+              <Sparkles className="w-3 h-3 text-[#f06343]" />
               {t.download.eyebrow}
             </span>
-
-            <h2 className="font-heading font-extrabold text-3xl sm:text-5xl leading-tight">
+            <h2 className="font-editorial font-extrabold text-3xl sm:text-5xl leading-[1.08]">
               {t.download.title}
             </h2>
-
-            <p className="text-sm sm:text-base text-[#FAF7FF]/75 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+            <p className="text-sm sm:text-base text-white/80 max-w-xl mx-auto lg:mx-0 leading-relaxed">
               {t.download.subtitle}
             </p>
-
-            {/* Store Buttons + Open Web App + QR Box */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
               <Link
                 to="/app"
-                className="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#f06343] to-[#e05234] text-white shadow-card hover:opacity-95 transition-opacity"
+                className="btn-shimmer inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#ee6244] hover:bg-[#da5235] text-white font-bold text-sm shadow-[0_10px_24px_-8px_rgba(238,98,68,0.52)] transition-all group"
               >
-                <Smartphone className="w-6 h-6 text-white" aria-hidden="true" />
-                <span className="text-left">
-                  <span className="block text-[10px] uppercase tracking-wider text-white/85 font-semibold">
-                    {t.download.instantAccess}
-                  </span>
-                  <span className="block font-heading font-bold text-sm leading-tight">
-                    {t.nav.openAppFull}
-                  </span>
-                </span>
+                <Smartphone className="w-4 h-4" />
+                <span>{t.nav.openAppFull}</span>
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </Link>
-
-              <MagneticButton
-                as="a"
+              <a
                 href={CONFIG.storeLinks.googlePlay}
-                className="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-[#FAF7FF] text-[#1B0642] shadow-card hover:bg-white transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white/12 hover:bg-white/22 border border-white/25 text-white font-bold text-sm transition-colors"
               >
-                <Smartphone className="w-6 h-6 text-[#10B981]" aria-hidden="true" />
-                <span className="text-left">
-                  <span className="block text-[10px] uppercase tracking-wider text-[#1B0642]/70 font-semibold">
-                    {t.download.playStoreSub}
-                  </span>
-                  <span className="block font-heading font-bold text-sm leading-tight">
-                    {t.download.playStoreTitle}
-                  </span>
-                </span>
-              </MagneticButton>
-
-              <MagneticButton
-                as="a"
-                href={CONFIG.storeLinks.appStore}
-                className="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-white/10 border border-white/20 text-[#FAF7FF] hover:bg-white/15 transition-colors"
-              >
-                <Smartphone className="w-6 h-6 text-[#E11D84]" aria-hidden="true" />
-                <span className="text-left">
-                  <span className="block text-[10px] uppercase tracking-wider text-white/70 font-semibold">
-                    {t.download.appStoreSub}
-                  </span>
-                  <span className="block font-heading font-bold text-sm leading-tight">
-                    {t.download.appStoreTitle}
-                  </span>
-                </span>
-              </MagneticButton>
-
-              {/* QR placeholder */}
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white/10 border border-white/15">
-                <div className="w-10 h-10 rounded-lg bg-[#FAF7FF] text-[#1B0642] flex items-center justify-center">
-                  <QrCode className="w-7 h-7" aria-hidden="true" />
+                {t.download.playStoreTitle}
+              </a>
+              <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-white/12 border border-white/20">
+                <div className="w-9 h-9 rounded-lg bg-white text-[#2e0a24] flex items-center justify-center">
+                  <QrCode className="w-6 h-6" />
                 </div>
                 <div className="text-left">
-                  <p className="text-[11px] font-semibold">{t.download.qrTitle}</p>
-                  <p className="text-[10px] text-white/60">{t.download.qrNote}</p>
+                  <p className="text-[11px] font-bold text-white">{t.download.qrTitle}</p>
+                  <p className="text-[10px] text-white/70">{t.download.qrNote}</p>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Right: Rotating category icon ring showcase */}
-          <div className="lg:col-span-5 hidden sm:flex items-center justify-center">
-            <div className="relative w-64 h-64 flex items-center justify-center">
-              {/* Soft radial glow & inner concentric ring */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-6 rounded-full bg-[#E11D84]/15 blur-2xl pointer-events-none"
+          {/* Right Arched Heritage Frame */}
+          <div className="relative z-10 lg:col-span-5 hidden lg:flex justify-end">
+            <div className="w-[300px] h-[230px] rounded-t-full overflow-hidden border-t border-x border-white/30 bg-[#ede3ef] shadow-2xl">
+              <img
+                src={sangliHeritage}
+                alt="Sangli heritage"
+                className="w-full h-full object-cover object-center"
+                style={{ filter: 'sepia(0.18) hue-rotate(285deg) saturate(0.95) contrast(1.06)' }}
               />
-              <div
-                aria-hidden="true"
-                className="absolute inset-8 rounded-full border border-white/10 pointer-events-none"
-              />
-              <div className="absolute inset-0 rounded-full border border-dashed border-[#E11D84]/35 animate-spin-slow">
-                {ORBIT_ICONS.map((Icon, i) => {
-                  const angle = (i / ORBIT_ICONS.length) * 360;
-                  return (
-                    <div
-                      key={i}
-                      className="absolute top-1/2 left-1/2 -ml-5 -mt-5"
-                      style={{
-                        transform: `rotate(${angle}deg) translate(128px) rotate(-${angle}deg)`,
-                      }}
-                    >
-                      <div className="w-10 h-10 rounded-full bg-[#4C1D95] border border-[#E11D84]/40 flex items-center justify-center text-[#E11D84] animate-spin-slow-reverse shadow">
-                        <Icon className="w-5 h-5" aria-hidden="true" />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <motion.div
-                whileHover={reducedMotion ? undefined : { scale: 1.06 }}
-                transition={{ type: 'spring', stiffness: 360, damping: 20 }}
-                className="w-20 h-20 rounded-2xl bg-[#E11D84] text-[#1B0642] flex items-center justify-center shadow-glow font-heading font-bold text-sm text-center p-2 cursor-default"
-              >
-                apnocity
-              </motion.div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Footer with explicit Admin Portal access */}
-      <footer className="max-w-7xl mx-auto px-4 sm:px-6 w-full mt-16 pt-8 border-t border-white/15">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8">
-          <div className="space-y-3">
-            <BrandLogo darkText={false} />
-            <p className="text-xs text-[#FAF7FF]/70 max-w-xs leading-relaxed">
-              {t.brandTagline}
-            </p>
-            <p className="text-xs font-semibold text-[#E11D84]">
-              {lang === 'mr' ? CONFIG.brand.madeInMr : lang === 'hi' ? CONFIG.brand.madeInHi : CONFIG.brand.madeIn}
-            </p>
-          </div>
-
-          <div className="space-y-2.5">
-            <h4 className="font-heading font-semibold text-sm text-[#FAF7FF]">{t.footer.quickLinks}</h4>
-            <ul className="space-y-1.5 text-xs text-[#FAF7FF]/75">
-              <li>
-                <Link to="/app" className="text-[#f06343] font-semibold hover:underline">
-                  {t.download.openWebApp}
-                </Link>
-              </li>
-              <li>
-                <Link to="/jobs" className="hover:text-[#E11D84]">
-                  {t.download.liveJobsAds}
-                </Link>
-              </li>
-              <li>
-                <Link to="/emergency" className="hover:text-[#E11D84]">
-                  {t.download.emergencySos}
-                </Link>
-              </li>
-              <li>
-                <button type="button" onClick={() => onScrollTo('hero')} className="hover:text-[#E11D84]">
-                  {t.nav.home}
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onScrollTo('how-it-works')} className="hover:text-[#E11D84]">
-                  {t.nav.howItWorks}
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onScrollTo('providers')} className="hover:text-[#E11D84]">
-                  {t.nav.providers}
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => onScrollTo('jobs')} className="hover:text-[#E11D84]">
-                  {t.nav.jobs}
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          <div className="space-y-2.5">
-            <h4 className="font-heading font-semibold text-sm text-[#FAF7FF]">{t.footer.legal}</h4>
-            <ul className="space-y-1.5 text-xs text-[#FAF7FF]/75">
-              <li>
-                <button type="button" onClick={() => setLegalModal('privacy')} className="hover:text-[#E11D84]">
-                  {t.footer.privacy}
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => setLegalModal('terms')} className="hover:text-[#E11D84]">
-                  {t.footer.terms}
-                </button>
-              </li>
-              <li className="flex items-center gap-1.5 pt-1">
-                <Phone className="w-3.5 h-3.5 text-[#10B981]" aria-hidden="true" />
-                <a href={CONFIG.contact.phoneHref} className="hover:text-[#E11D84]">
-                  {db.settings.supportPhone || CONFIG.contact.phone}
-                </a>
-              </li>
-              <li className="flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-[#E11D84]" aria-hidden="true" />
-                <a href={`mailto:${db.settings.supportEmail || CONFIG.contact.email}`} className="hover:text-[#E11D84]">
-                  {db.settings.supportEmail || CONFIG.contact.email}
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Admin Access Card inside Footer as requested */}
-          <div className="space-y-3">
-            <h4 className="font-heading font-semibold text-sm text-[#FAF7FF] flex items-center gap-1.5">
-              <Shield className="w-4 h-4 text-[#E11D84]" aria-hidden="true" />
-              <span>{t.footer.adminAccess}</span>
-            </h4>
-            <p className="text-xs text-[#FAF7FF]/70 leading-relaxed">
-              {t.footer.adminDesc}
-            </p>
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#E11D84] hover:text-[#1B0642] border border-white/20 text-xs font-bold text-[#FAF7FF] transition-colors"
-            >
-              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t.footer.adminAccess}</span>
-              <span className="opacity-75">({t.footer.adminHint})</span>
-            </Link>
-          </div>
+      {/* Footer Bar */}
+      <footer className="relative z-10 w-full px-4 sm:px-6 lg:px-10 xl:px-12 border-t border-[#dfd5e1] pt-7 flex flex-col sm:flex-row flex-wrap items-center justify-between gap-4 text-xs text-[#5d4c5b]">
+        <div className="flex items-center gap-3">
+          <BrandLogo darkText />
+          <span className="hidden sm:inline text-[#c9bccb]">|</span>
+          <span className="hidden sm:inline font-medium">
+            {t.footer?.tagline || 'Sangli Local Services & Jobs'}
+          </span>
         </div>
 
-        <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#FAF7FF]/55">
-          <p>© {new Date().getFullYear()} apnocity. {t.footer.rights}</p>
-          <p>{lang === 'mr' ? CONFIG.brand.regionMr : lang === 'hi' ? CONFIG.brand.regionHi : CONFIG.brand.region}</p>
+        <div className="flex flex-wrap items-center justify-center gap-5 font-semibold">
+          {db.settings?.supportPhone && (
+            <a
+              href={`tel:${db.settings.supportPhone}`}
+              className="inline-flex items-center gap-1.5 hover:text-[#2e0a24] transition-colors"
+            >
+              <Phone className="w-3.5 h-3.5 text-[#ee6244]" />
+              {db.settings.supportPhone}
+            </a>
+          )}
+          <a
+            href={`mailto:${db.settings?.supportEmail || 'support@mycitysangli.in'}`}
+            className="inline-flex items-center gap-1.5 hover:text-[#2e0a24] transition-colors"
+          >
+            <Mail className="w-3.5 h-3.5 text-[#ee6244]" />
+            Support
+          </a>
+          <button
+            type="button"
+            onClick={() => setLegalModal('privacy')}
+            className="inline-flex items-center gap-1 hover:text-[#2e0a24] transition-colors"
+          >
+            <Shield className="w-3.5 h-3.5" />
+            Privacy
+          </button>
+          <button
+            type="button"
+            onClick={() => setLegalModal('terms')}
+            className="hover:text-[#2e0a24] transition-colors"
+          >
+            Terms
+          </button>
+          <Link
+            to="/admin"
+            className="inline-flex items-center gap-1 text-[#3d0e31] font-bold hover:text-[#ee6244] transition-colors"
+          >
+            <Lock className="w-3.5 h-3.5" />
+            Admin
+          </Link>
         </div>
       </footer>
 
-      {/* Privacy Policy / Terms Modal synced live with Admin CMS */}
       <AnimatePresence>
         {legalModal && (
           <motion.div
-            initial={reducedMotion ? { opacity: 1 } : { opacity: 0 }}
+            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setLegalModal(null);
-            }}
-            className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+            exit={{ opacity: 0 }}
+            onClick={() => setLegalModal(null)}
+            className="fixed inset-0 z-[100] bg-[#2e0a24]/45 backdrop-blur-sm flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="legal-modal-title"
           >
             <motion.div
-              initial={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.95, y: 12 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
-              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full max-w-lg rounded-[20px] bg-[#FAF7FF] text-[#1B0642] p-6 shadow-2xl space-y-4"
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg rounded-[24px] border border-[#e3dae4] bg-white text-[#2b1e28] p-6 space-y-4 shadow-2xl"
             >
-              <div className="flex items-center justify-between gap-4 border-b border-[#1B0642]/10 pb-3">
-                <h3 id="legal-modal-title" className="font-heading font-bold text-lg">
-                  {legalModal === 'privacy' ? t.footer.privacy : t.footer.terms}
+              <div className="flex items-center justify-between border-b border-[#eee7ef] pb-3">
+                <h3 className="font-editorial font-bold text-xl text-[#2e0a24]">
+                  {legalModal === 'privacy' ? 'Privacy Policy' : 'Terms of Service'}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setLegalModal(null)}
-                  aria-label={t.footer.close}
-                  className="p-1.5 rounded-lg hover:bg-[#1B0642]/10 transition-colors"
+                  aria-label="Close"
+                  className="p-1.5 rounded-full bg-[#f8f4f9] hover:bg-[#efeaf0] text-[#2e0a24]"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
-              <p className="text-sm text-[#1B0642]/80 leading-relaxed whitespace-pre-line">
+              <p className="text-sm text-[#574555] leading-relaxed whitespace-pre-line max-h-[60vh] overflow-y-auto">
                 {legalModal === 'privacy'
-                  ? tr(db.settings.privacyEn, db.settings.privacyMr)
-                  : tr(db.settings.termsEn, db.settings.termsMr)}
+                  ? tr(
+                      db.settings?.privacyEn || 'ApnoCity protects your account data and contact details.',
+                      db.settings?.privacyMr
+                    )
+                  : tr(
+                      db.settings?.termsEn || 'Use ApnoCity responsibly for local services and verified job listings.',
+                      db.settings?.termsMr
+                    )}
               </p>
-              <div className="flex justify-end pt-2">
-                <button
-                  type="button"
-                  onClick={() => setLegalModal(null)}
-                  className="px-5 py-2 rounded-full bg-[#1B0642] hover:bg-[#4C1D95] text-[#FAF7FF] text-xs font-semibold transition-colors"
-                >
-                  {t.footer.close}
-                </button>
-              </div>
             </motion.div>
           </motion.div>
         )}

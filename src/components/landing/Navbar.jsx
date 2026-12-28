@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Menu, X, Globe, Download, Smartphone } from 'lucide-react';
+import { Menu, X, Globe, Smartphone, ArrowUpRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useLanguage } from '../../hooks/useLanguage';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
-import { MagneticButton } from '../common/MagneticButton';
 import apnocityLogo from '../../assets/apnocity-logo.png';
 
 export function BrandLogo({ darkText = true }) {
@@ -12,26 +11,27 @@ export function BrandLogo({ darkText = true }) {
       <img
         src={apnocityLogo}
         alt="apnocity"
-        className="w-9 h-9 rounded-[11px] object-cover shrink-0 shadow-[0_6px_18px_-6px_rgba(124,58,237,0.55)] ring-1 ring-[#7C3AED]/30 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3"
+        className="w-8 h-8 rounded-[10px] object-cover shrink-0 shadow-[0_6px_14px_-4px_rgba(238,98,68,0.45)] transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3"
       />
-      <span className={`font-heading font-bold text-lg tracking-tight ${darkText ? 'text-[#1B0642]' : 'text-white'}`}>
-        Apno
-        <span className="bg-gradient-to-r from-[#FF9E00] via-[#FF2E93] to-[#9333EA] bg-clip-text text-transparent">
-          city
-        </span>
+      <span
+        className={`font-editorial font-extrabold text-[18px] tracking-[-0.02em] leading-none ${
+          darkText ? 'text-[#2e0a24]' : 'text-white'
+        }`}
+      >
+        Apnocity
       </span>
     </span>
   );
 }
 
 export function Navbar({ onScrollTo, activeSectionId = 'hero' }) {
-  const { lang, toggleLang, t } = useLanguage();
+  const { toggleLang, t } = useLanguage();
   const reducedMotion = usePrefersReducedMotion();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 28);
+    const onScroll = () => setScrolled(window.scrollY > 30);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -51,29 +51,36 @@ export function Navbar({ onScrollTo, activeSectionId = 'hero' }) {
   };
 
   return (
-    <header
-      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? 'bg-[#FAF7FF]/95 backdrop-blur-xl shadow-[0_10px_30px_-10px_rgba(27,6,66,0.16)] py-2.5 border-b border-[#1B0642]/10'
-          : 'bg-[#FAF7FF]/90 backdrop-blur-md py-4 border-b border-transparent'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
-        <a
-          href="#hero"
-          onClick={(e) => {
-            e.preventDefault();
-            handleLink('hero');
-          }}
-          className="shrink-0"
-          aria-label="apnocity"
-        >
-          <BrandLogo />
-        </a>
+    <header className="fixed top-3 inset-x-0 z-50 px-3 sm:px-6 pointer-events-none">
+      <div
+        className={`pointer-events-auto w-full rounded-full border transition-[background-color,border-color,box-shadow] duration-150 flex items-center justify-between gap-2 sm:gap-4 px-4 sm:px-6 py-2 ${
+          scrolled
+            ? 'bg-white/95 backdrop-blur-xl border-[#d8ccd9] shadow-[0_14px_34px_-14px_rgba(46,10,36,0.22)]'
+            : 'bg-white/88 backdrop-blur-lg border-[#e3dae4] shadow-[0_8px_22px_-12px_rgba(46,10,36,0.12)]'
+        }`}
+      >
+        {/* Left: Brand + Live City Dot */}
+        <div className="flex items-center gap-3 shrink-0">
+          <a
+            href="#hero"
+            onClick={(e) => {
+              e.preventDefault();
+              handleLink('hero');
+            }}
+            aria-label="apnocity"
+          >
+            <BrandLogo darkText />
+          </a>
+          <span aria-hidden="true" className="hidden md:block h-4 w-px bg-[#e3dae4]" />
+          <span className="hidden md:inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#245320]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2f7d24] animate-pulse" />
+            Sangli
+          </span>
+        </div>
 
-        {/* Desktop navigation with animated active indicator */}
+        {/* Center: Clean Editorial Nav */}
         <nav
-          className="relative isolate hidden lg:flex items-center gap-1.5 px-2 py-1 rounded-full bg-[#1B0642]/[0.045] border border-[#1B0642]/10"
+          className="hidden lg:flex items-center gap-1"
           aria-label={t.nav.mainNav}
         >
           {navItems.map((item) => {
@@ -85,77 +92,74 @@ export function Navbar({ onScrollTo, activeSectionId = 'hero' }) {
                 key={item.id}
                 type="button"
                 onClick={() => handleLink(item.id)}
-                className={`relative px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
-                  isActive ? 'text-[#1B0642] font-semibold' : 'text-[#1B0642]/75 hover:text-[#1B0642]'
+                className={`relative px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap ${
+                  isActive ? 'text-white' : 'text-[#4f3c4d] hover:text-[#2e0a24]'
                 }`}
               >
                 {isActive && (
                   <motion.span
-                    layoutId="navbar-active-pill"
+                    layoutId="masthead-active-pill"
                     transition={
                       reducedMotion
                         ? { duration: 0 }
-                        : { type: 'spring', stiffness: 380, damping: 32 }
+                        : { type: 'spring', stiffness: 700, damping: 44, mass: 0.55 }
                     }
-                    className="absolute inset-0 rounded-full bg-white shadow-[0_2px_10px_-2px_rgba(27,6,66,0.14)] border border-[#1B0642]/10 z-0"
+                    className="absolute inset-0 rounded-full bg-[#3d0e31] shadow-[0_4px_12px_-4px_rgba(61,14,49,0.5)]"
                   />
                 )}
-                <span className="relative z-10">{item.label}</span>
+                <span className="relative z-10 inline-flex items-center gap-1.5">
+                  {isActive && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#ee6244]" />
+                  )}
+                  {item.label}
+                </span>
               </button>
             );
           })}
         </nav>
 
-        {/* Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* Right: Language + Open App CTA */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={toggleLang}
             aria-label={`Switch language to ${t.switchLabel}`}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#1B0642]/15 bg-white/85 hover:bg-white hover:border-[#E11D84]/50 text-xs sm:text-sm font-semibold text-[#1B0642] transition-all shadow-sm whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-[#f8f4f9] hover:bg-[#efeaf0] border border-[#e3dae4] text-[11px] font-bold text-[#2e0a24] transition-colors whitespace-nowrap"
           >
-            <Globe className="w-3.5 h-3.5 text-[#E11D84]" aria-hidden="true" />
+            <Globe className="w-3.5 h-3.5 text-[#ee6244]" aria-hidden="true" />
             <span>{t.langName}</span>
           </button>
 
           <a
             href="/app"
-            className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#3d0e31] to-[#5d1d4a] hover:from-[#4e133e] hover:to-[#6d2357] text-white font-semibold text-sm shadow-sm transition-colors whitespace-nowrap"
+            className="btn-shimmer hidden sm:inline-flex items-center gap-1.5 pl-4 pr-3 py-1.5 rounded-full bg-[#3d0e31] hover:bg-[#521642] text-white font-bold text-xs shadow-[0_6px_16px_-6px_rgba(61,14,49,0.5)] transition-all group whitespace-nowrap"
           >
-            <Smartphone className="w-4 h-4 text-[#f06343]" aria-hidden="true" />
+            <Smartphone className="w-3.5 h-3.5 text-[#f06343]" aria-hidden="true" />
             <span>{t.nav.openApp}</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-white/75 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </a>
-
-          <MagneticButton
-            type="button"
-            onClick={() => handleLink('download')}
-            className="btn-shimmer hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E11D84] hover:bg-[#BE185D] text-[#1B0642] font-semibold text-sm shadow-sm transition-colors whitespace-nowrap"
-          >
-            <Download className="w-4 h-4" aria-hidden="true" />
-            <span>{t.nav.getApp}</span>
-          </MagneticButton>
 
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="lg:hidden p-2 rounded-xl border border-[#1B0642]/15 bg-white/80 text-[#1B0642] transition-colors hover:bg-white"
+            className="lg:hidden p-2 rounded-full bg-[#f8f4f9] border border-[#e3dae4] text-[#2e0a24]"
             aria-label={mobileOpen ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={mobileOpen}
           >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
-      {/* Animated Mobile Menu Drawer */}
+      {/* Floating Mobile Menu Card */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
-            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="lg:hidden border-t border-[#1B0642]/10 bg-[#FAF7FF]/95 backdrop-blur-xl px-4 py-4 space-y-1.5 shadow-lg"
+            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.98 }}
+            transition={{ duration: 0.2 }}
+            className="pointer-events-auto lg:hidden w-full mt-2.5 rounded-[24px] border border-[#dfd5e1] bg-white/98 backdrop-blur-xl p-4 space-y-1.5 shadow-[0_20px_50px_-16px_rgba(46,10,36,0.22)]"
           >
             {navItems.map((item) => {
               const isActive = activeSectionId === item.id;
@@ -164,31 +168,24 @@ export function Navbar({ onScrollTo, activeSectionId = 'hero' }) {
                   key={item.id}
                   type="button"
                   onClick={() => handleLink(item.id)}
-                  className={`block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                  className={`flex w-full items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[#1B0642] text-[#FAF7FF]'
-                      : 'text-[#1B0642] hover:bg-[#1B0642]/5'
+                      ? 'bg-[#3d0e31] text-white'
+                      : 'text-[#311f2e] hover:bg-[#f5eff6]'
                   }`}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {isActive && <span className="w-2 h-2 rounded-full bg-[#ee6244]" />}
                 </button>
               );
             })}
             <a
               href="/app"
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#3d0e31] to-[#5d1d4a] text-white font-semibold text-sm shadow-sm"
+              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-[#ee6244] text-white font-bold text-sm"
             >
-              <Smartphone className="w-4 h-4 text-[#f06343]" aria-hidden="true" />
-              <span>{t.nav.openApp}</span>
+              <Smartphone className="w-4 h-4" />
+              <span>{t.nav.openAppFull}</span>
             </a>
-            <button
-              type="button"
-              onClick={() => handleLink('download')}
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#E11D84] text-[#1B0642] font-semibold text-sm shadow-sm"
-            >
-              <Download className="w-4 h-4" aria-hidden="true" />
-              <span>{t.nav.getApp}</span>
-            </button>
           </motion.div>
         )}
       </AnimatePresence>

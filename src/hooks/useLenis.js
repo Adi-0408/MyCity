@@ -16,11 +16,12 @@ export function useLenis(enabled = true) {
     if (!enabled) return;
 
     const lenis = new Lenis({
-      duration: 0.95,
+      duration: 1.25,
+      lerp: 0.085,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      wheelMultiplier: 0.95,
-      touchMultiplier: 1.4,
+      wheelMultiplier: 0.68,
+      touchMultiplier: 1.0,
     });
 
     lenisRef.current = lenis;

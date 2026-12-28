@@ -11,14 +11,18 @@ export function useActiveSection(sectionIds) {
       const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
       setScrollProgress(Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)));
 
-      const viewportMid = scrollTop + window.innerHeight * 0.42;
+      const viewportProbe = scrollTop + window.innerHeight * 0.32;
       let currentIdx = 0;
-      sectionIds.forEach((id, idx) => {
-        const el = document.getElementById(id);
-        if (el && el.offsetTop <= viewportMid) {
-          currentIdx = idx;
-        }
-      });
+      if (scrollTop + window.innerHeight >= doc.scrollHeight - 60) {
+        currentIdx = Math.max(0, sectionIds.length - 1);
+      } else {
+        sectionIds.forEach((id, idx) => {
+          const el = document.getElementById(id);
+          if (el && el.offsetTop <= viewportProbe) {
+            currentIdx = idx;
+          }
+        });
+      }
       setActiveIndex(currentIdx);
     };
 

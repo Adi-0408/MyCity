@@ -1,151 +1,130 @@
-import { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { FileText, CreditCard, IndianRupee, ShieldCheck, UserCheck, ArrowRight, Pause, Play } from 'lucide-react';
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
+import {
+  FileText,
+  CreditCard,
+  IndianRupee,
+  ShieldCheck,
+  UserCheck,
+  ArrowRight,
+} from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useMyCityStore } from '../../data/store';
 import { CONFIG } from '../../data/config';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
-import { MagneticButton } from '../common/MagneticButton';
-
-gsap.registerPlugin(ScrollTrigger);
 
 const NODE_ICONS = [FileText, CreditCard, IndianRupee, ShieldCheck, UserCheck];
+const NODE_TINTS = [
+  'bg-[#f8e4e6] text-[#7a1f3d]',
+  'bg-[#faeadd] text-[#8c471b]',
+  'bg-[#ece6f5] text-[#4c2d73]',
+  'bg-[#e3efe0] text-[#245320]',
+  'bg-white/15 text-white',
+];
 
 export function ProvidersSection({ onScrollTo }) {
   const { t, tr } = useLanguage();
   const { db } = useMyCityStore();
   const reducedMotion = usePrefersReducedMotion();
-  const sectionRef = useRef(null);
-  const lineRef = useRef(null);
-  const [marqueePaused, setMarqueePaused] = useState(false);
 
-  // Merge static marquee chips with any new categories added via Admin Panel
-  const adminChips = db.categories
-    .filter((c) => c.status === 'published' && c.type !== 'job_ad')
-    .map((c) => ({ key: c.id, en: c.nameEn, mr: c.nameMr, hi: c.nameHi }));
-
-  const row1Base = [
-    ...adminChips,
-    ...CONFIG.professionMarqueeRow1.filter(
-      (chip) => !adminChips.some((a) => a.en.toLowerCase() === chip.en.toLowerCase())
-    ),
-  ];
-  const row2Base = CONFIG.professionMarqueeRow2;
-
-  useEffect(() => {
-    if (reducedMotion) return;
-
-    const ctx = gsap.context(() => {
-      if (lineRef.current) {
-        gsap.fromTo(
-          lineRef.current,
-          { scaleX: 0 },
-          {
-            scaleX: 1,
-            duration: 0.4,
-            ease: 'power3.out',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 85%',
-              once: true,
-            },
-          }
-        );
-      }
-    }, sectionRef);
-
-    return () => ctx.revert();
-  }, [reducedMotion]);
+  const allChips = useMemo(() => {
+    const adminChips = db.categories
+      .filter((c) => c.status === 'published' && c.type !== 'job_ad')
+      .map((c) => ({ key: c.id, en: c.nameEn, mr: c.nameMr, hi: c.nameHi }));
+    return [
+      ...adminChips,
+      ...CONFIG.professionMarqueeRow1.filter(
+        (chip) => !adminChips.some((a) => a.en.toLowerCase() === chip.en.toLowerCase())
+      ),
+      ...CONFIG.professionMarqueeRow2.filter(
+        (chip) => !adminChips.some((a) => a.en.toLowerCase() === chip.en.toLowerCase())
+      ),
+    ];
+  }, [db.categories]);
 
   return (
-    <section
-      id="providers"
-      ref={sectionRef}
-      className="relative min-h-screen py-20 sm:py-24 flex flex-col justify-center bg-[#FAF7FF] overflow-hidden bg-grain"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full space-y-12">
+    <section id="providers" className="relative py-20 sm:py-24 bg-[#f7f4f7] overflow-hidden">
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 space-y-12">
         {/* Header */}
-        <div className="max-w-2xl space-y-3">
-          <span className="inline-block px-3.5 py-1 rounded-full bg-[#10B981]/15 text-[#059669] text-xs font-semibold uppercase tracking-wider">
-            {t.providers.eyebrow}
-          </span>
-          <h2 className="font-heading font-bold text-3xl sm:text-4xl lg:text-5xl text-[#1B0642] leading-tight">
-            {t.providers.title}
-          </h2>
-          <p className="text-sm sm:text-base text-[#1B0642]/75 leading-relaxed">
-            {t.providers.subtitle}
-          </p>
-        </div>
-
-        {/* 5-Node Horizontal Timeline (responsive grid on mobile) */}
-        <div className="relative pt-2">
-          {/* Animated horizontal connector on desktop */}
-          <div
-            aria-hidden="true"
-            className="hidden lg:block absolute top-11 left-[8%] right-[8%] h-[3px] bg-[#1B0642]/10 rounded-full overflow-hidden"
-          >
-            <div ref={lineRef} className="w-full h-full bg-gradient-to-r from-[#1B0642] via-[#E11D84] to-[#10B981] origin-left" />
+        <motion.div
+          initial={reducedMotion ? false : { opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          className="flex flex-col lg:flex-row lg:items-end justify-between gap-6"
+        >
+          <div className="max-w-2xl space-y-2.5">
+            <div className="flex items-center gap-3">
+              <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#245320] px-2.5 py-0.5 rounded-full bg-[#e3efe0] border border-[#c4dfc0]">
+                {t.providers.eyebrow}
+              </span>
+              <span aria-hidden="true" className="h-px w-16 bg-[#d6cad9]" />
+            </div>
+            <h2 className="font-editorial font-extrabold text-3xl sm:text-4xl lg:text-[44px] leading-[1.1] text-[#2e0a24]">
+              {t.providers.title}
+            </h2>
+            <p className="text-sm sm:text-base text-[#5d4c5b] leading-relaxed">
+              {t.providers.subtitle}
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
+          <a
+            href="/join-service"
+            className="btn-shimmer self-start lg:self-auto inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#3d0e31] hover:bg-[#521642] text-white font-bold text-sm shadow-[0_8px_20px_-6px_rgba(61,14,49,0.5)] hover:-translate-y-0.5 transition-all group shrink-0"
+          >
+            <span>{t.providers.cta}</span>
+            <ArrowRight className="w-4 h-4 text-[#f06343] transition-transform group-hover:translate-x-1" />
+          </a>
+        </motion.div>
+
+        {/* 5-Node Editorial Timeline */}
+        <div className="relative">
+          <div
+            aria-hidden="true"
+            className="hidden lg:block absolute top-11 left-[8%] right-[8%] h-[2px] bg-gradient-to-r from-[#dfd5e1] via-[#ee6244]/60 to-[#3d0e31]"
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {t.providers.nodes.map((node, idx) => {
-              const Icon = NODE_ICONS[idx];
+              const Icon = NODE_ICONS[idx] || FileText;
               const isFinal = idx === 4;
               return (
                 <motion.div
                   key={node.title}
                   initial={reducedMotion ? false : { opacity: 0, y: 18 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.35, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
-                  className={`provider-node-card group relative rounded-[20px] p-5 border transition-all duration-300 hover:-translate-y-1 hover:shadow-card ${
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.35, delay: idx * 0.05 }}
+                  className={`rounded-[20px] p-5 transition-all ${
                     isFinal
-                      ? 'bg-[#1B0642] text-[#FAF7FF] border-[#1B0642]'
-                      : 'bg-white text-[#1B0642] border-[#1B0642]/10 hover:border-[#E11D84]/40 shadow-soft'
+                      ? 'plum-hero-card text-white border border-transparent hover:-translate-y-1.5'
+                      : 'editorial-card text-[#2e0a24]'
                   }`}
                 >
-                  {/* Animated Icon Badge */}
                   <div className="flex items-center justify-between mb-4">
-                    <motion.div
-                      whileHover={reducedMotion ? undefined : { scale: 1.08, rotate: idx === 2 ? 18 : 0 }}
-                      className={`w-11 h-11 rounded-2xl flex items-center justify-center relative overflow-hidden ${
-                        isFinal
-                          ? 'bg-[#10B981] text-[#1B0642]'
-                          : idx === 2
-                          ? 'bg-[#E11D84]/20 text-[#BE185D]'
-                          : idx === 3
-                          ? 'bg-[#10B981]/15 text-[#059669]'
-                          : 'bg-[#1B0642]/10 text-[#1B0642]'
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center ${NODE_TINTS[idx]}`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <span
+                      className={`text-[11px] font-extrabold tabular-nums ${
+                        isFinal ? 'text-[#e3efe0]' : 'text-[#8e7d8c]'
                       }`}
                     >
-                      <Icon className="w-5 h-5" aria-hidden="true" />
-                      {/* Subtle ID scanner sweep for step 2 */}
-                      {idx === 1 && !reducedMotion && (
-                        <motion.span
-                          aria-hidden="true"
-                          animate={{ y: [-18, 18, -18] }}
-                          transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
-                          className="absolute inset-x-0 h-[2px] bg-[#E11D84]"
-                        />
-                      )}
-                    </motion.div>
-
-                    {isFinal ? (
-                      <span className="px-2.5 py-1 rounded-full bg-[#10B981]/20 text-[#10B981] text-[11px] font-bold flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-                        {t.providers.nodeActiveBadge}
-                      </span>
-                    ) : (
-                      <span className="font-heading font-bold text-xs text-[#1B0642]/35">
-                        0{idx + 1}
-                      </span>
-                    )}
+                      {isFinal ? `● ${t.providers.nodeActiveBadge}` : `0${idx + 1}`}
+                    </span>
                   </div>
-
-                  <h3 className="font-heading font-semibold text-base">{node.title}</h3>
-                  <p className={`text-xs mt-1.5 leading-relaxed ${isFinal ? 'text-[#FAF7FF]/80' : 'text-[#1B0642]/70'}`}>
+                  <h3
+                    className={`font-editorial font-bold text-base ${
+                      isFinal ? 'text-white' : 'text-[#2e0a24]'
+                    }`}
+                  >
+                    {node.title}
+                  </h3>
+                  <p
+                    className={`text-xs mt-1.5 leading-relaxed ${
+                      isFinal ? 'text-white/80' : 'text-[#614f5f]'
+                    }`}
+                  >
                     {node.desc}
                   </p>
                 </motion.div>
@@ -154,78 +133,38 @@ export function ProvidersSection({ onScrollTo }) {
           </div>
         </div>
 
-        {/* Centered category showcase keeps every profession readable. */}
-        <div className="profession-showcase" data-paused={marqueePaused} data-testid="profession-showcase">
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-6">
-            <h3 className="font-heading font-bold text-lg sm:text-xl text-[#1B0642]">
-              {t.providers.popularProfessions}
+        {/* Clean Directory Chip Card */}
+        <motion.div
+          initial={reducedMotion ? false : { opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          className="bg-white border border-[#e3dae4] rounded-[24px] p-6 sm:p-8 shadow-[0_6px_24px_-12px_rgba(46,10,36,0.08)] space-y-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eee7ef] pb-4">
+            <h3 className="font-editorial font-bold text-xl text-[#2e0a24]">
+              {t.providers.marqueeTitle}
             </h3>
             <button
               type="button"
-              onClick={() => setMarqueePaused((p) => !p)}
-              aria-label={marqueePaused ? t.providers.playCategories : t.providers.pauseCategories}
-              aria-pressed={marqueePaused}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#1B0642]/15 text-[11px] font-semibold text-[#1B0642]/75 hover:text-[#1B0642] hover:border-[#E11D84]/50 transition-colors shadow-sm"
+              onClick={() => onScrollTo?.('download')}
+              className="text-xs font-bold text-[#ee6244] hover:text-[#c94227] inline-flex items-center gap-1 transition-colors"
             >
-              {marqueePaused ? (
-                <>
-                  <Play className="w-3 h-3 text-[#10B981]" aria-hidden="true" />
-                  <span>{t.providers.playShort}</span>
-                </>
-              ) : (
-                <>
-                  <Pause className="w-3 h-3 text-[#E11D84]" aria-hidden="true" />
-                  <span>{t.providers.pauseShort}</span>
-                </>
-              )}
+              <span>Explore All</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
-
-          <div className="relative z-10 space-y-3">
-            <div
-              className="profession-chip-row flex flex-wrap justify-center gap-2.5 sm:gap-3"
-            >
-              {row1Base.map((chip, i) => (
-                <span
-                  key={`r1-${chip.key}-${i}`}
-                  style={{ animationDelay: `${i * -0.38}s` }}
-                  className="profession-chip px-4 py-2 rounded-full bg-white border border-[#1B0642]/15 hover:border-[#E11D84] text-xs sm:text-sm font-semibold text-[#1B0642] shadow-sm transition-colors whitespace-nowrap"
-                >
-                  {tr(chip.en, chip.mr, chip.hi)}
-                </span>
-              ))}
-            </div>
-
-            <div
-              className="profession-chip-row flex flex-wrap justify-center gap-2.5 sm:gap-3"
-            >
-              {row2Base.map((chip, i) => (
-                <span
-                  key={`r2-${chip.key}-${i}`}
-                  style={{ animationDelay: `${(i + 2) * -0.38}s` }}
-                  className="profession-chip px-4 py-2 rounded-full bg-[#1B0642] hover:bg-[#4C1D95] text-[#FAF7FF] text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap"
-                >
-                  {tr(chip.en, chip.mr, chip.hi)}
-                </span>
-              ))}
-            </div>
+          <div className="flex flex-wrap gap-2.5">
+            {allChips.map((chip, idx) => (
+              <motion.span
+                key={`${chip.key || chip.en}-${idx}`}
+                whileHover={reducedMotion ? undefined : { y: -3, scale: 1.03 }}
+                className="cursor-default px-4 py-2 rounded-full bg-[#f8f4f9] hover:bg-[#3d0e31] border border-[#e3dae4] hover:border-[#3d0e31] text-[#2e0a24] hover:text-white text-xs sm:text-sm font-semibold transition-colors"
+              >
+                {tr(chip.en, chip.mr, chip.hi)}
+              </motion.span>
+            ))}
           </div>
-        </div>
-
-        {/* Dynamic Category Note + Join Professional CTA */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-6 rounded-[20px] bg-white border border-[#1B0642]/10 shadow-soft">
-          <p className="text-sm sm:text-base font-medium text-[#1B0642]/85 text-center sm:text-left">
-            {t.providers.marqueeNote}
-          </p>
-          <MagneticButton
-            type="button"
-            onClick={() => onScrollTo('download')}
-            className="btn-shimmer w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#E11D84] hover:bg-[#BE185D] text-[#1B0642] font-bold text-sm shadow-sm transition-colors whitespace-nowrap"
-          >
-            <span>{t.providers.cta}</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </MagneticButton>
-        </div>
+        </motion.div>
       </div>
     </section>
   );
