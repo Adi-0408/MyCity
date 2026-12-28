@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
+import { getRegistrationLabels } from '@/i18n/registrationTranslations';
 import { getLocationDisplayName } from '@/i18n/localizeHelpers';
 import { fetchCategoryFields, fetchServiceById } from '@/data/repositories/catalogRepo';
 import { registerServiceProvider } from '@/data/repositories/providerRepo';
@@ -75,6 +76,7 @@ export function RegisterServicePage() {
   const selectedCity = useAppStore((s) => s.selectedCity);
   const pushToast = useAppStore((s) => s.pushToast);
   const copy = getAppCopy(lang);
+  const L = getRegistrationLabels(lang);
 
   const cachedService = useMemo(
     () => services.find((s) => s.id === serviceId) || null,
@@ -887,7 +889,7 @@ export function RegisterServicePage() {
               {formatINR(subscriptionPrice)}
             </span>
             <span className="block text-[10px] font-semibold uppercase tracking-wide text-white/80 mt-1">
-              {isTrade ? 'Shop Setup Fee' : hasTermsStep ? 'Subscription Fee' : copy.register.perServicePlan}
+              {isTrade ? L.shopSetupFee : hasTermsStep ? L.subscriptionFee : copy.register.perServicePlan}
             </span>
           </div>
         )}
@@ -896,7 +898,7 @@ export function RegisterServicePage() {
       <form onSubmit={handleSubmit} className="app-card rounded-[24px] p-5 sm:p-8 space-y-6">
         <div className="space-y-4">
           <h2 className="font-heading font-bold text-sm text-[var(--app-heading)] pb-2 border-b border-[var(--app-border)]">
-            Basic &amp; Contact Details
+            {L.basicContact}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className={isTrade || isCareProfile ? 'space-y-1.5 sm:col-span-2' : 'space-y-1.5'}>
@@ -976,11 +978,11 @@ export function RegisterServicePage() {
           <div className="space-y-1.5">
             <label htmlFor="reg-exp" className="block text-xs font-semibold text-[var(--app-heading)]">
               {isCarRental
-                ? 'Driving Experience (Years)'
+                ? L.drivingExpYears
                 : isBabyCaregiver || isSeniorCaregiver
-                ? 'Work Experience (Years)'
+                ? L.workExpYears
                 : isTrade
-                ? 'Work Experience'
+                ? L.workExperience
                 : copy.register.experience}{' '}
               {hasExperienceField && <span className="text-[#ee6244]">*</span>}
             </label>
@@ -1004,7 +1006,7 @@ export function RegisterServicePage() {
 
           <div className={isTrade ? 'space-y-1.5 sm:col-span-2' : 'space-y-1.5'}>
             <label htmlFor="reg-addr" className="block text-xs font-semibold text-[var(--app-heading)]">
-              {hasTermsStep ? 'Full Address' : copy.register.address}{' '}
+              {hasTermsStep ? L.fullAddress : copy.register.address}{' '}
               {hasTermsStep && <span className="text-[#ee6244]">*</span>}
             </label>
             <input
@@ -1025,14 +1027,14 @@ export function RegisterServicePage() {
           <div className="space-y-4 pt-3 border-t border-[var(--app-border)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-heading font-bold text-sm text-[var(--app-heading)]">
-                Four Wheeler / Car Rental Details
+                {L.carRentalSection}
               </h2>
               <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide">
                 <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300">
-                  Verification: Pending
+                  {L.verificationPending}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] text-[var(--app-sage)]">
-                  Profile: Active
+                  {L.profileActive}
                 </span>
               </div>
             </div>
@@ -1040,7 +1042,7 @@ export function RegisterServicePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5 sm:col-span-2">
                 <label htmlFor="car-brand-model" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Car Brand &amp; Model Name <span className="text-[#ee6244]">*</span>
+                  {L.carBrandModel} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="car-brand-model"
@@ -1055,7 +1057,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-2 sm:col-span-2">
                 <label className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Seating Capacity <span className="text-[#ee6244]">*</span>
+                  {L.seatingCapacity} <span className="text-[#ee6244]">*</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {SEATING_CAPACITY_OPTIONS.map((opt) => (
@@ -1081,7 +1083,7 @@ export function RegisterServicePage() {
                         : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)] hover:border-[#ee6244]/50'
                     }`}
                   >
-                    + Manual Entry
+                    {L.manualEntry}
                   </button>
                 </div>
                 {seatingMode === 'manual' && (
@@ -1098,7 +1100,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="car-longest-trip" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Longest Trip Travelled (Destination / City Name) <span className="text-[#ee6244]">*</span>
+                  {L.longestTrip} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="car-longest-trip"
@@ -1113,7 +1115,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="car-service-areas" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Service Areas <span className="text-[#ee6244]">*</span>
+                  {L.serviceAreas} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="car-service-areas"
@@ -1128,12 +1130,12 @@ export function RegisterServicePage() {
 
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Outstation Travel Available <span className="text-[#ee6244]">*</span>
+                  {L.outstationTravel} <span className="text-[#ee6244]">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    { label: 'Yes', value: true },
-                    { label: 'No', value: false },
+                    { label: L.yes, value: true },
+                    { label: L.no, value: false },
                   ].map((opt) => (
                     <button
                       key={opt.label}
@@ -1153,12 +1155,12 @@ export function RegisterServicePage() {
 
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Outside Maharashtra Travel <span className="text-[#ee6244]">*</span>
+                  {L.outsideMaharashtra} <span className="text-[#ee6244]">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    { label: 'Yes', value: true },
-                    { label: 'No', value: false },
+                    { label: L.yes, value: true },
+                    { label: L.no, value: false },
                   ].map((opt) => (
                     <button
                       key={opt.label}
@@ -1180,7 +1182,7 @@ export function RegisterServicePage() {
             {/* 4 Car Photo Slots */}
             <div className="space-y-2.5 pt-2">
               <p className="text-xs font-semibold text-[var(--app-heading)]">
-                Car Photos (4 Photos) <span className="text-[#ee6244]">*</span>
+                {L.carPhotos4} <span className="text-[#ee6244]">*</span>
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {CAR_PHOTO_SLOTS.map((slot, idx) => (
@@ -1208,14 +1210,14 @@ export function RegisterServicePage() {
           <div className="space-y-4 pt-3 border-t border-[var(--app-border)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-heading font-bold text-sm text-[var(--app-heading)]">
-                Tempo — Goods Transport &amp; Shifting Details
+                {L.tempoSection}
               </h2>
               <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide">
                 <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300">
-                  Verification: Pending
+                  {L.verificationPending}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] text-[var(--app-sage)]">
-                  Profile: Active
+                  {L.profileActive}
                 </span>
               </div>
             </div>
@@ -1224,7 +1226,7 @@ export function RegisterServicePage() {
               {/* Vehicle Type */}
               <div className="space-y-2 sm:col-span-2">
                 <label className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Vehicle Type <span className="text-[#ee6244]">*</span>
+                  {L.vehicleType} <span className="text-[#ee6244]">*</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {TEMPO_VEHICLE_TYPE_OPTIONS.map((opt) => (
@@ -1256,7 +1258,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-1.5 sm:col-span-2">
                 <label htmlFor="tempo-brand-model" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Vehicle Brand &amp; Model Name <span className="text-[#ee6244]">*</span>
+                  {L.vehicleBrandModel} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="tempo-brand-model"
@@ -1271,7 +1273,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="tempo-load-capacity" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Load Capacity (KG / Ton) <span className="text-[#ee6244]">*</span>
+                  {L.loadCapacity} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="tempo-load-capacity"
@@ -1286,7 +1288,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Vehicle Size <span className="text-[#ee6244]">*</span>
+                  {L.vehicleSize} <span className="text-[#ee6244]">*</span>
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {TEMPO_VEHICLE_SIZE_OPTIONS.map((sz) => (
@@ -1308,7 +1310,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-1.5 sm:col-span-2">
                 <label htmlFor="tempo-service-areas" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Service Areas <span className="text-[#ee6244]">*</span>
+                  {L.serviceAreas} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="tempo-service-areas"
@@ -1322,11 +1324,11 @@ export function RegisterServicePage() {
               </div>
 
               {[
-                { label: 'Local City Transport Available', val: localCityTransport, set: setLocalCityTransport },
-                { label: 'Outstation Transport Available', val: outstationTransport, set: setOutstationTransport },
-                { label: 'Loading & Unloading Service Available', val: loadingUnloading, set: setLoadingUnloading },
-                { label: 'House Shifting Service Available', val: houseShifting, set: setHouseShifting },
-                { label: 'Shop & Commercial Goods Transport Available', val: commercialGoods, set: setCommercialGoods },
+                { label: L.localCityTransport, val: localCityTransport, set: setLocalCityTransport },
+                { label: L.outstationTransport, val: outstationTransport, set: setOutstationTransport },
+                { label: L.loadingUnloading, val: loadingUnloading, set: setLoadingUnloading },
+                { label: L.houseShifting, val: houseShifting, set: setHouseShifting },
+                { label: L.commercialGoods, val: commercialGoods, set: setCommercialGoods },
               ].map((item) => (
                 <div key={item.label} className="space-y-2">
                   <label className="block text-xs font-semibold text-[var(--app-heading)]">
@@ -1358,7 +1360,7 @@ export function RegisterServicePage() {
             {/* 4 Vehicle Photo Slots */}
             <div className="space-y-2.5 pt-2">
               <p className="text-xs font-semibold text-[var(--app-heading)]">
-                Vehicle Photos (4 Photos) <span className="text-[#ee6244]">*</span>
+                {L.vehiclePhotos4} <span className="text-[#ee6244]">*</span>
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {TEMPO_PHOTO_SLOTS.map((slot, idx) => (
@@ -1387,13 +1389,13 @@ export function RegisterServicePage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-heading font-bold text-sm text-[var(--app-heading)]">
                 {isBabyCaregiver
-                  ? 'Baby Caregiver Profile Details'
+                  ? L.babyCareSection
                   : isSeniorCaregiver
-                  ? 'Senior & Patient Caregiver Profile Details'
-                  : 'Housekeeping Service Profile Details'}
+                  ? L.seniorCareSection
+                  : L.housekeepingSection}
               </h2>
               <span className="px-2.5 py-1 rounded-full bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] text-[var(--app-sage)] text-[10px] font-bold uppercase tracking-wide">
-                Profile Status: Active
+                {L.profileActive}
               </span>
             </div>
 
@@ -1401,7 +1403,7 @@ export function RegisterServicePage() {
               {/* Gender */}
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Gender <span className="text-[#ee6244]">*</span>
+                  {L.gender} <span className="text-[#ee6244]">*</span>
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {GENDER_OPTIONS.map((g) => (
@@ -1424,7 +1426,7 @@ export function RegisterServicePage() {
               {/* Age */}
               <div className="space-y-1.5">
                 <label htmlFor="hk-age" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Age <span className="text-[#ee6244]">*</span>
+                  {L.age} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="hk-age"
@@ -1442,7 +1444,7 @@ export function RegisterServicePage() {
               {/* Work Details (Multiple Selection with Tick Marks) */}
               <div className="space-y-2 sm:col-span-2">
                 <label className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Work Details (Select one or more) <span className="text-[#ee6244]">*</span>
+                  {L.workDetailsMulti} <span className="text-[#ee6244]">*</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {(isBabyCaregiver
@@ -1499,7 +1501,7 @@ export function RegisterServicePage() {
                 <>
                   <div className="space-y-2 sm:col-span-2">
                     <label className="block text-xs font-semibold text-[var(--app-heading)]">
-                      Age Group of Babies (बाळांचे वयोगट) <span className="text-[#ee6244]">*</span>
+                      {L.babyAgeGroup} <span className="text-[#ee6244]">*</span>
                     </label>
                     <div className="flex flex-wrap gap-2">
                       {BABY_AGE_GROUP_OPTIONS.map((grp) => {
@@ -1531,7 +1533,7 @@ export function RegisterServicePage() {
 
                   <div className="space-y-2 sm:col-span-2">
                     <label className="block text-xs font-semibold text-[var(--app-heading)]">
-                      Work Type <span className="text-[#ee6244]">*</span>
+                      {L.workType} <span className="text-[#ee6244]">*</span>
                     </label>
                     <div className="grid grid-cols-2 gap-2">
                       {CAREGIVER_WORK_TYPE_OPTIONS.map((wt) => (
@@ -1557,7 +1559,7 @@ export function RegisterServicePage() {
               {isSeniorCaregiver && (
                 <div className="space-y-2 sm:col-span-2">
                   <label className="block text-xs font-semibold text-[var(--app-heading)]">
-                    Work Type <span className="text-[#ee6244]">*</span>
+                    {L.workType} <span className="text-[#ee6244]">*</span>
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {SENIOR_CARE_WORK_TYPE_OPTIONS.map((wt) => (
@@ -1581,7 +1583,7 @@ export function RegisterServicePage() {
               {/* Service Areas */}
               <div className="space-y-1.5 sm:col-span-2">
                 <label htmlFor="hk-service-areas" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Service Areas <span className="text-[#ee6244]">*</span>
+                  {L.serviceAreas} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="hk-service-areas"
@@ -1602,14 +1604,14 @@ export function RegisterServicePage() {
           <div className="space-y-4 pt-3 border-t border-[var(--app-border)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-heading font-bold text-sm text-[var(--app-heading)]">
-                Location, Work &amp; Availability Details
+                {L.tradeSection}
               </h2>
               <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide">
                 <span className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300">
-                  Verification: Pending
+                  {L.verificationPending}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] text-[var(--app-sage)]">
-                  Profile Activity: Active
+                  {L.profileActivityActive}
                 </span>
               </div>
             </div>
@@ -1617,7 +1619,7 @@ export function RegisterServicePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label htmlFor="trade-city" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  City <span className="text-[#ee6244]">*</span>
+                  {L.city} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="trade-city"
@@ -1632,7 +1634,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="trade-taluka" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Taluka <span className="text-[#ee6244]">*</span>
+                  {L.taluka} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="trade-taluka"
@@ -1647,7 +1649,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="trade-village" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Village <span className="text-[#ee6244]">*</span>
+                  {L.village} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="trade-village"
@@ -1662,7 +1664,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="trade-area" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Area <span className="text-[#ee6244]">*</span>
+                  {L.area} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="trade-area"
@@ -1677,7 +1679,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="trade-state" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  State <span className="text-[#ee6244]">*</span>
+                  {L.state} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="trade-state"
@@ -1692,7 +1694,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="trade-service-areas" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Service Areas <span className="text-[#ee6244]">*</span>
+                  {L.serviceAreas} <span className="text-[#ee6244]">*</span>
                 </label>
                 <input
                   id="trade-service-areas"
@@ -1707,7 +1709,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-1.5 sm:col-span-2">
                 <label htmlFor="trade-work-details" className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Work Details <span className="text-[#ee6244]">*</span>
+                  {L.workDetails} <span className="text-[#ee6244]">*</span>
                 </label>
                 <textarea
                   id="trade-work-details"
@@ -1722,7 +1724,7 @@ export function RegisterServicePage() {
 
               <div className="space-y-2 sm:col-span-2">
                 <label className="block text-xs font-semibold text-[var(--app-heading)]">
-                  Days (Working Days) <span className="text-[#ee6244]">*</span>
+                  {L.daysLabel} <span className="text-[#ee6244]">*</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {WORKING_DAY_SHORT.map((day) => {
@@ -1754,7 +1756,7 @@ export function RegisterServicePage() {
                     onClick={() => setWorkingDaysPreset([...WORKING_DAY_SHORT])}
                     className="px-3.5 py-2 rounded-full border border-dashed border-[#ee6244]/60 text-[11px] font-bold text-[#ee6244] hover:bg-[#fbeee6] transition-colors"
                   >
-                    Select All
+                    {L.selectAll}
                   </button>
                 </div>
               </div>
@@ -1763,7 +1765,7 @@ export function RegisterServicePage() {
             {/* 4 Work Photo Slots */}
             <div className="space-y-2.5 pt-2">
               <p className="text-xs font-semibold text-[var(--app-heading)]">
-                Work Photos (4 Photos) <span className="text-[#ee6244]">*</span>
+                {L.workPhotos4} <span className="text-[#ee6244]">*</span>
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {WORK_PHOTO_SLOTS.map((slot, idx) => (
@@ -1897,8 +1899,8 @@ export function RegisterServicePage() {
                         </label>
                         <div className="grid grid-cols-2 gap-2">
                           {[
-                            { txt: 'Yes', v: true },
-                            { txt: 'No', v: false },
+                            { txt: L.yes, v: true },
+                            { txt: L.no, v: false },
                           ].map((opt) => (
                             <button
                               key={opt.txt}
@@ -1980,11 +1982,11 @@ export function RegisterServicePage() {
           <ImageUploadField
             label={
               isCarRental
-                ? 'Driver Profile Photo *'
+                ? L.driverProfilePhoto
                 : isTempoRental
-                ? 'Owner / Driver Profile Photo *'
+                ? L.ownerDriverProfilePhoto
                 : isCareProfile || isTrade
-                ? 'Profile Photo *'
+                ? L.profilePhoto
                 : copy.register.profilePhotoOptional
             }
             value={profilePhoto}
@@ -2012,10 +2014,7 @@ export function RegisterServicePage() {
               className="w-4 h-4 mt-0.5 accent-[#ee6244] shrink-0"
             />
             <span>
-              I agree to the <strong>Terms &amp; Conditions</strong> and confirm that all vehicle,
-              driver, and travel details provided are accurate. My verification status will remain{' '}
-              <strong>Pending</strong> until reviewed by the Admin.{' '}
-              <span className="text-[#ee6244]">*</span>
+              {L.termsText} <span className="text-[#ee6244]">*</span>
             </span>
           </label>
         )}
@@ -2037,7 +2036,7 @@ export function RegisterServicePage() {
             <p className="font-bold">
               {isFree
                 ? copy.register.freeHeading
-                : `${isTrade ? 'Shop Setup Fee' : copy.register.paidHeading}: ${formatINR(subscriptionPrice)}`}
+                : `${isTrade ? L.shopSetupFee : copy.register.paidHeading}: ${formatINR(subscriptionPrice)}`}
             </p>
             <p className="opacity-85 mt-0.5">
               {isFree ? copy.register.freeNote : copy.register.paidNote}
@@ -2060,8 +2059,8 @@ export function RegisterServicePage() {
           <span>
             {isHousekeeping
               ? isFree
-                ? 'Create Profile'
-                : `Create Profile (${formatINR(subscriptionPrice)})`
+                ? L.createProfile
+                : `${L.createProfile} (${formatINR(subscriptionPrice)})`
               : isFree
               ? copy.register.registerFree
               : `${copy.register.payAndRegister} (${formatINR(subscriptionPrice)})`}

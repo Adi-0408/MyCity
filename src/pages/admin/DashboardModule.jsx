@@ -30,9 +30,13 @@ export function DashboardModule() {
   const inspectedCount = db.providers.filter((p) => p.adminReviewed).length;
   const inspectedPct = db.providers.length ? Math.round((inspectedCount / db.providers.length) * 100) : 100;
 
-  const netRevenue = db.payments
+  const allPaymentsMap = new Map();
+  [...(db.payments || []), ...(db.registrationPayments || []), ...(db.adPayments || [])].forEach((p) => {
+    if (p && p.id) allPaymentsMap.set(p.id, p);
+  });
+  const netRevenue = Array.from(allPaymentsMap.values())
     .filter((p) => p.status === 'paid')
-    .reduce((acc, p) => acc + Number(p.total || 0), 0);
+    .reduce((acc, p) => acc + Number(p.total ?? p.amount ?? 0), 0);
 
   const canPayments = canAccessModule(adminUser.role, 'payments');
   const canApprovals = canAccessModule(adminUser.role, 'approvals');
@@ -262,9 +266,15 @@ export function DashboardModule() {
                   const { categoryLabel } = resolveProviderCategory(db.categories, prov);
                   const { townLabel } = resolveProviderTown(db.locations, prov);
                   const addedSummary = Object.entries(getProviderAnswers(prov))
-                    .filter(([k]) => k !== 'aadhaar_card' && !/photopath$/i.test(k))
+                    .filter(
+                      ([k, v]) =>
+                        k !== 'aadhaar_card' &&
+                        !/photopath$|photourl$|photos$/i.test(k) &&
+                        !Array.isArray(v) &&
+                        !(typeof v === 'string' && (/^data:image\//i.test(v) || /^https?:\/\//i.test(v)))
+                    )
                     .slice(0, 1)
-                    .map(([k, v]) => `${k}: ${v}`)
+                    .map(([k, v]) => `${k}: ${typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v}`)
                     .join(' • ');
                   return (
                     <tr key={prov.id} className="hover:bg-[#faf6fb] transition-colors">

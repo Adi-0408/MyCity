@@ -497,20 +497,27 @@ export function StoreProvider({ children }) {
         const target = dbRef.current.providers.find((p) => p.id === providerId);
         if (!target) return;
         const actor = adminUserRef.current;
+        const now = new Date().toISOString();
         await commitInBatches([
           {
             type: 'update',
             ref: doc(firestore, 'providers', providerId),
             data: {
               status: 'active',
+              profileStatus: 'active',
               isLive: true,
-              paymentStatus: 'paid',
+              isAvailable: true,
+              paymentStatus: target.paymentStatus === 'free' ? 'free' : 'paid',
               adminReviewed: true,
+              isVerified: true,
+              verified: true,
+              verificationStatus: 'verified',
               aadhaarVerified: true,
               aadhaarVerificationNote: `Aadhaar verified post-live by ${actor?.email || 'admin'}.`,
               rejectReason: '',
               approvedBy: actor?.email || 'admin',
-              approvedAt: new Date().toISOString(),
+              approvedAt: now,
+              updatedAt: now,
             },
           },
         ]);
@@ -531,9 +538,15 @@ export function StoreProvider({ children }) {
             ref: doc(firestore, 'providers', providerId),
             data: {
               status: 'rejected',
+              profileStatus: 'inactive',
               isLive: false,
+              isVerified: false,
+              verified: false,
+              aadhaarVerified: false,
+              verificationStatus: 'rejected',
               aadhaarVerificationNote: reason || 'Rejected during post-live verification.',
               rejectReason: reason || 'Incomplete verification',
+              updatedAt: new Date().toISOString(),
             },
           },
         ]);
@@ -554,8 +567,12 @@ export function StoreProvider({ children }) {
             data: {
               status: 'changes_requested',
               isLive: false,
+              isVerified: false,
+              verified: false,
+              verificationStatus: 'pending',
               aadhaarVerificationNote: `Changes requested: ${note}`,
               rejectReason: note,
+              updatedAt: new Date().toISOString(),
             },
           },
         ]);

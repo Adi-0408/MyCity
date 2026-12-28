@@ -25,6 +25,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useMyCityStore } from '../../data/store';
+import { ThemedSelect } from '../../components/common/ThemedSelect';
 import { AVAILABLE_ICON_NAMES, CategoryIcon } from '../../components/common/CategoryIcon';
 import { CAR_RENTAL_CANONICAL_FIELDS, isCarRentalService } from '../../lib/carRentalConfig';
 import { TEMPO_RENTAL_CANONICAL_FIELDS, isTempoRentalService } from '../../lib/tempoRentalConfig';
@@ -1301,17 +1302,13 @@ export function CategoriesModule() {
                       />
                     </div>
                     <div className="sm:col-span-6 flex items-center gap-2 min-w-0">
-                      <select
+                      <ThemedSelect
+                        size="sm"
+                        className="flex-1 min-w-0"
                         value={field.fieldType}
-                        onChange={(e) => updateField(idx, { fieldType: e.target.value })}
-                        className="flex-1 min-w-0 px-2.5 py-2 rounded-lg glass-input"
-                      >
-                        {FIELD_TYPES.map((ft) => (
-                          <option key={ft.value} value={ft.value} className="bg-slate-900">
-                            {ft.label}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => updateField(idx, { fieldType: val })}
+                        options={FIELD_TYPES.map((ft) => ({ value: ft.value, label: ft.label }))}
+                      />
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"

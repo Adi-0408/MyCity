@@ -27,6 +27,7 @@ import {
 import { auth } from '@/lib/firebase';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
+import { getRegistrationLabels } from '@/i18n/registrationTranslations';
 import { subscribeMyJobAds } from '@/data/repositories/adsJobsRepo';
 import { subscribeProvidersByUser } from '@/data/repositories/providerRepo';
 import {
@@ -56,6 +57,7 @@ export function ProfilePage() {
   const setUserProfile = useAppStore((s) => s.setUserProfile);
   const pushToast = useAppStore((s) => s.pushToast);
   const copy = getAppCopy(lang);
+  const regL = getRegistrationLabels(lang);
 
   const [editOpen, setEditOpen] = useState(false);
   const [name, setName] = useState(userProfile?.name || '');
@@ -300,7 +302,7 @@ export function ProfilePage() {
           <div className="flex items-center justify-between gap-2">
             <h2 className="app-editorial font-bold text-lg text-[var(--app-heading)] flex items-center gap-2">
               <Briefcase className="w-4 h-4 text-[#ee6244]" />
-              <span>My Service</span>
+              <span>{regL.myService}</span>
             </h2>
           </div>
 
@@ -316,10 +318,12 @@ export function ProfilePage() {
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-heading font-bold text-sm text-[var(--app-heading)]">
-                        {prov.categoryNameEn || prov.categoryName || 'Service Listing'}
+                        {lang === 'mr'
+                          ? prov.categoryNameMr || prov.categoryNameEn || prov.categoryName || regL.serviceListing
+                          : prov.categoryNameEn || prov.categoryName || regL.serviceListing}
                       </h3>
                       <span className="px-2 py-0.5 rounded-full bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] text-[var(--app-sage)] text-[10px] font-bold uppercase tracking-wide">
-                        {prov.status === 'suspended' ? 'Suspended' : 'Live'}
+                        {prov.status === 'suspended' ? regL.suspended : regL.live}
                       </span>
                     </div>
                     <p className="text-xs font-semibold text-[var(--app-text)]">
@@ -352,7 +356,7 @@ export function ProfilePage() {
                       to={`/providers/${prov.categoryId}`}
                       className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-[#3d0e31] hover:bg-[#521642] text-white text-xs font-bold shrink-0 transition-colors"
                     >
-                      <span>View Listing</span>
+                      <span>{regL.viewListing}</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </Link>
                   )}

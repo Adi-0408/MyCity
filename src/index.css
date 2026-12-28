@@ -406,9 +406,44 @@ html.lenis body {
 .admin-app textarea::placeholder {
   color: #887886;
 }
+.admin-app select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  cursor: pointer;
+  padding-right: 2.35rem !important;
+  border-radius: 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235d1d4a' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px 16px;
+}
+.admin-app select:hover {
+  border-color: #b59bb8;
+  background-color: #ffffff;
+}
 .admin-app select option {
   background-color: #ffffff !important;
   color: #2e0a24 !important;
+  font-weight: 500;
+  padding: 8px 12px;
+}
+.admin-app select option:checked,
+.admin-app select option:hover {
+  background-color: #f3e8f4 !important;
+  color: #3d0e31 !important;
+}
+
+.themed-select-active {
+  background-color: #3d0e31 !important;
+  color: #ffffff !important;
+}
+.themed-select-active span,
+.themed-select-active svg {
+  color: #ffffff !important;
+}
+.themed-select-active svg {
+  color: #f06343 !important;
 }
 .admin-app .glass-input:focus,
 .admin-app input:focus,
@@ -815,6 +850,35 @@ html.lenis body {
   border-color: var(--app-coral);
   box-shadow: 0 0 0 3px rgba(238, 98, 68, 0.18);
   outline: none;
+}
+
+.apnocity-app select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  cursor: pointer;
+  padding-right: 2.35rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235d1d4a' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px 16px;
+}
+
+.apnocity-app.dark select,
+.dark .apnocity-app select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f06343' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+.apnocity-app select option {
+  background-color: var(--app-surface);
+  color: var(--app-text);
+  font-weight: 500;
+  padding: 8px 12px;
+}
+
+.apnocity-app select option:checked {
+  background-color: #f3e8f4;
+  color: #3d0e31;
 }
 
 .apnocity-app .app-plum-btn {

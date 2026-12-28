@@ -18,6 +18,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { useMyCityStore } from '../../data/store';
+import { ThemedSelect } from '../../components/common/ThemedSelect';
 import { useDialogFocus } from '../../components/admin/useDialogFocus';
 import {
   getProviderAnswers,
@@ -196,47 +197,42 @@ export function ProvidersModule() {
           />
         </div>
 
-        <select
+        <ThemedSelect
           value={catFilter}
-          onChange={(e) => setCatFilter(e.target.value)}
-          aria-label="Filter by category"
-          className="w-full min-w-0 px-3 py-2 rounded-xl glass-input text-sm"
-        >
-          <option value="all" className="bg-slate-900">All Categories</option>
-          {db.categories
-            .filter((c) => c.type !== 'job_ad')
-            .map((c) => (
-              <option key={c.id} value={c.id} className="bg-slate-900">
-                {c.nameEn}
-              </option>
-            ))}
-        </select>
+          onChange={setCatFilter}
+          ariaLabel="Filter by category"
+          options={[
+            { value: 'all', label: 'All Categories' },
+            ...db.categories
+              .filter((c) => c.type !== 'job_ad')
+              .map((c) => ({ value: c.id, label: c.nameEn })),
+          ]}
+        />
 
-        <select
+        <ThemedSelect
           value={townFilter}
-          onChange={(e) => setTownFilter(e.target.value)}
-          aria-label="Filter by town"
-          className="w-full min-w-0 px-3 py-2 rounded-xl glass-input text-sm"
-        >
-          <option value="all" className="bg-slate-900">All Towns</option>
-          {db.locations.map((l) => (
-            <option key={l.id} value={l.id} className="bg-slate-900">
-              {l.nameEn} ({l.level})
-            </option>
-          ))}
-        </select>
+          onChange={setTownFilter}
+          ariaLabel="Filter by town"
+          options={[
+            { value: 'all', label: 'All Towns' },
+            ...db.locations.map((l) => ({
+              value: l.id,
+              label: `${l.nameEn} (${l.level})`,
+            })),
+          ]}
+        />
 
-        <select
+        <ThemedSelect
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          aria-label="Filter by status"
-          className="w-full min-w-0 px-3 py-2 rounded-xl glass-input text-sm"
-        >
-          <option value="all" className="bg-slate-900">All Statuses</option>
-          <option value="active" className="bg-slate-900">Live in App (Paid)</option>
-          <option value="changes_requested" className="bg-slate-900">Edit Flagged</option>
-          <option value="suspended" className="bg-slate-900">Suspended</option>
-        </select>
+          onChange={setStatusFilter}
+          ariaLabel="Filter by status"
+          options={[
+            { value: 'all', label: 'All Statuses' },
+            { value: 'active', label: 'Live in App (Paid)' },
+            { value: 'changes_requested', label: 'Edit Flagged' },
+            { value: 'suspended', label: 'Suspended' },
+          ]}
+        />
       </div>
 
       {/* Mobile Card List (no horizontal scrolling) */}
@@ -247,9 +243,15 @@ export function ProvidersModule() {
           const answers = getProviderAnswers(p);
           const detailsSummary =
             Object.entries(answers)
-              .filter(([k]) => k !== 'aadhaar_card' && k !== 'paymentDocId')
+              .filter(
+                ([k, v]) =>
+                  k !== 'aadhaar_card' &&
+                  k !== 'paymentDocId' &&
+                  !Array.isArray(v) &&
+                  !(typeof v === 'string' && isDisplayableImage(v))
+              )
               .slice(0, 2)
-              .map(([k, v]) => `${k}: ${v}`)
+              .map(([k, v]) => `${formatAnswerLabel(k)}: ${typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v}`)
               .join(' • ') || p.address;
 
           return (
@@ -378,9 +380,15 @@ export function ProvidersModule() {
                       </p>
                       <p className="text-[11px] text-slate-400 truncate max-w-[210px]">
                         {Object.entries(answers)
-                          .filter(([k]) => k !== 'aadhaar_card' && k !== 'paymentDocId')
+                          .filter(
+                            ([k, v]) =>
+                              k !== 'aadhaar_card' &&
+                              k !== 'paymentDocId' &&
+                              !Array.isArray(v) &&
+                              !(typeof v === 'string' && isDisplayableImage(v))
+                          )
                           .slice(0, 2)
-                          .map(([k, v]) => `${k}: ${v}`)
+                          .map(([k, v]) => `${formatAnswerLabel(k)}: ${typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v}`)
                           .join(' • ') || p.address}
                       </p>
                     </td>

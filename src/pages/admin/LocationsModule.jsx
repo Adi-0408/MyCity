@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { useMyCityStore } from '../../data/store';
+import { ThemedSelect } from '../../components/common/ThemedSelect';
 
 const LEVEL_OPTIONS = [
   {
@@ -196,17 +197,12 @@ export function LocationsModule() {
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
               2. {level === 'taluka' ? 'Inside Which City / District?' : 'Inside Which Town / Taluka?'}
             </label>
-            <select
+            <ThemedSelect
+              size="sm"
               value={parentId}
-              onChange={(e) => setParentId(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl glass-input text-xs"
-            >
-              {parentOptions.map((opt) => (
-                <option key={opt.id} value={opt.id} className="bg-slate-900">
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onChange={setParentId}
+              options={parentOptions.map((opt) => ({ value: opt.id, label: opt.label }))}
+            />
           </div>
         )}
 

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ShieldCheck,
   XCircle,
@@ -10,8 +11,15 @@ import {
   Car,
   AlertTriangle,
   CheckCircle2,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  ExternalLink,
+  Search,
 } from 'lucide-react';
 import { useMyCityStore } from '../../data/store';
+import { ThemedSelect } from '../../components/common/ThemedSelect';
 import { canViewAadhaar } from '../../components/admin/adminPermissions';
 import {
   getProviderAnswers,
@@ -53,6 +61,24 @@ const AADHAAR_BACK_KEYS = ['aadhaarBackUrl', 'aadhaarBackPath', 'aadharBackUrl',
 const isWebImageUrl = (val) =>
   typeof val === 'string' && (/^https?:\/\/.+/i.test(val.trim()) || /^data:image\/[a-zA-Z0-9.+-]+;base64,.+/i.test(val.trim()));
 
+function formatImageLabel(rawLabel) {
+  return String(rawLabel || '')
+    .replace(/\s+(path|url|urls)$/i, '')
+    .trim();
+}
+
+function renderDetailValue(val) {
+  if (typeof val === 'boolean') return val ? 'Yes' : 'No';
+  if (Array.isArray(val)) {
+    return val.map((item) => String(item)).filter(Boolean).join(', ') || '—';
+  }
+  const str = String(val);
+  if (str.length > 180 && str.startsWith('data:')) {
+    return <span className="text-[11px] text-slate-400 italic">Image attached</span>;
+  }
+  return str;
+}
+
 function findFirstValue(sources, keys) {
   for (const src of sources) {
     if (!src) continue;
@@ -73,13 +99,77 @@ export function ApprovalsModule() {
     requestProviderChanges,
     logAadhaarView,
   } = useMyCityStore();
-  const [filterMode, setFilterMode] = useState('unreviewed'); // 'unreviewed' | 'all'
-  const queue = db.providers.filter((p) => (filterMode === 'unreviewed' ? !p.adminReviewed : true));
+  const [filterMode, setFilterMode] = useState('unreviewed'); // 'unreviewed' | 'verified' | 'suspended' | 'all'
+  const [searchQuery, setSearchQuery] = useState('');
+  const [catFilter, setCatFilter] = useState('all');
+
+  const countNew = db.providers.filter((p) => !p.adminReviewed && p.status !== 'suspended').length;
+  const countVerified = db.providers.filter((p) => p.adminReviewed && p.status !== 'suspended').length;
+  const countSuspended = db.providers.filter((p) => p.status === 'suspended').length;
+
+  const queue = db.providers.filter((p) => {
+    if (filterMode === 'unreviewed' && (p.adminReviewed || p.status === 'suspended')) return false;
+    if (filterMode === 'verified' && (!p.adminReviewed || p.status === 'suspended')) return false;
+    if (filterMode === 'suspended' && p.status !== 'suspended') return false;
+
+    const { category, categoryLabel } = resolveProviderCategory(db.categories, p);
+    if (catFilter !== 'all' && p.categoryId !== catFilter && category?.id !== catFilter) {
+      return false;
+    }
+
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      const { townLabel } = resolveProviderTown(db.locations, p);
+      const haystack = [
+        p.name,
+        p.fullName,
+        p.phone,
+        p.address,
+        p.shopName,
+        categoryLabel,
+        townLabel,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+    return true;
+  });
 
   const [selectedId, setSelectedId] = useState(queue[0]?.id || null);
   const [revealedIds, setRevealedIds] = useState({});
   const [showNoteBox, setShowNoteBox] = useState(false);
   const [reasonText, setReasonText] = useState('');
+  const [lightbox, setLightbox] = useState(null); // { items: [{ src, label }], index: number }
+
+  useEffect(() => {
+    if (!lightbox) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setLightbox(null);
+      if (e.key === 'ArrowRight') {
+        setLightbox((prev) =>
+          prev && prev.items.length > 1
+            ? { ...prev, index: (prev.index + 1) % prev.items.length }
+            : prev
+        );
+      }
+      if (e.key === 'ArrowLeft') {
+        setLightbox((prev) =>
+          prev && prev.items.length > 1
+            ? { ...prev, index: (prev.index - 1 + prev.items.length) % prev.items.length }
+            : prev
+        );
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [lightbox]);
 
   const selected = queue.find((p) => p.id === selectedId) || queue[0] || null;
   const allowAadhaar = canViewAadhaar(adminUser?.role);
@@ -117,42 +207,152 @@ export function ApprovalsModule() {
   const aadhaarBackUrl = isWebImageUrl(aadhaarBackRaw) ? aadhaarBackRaw : '';
   const hasLocalOnlyAadhaarPath = Boolean(aadhaarFrontRaw && !aadhaarFrontUrl);
 
+  // Collect all unique displayable photos for the top gallery strip
+  const galleryPhotos = [];
+  const seenPhotoSrcs = new Set();
+  const pushGalleryPhoto = (src, label) => {
+    if (!isWebImageUrl(src)) return;
+    const trimmed = src.trim();
+    if (seenPhotoSrcs.has(trimmed)) return;
+    seenPhotoSrcs.add(trimmed);
+    galleryPhotos.push({ src: trimmed, label });
+  };
+  if (selected) {
+    pushGalleryPhoto(
+      selected.profilePhotoUrl || selected.profilePhotoPath || selected.photoUrl || '',
+      'Profile Photo'
+    );
+    pushGalleryPhoto(selected.shopPhotoUrl || selected.shopPhotoPath || '', 'Shop / Work Photo');
+    fields.forEach((f) => {
+      const val = selectedAnswers[f.key];
+      const lbl = formatImageLabel(f.labelEn);
+      if (isWebImageUrl(val)) pushGalleryPhoto(val, lbl);
+      else if (Array.isArray(val)) {
+        val.forEach((item, idx) => {
+          if (isWebImageUrl(item)) pushGalleryPhoto(item, `${lbl} ${idx + 1}`);
+        });
+      }
+    });
+    extraEntries.forEach(([k, val]) => {
+      if (k === 'aadhaar_card' || /aadhaar|aadhar/i.test(k)) return;
+      const lbl = formatImageLabel(
+        k.replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ').trim()
+      );
+      if (isWebImageUrl(val)) pushGalleryPhoto(val, lbl);
+      else if (Array.isArray(val)) {
+        val.forEach((item, idx) => {
+          if (isWebImageUrl(item)) pushGalleryPhoto(item, `${lbl} ${idx + 1}`);
+        });
+      }
+    });
+  }
+  const textFieldEntries = fields.filter((f) => {
+    const val = selectedAnswers[f.key];
+    if (val === undefined || val === '') return false;
+    if (isWebImageUrl(val)) return false;
+    if (Array.isArray(val) && val.some((item) => isWebImageUrl(item))) return false;
+    return true;
+  });
+  const textExtraEntries = extraEntries.filter(([, val]) => {
+    if (isWebImageUrl(val)) return false;
+    if (Array.isArray(val) && val.some((item) => isWebImageUrl(item))) return false;
+    return true;
+  });
+  const profileAvatarUrl =
+    selected && isWebImageUrl(selected.profilePhotoUrl || selected.profilePhotoPath || '')
+      ? (selected.profilePhotoUrl || selected.profilePhotoPath).trim()
+      : '';
+
+  const openLightbox = (items, index = 0) => {
+    if (!items.length) return;
+    setLightbox({ items, index });
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left Submissions List */}
-      <div className="lg:col-span-4 glass-card rounded-[22px] p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-          <h2 className="font-heading font-bold text-sm text-white">Submissions ({queue.length})</h2>
-          <div className="inline-flex rounded-full bg-white/[0.06] border border-white/10 p-0.5 text-[11px]">
+      <div className="lg:col-span-4 glass-card rounded-[22px] p-4 space-y-3 lg:sticky lg:top-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <h2 className="font-heading font-bold text-sm text-white">
+            Submissions ({queue.length})
+          </h2>
+          {(searchQuery || catFilter !== 'all') && (
             <button
               type="button"
-              onClick={() => setFilterMode('unreviewed')}
-              className={`px-2.5 py-1 rounded-full font-bold ${
-                filterMode === 'unreviewed' ? 'coral-pill-glow text-white' : 'text-slate-300'
-              }`}
+              onClick={() => {
+                setSearchQuery('');
+                setCatFilter('all');
+              }}
+              className="text-[11px] font-bold text-[#ee6244] hover:underline"
             >
-              New ({db.providers.filter((p) => !p.adminReviewed).length})
+              Clear filters
             </button>
-            <button
-              type="button"
-              onClick={() => setFilterMode('all')}
-              className={`px-2.5 py-1 rounded-full font-bold ${
-                filterMode === 'all' ? 'coral-pill-glow text-white' : 'text-slate-300'
-              }`}
-            >
-              All ({db.providers.length})
-            </button>
-          </div>
+          )}
         </div>
 
-        <div className="space-y-2 max-h-[70vh] overflow-y-auto thin-scroll pr-1">
+        {/* Status Filter Pills */}
+        <div className="flex flex-wrap gap-1.5 text-[11px]">
+          {[
+            { id: 'unreviewed', label: `New (${countNew})` },
+            { id: 'verified', label: `Verified (${countVerified})` },
+            { id: 'suspended', label: `Suspended (${countSuspended})` },
+            { id: 'all', label: `All (${db.providers.length})` },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilterMode(tab.id)}
+              className={`px-2.5 py-1 rounded-full font-bold border transition-colors ${
+                filterMode === tab.id
+                  ? 'coral-pill-glow text-white border-transparent'
+                  : 'bg-white/[0.05] text-slate-300 border-white/10 hover:bg-white/10'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Search & Category Filter */}
+        <div className="space-y-2">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search name, phone, city, category..."
+              className="w-full pl-8 pr-3 py-2 rounded-xl glass-input text-xs"
+            />
+          </div>
+
+          <ThemedSelect
+            value={catFilter}
+            onChange={setCatFilter}
+            ariaLabel="Filter submissions by category"
+            options={[
+              { value: 'all', label: 'All Categories' },
+              ...db.categories
+                .filter((c) => c.type !== 'job_ad')
+                .map((c) => ({ value: c.id, label: c.nameEn })),
+            ]}
+          />
+        </div>
+
+        <div className="space-y-2 max-h-[58vh] overflow-y-auto thin-scroll pr-1">
           {queue.length === 0 ? (
             <div className="p-6 rounded-2xl border border-dashed border-white/10 text-center space-y-1.5">
               <p className="text-xs font-semibold text-slate-300">
-                {filterMode === 'unreviewed' ? 'No new submissions' : 'No submissions yet'}
+                {searchQuery || catFilter !== 'all'
+                  ? 'No matching submissions'
+                  : filterMode === 'unreviewed'
+                  ? 'No new submissions'
+                  : 'No submissions yet'}
               </p>
               <p className="text-[11px] text-slate-500">
-                {filterMode === 'unreviewed'
+                {searchQuery || catFilter !== 'all'
+                  ? 'Try clearing your search or category filter.'
+                  : filterMode === 'unreviewed'
                   ? 'Paid providers waiting for review will appear here.'
                   : 'Submissions from the mobile app will appear here.'}
               </p>
@@ -162,6 +362,10 @@ export function ApprovalsModule() {
               const { categoryLabel: itemCatLabel } = resolveProviderCategory(db.categories, item);
               const { townLabel: itemTownLabel } = resolveProviderTown(db.locations, item);
               const active = selected?.id === item.id;
+              const itemAvatar = isWebImageUrl(item.profilePhotoUrl || item.profilePhotoPath || '')
+                ? (item.profilePhotoUrl || item.profilePhotoPath).trim()
+                : '';
+              const itemName = (item.name || item.fullName || 'Service Provider').trim();
               return (
                 <button
                   key={item.id}
@@ -171,35 +375,60 @@ export function ApprovalsModule() {
                     setReasonText('');
                     setShowNoteBox(false);
                   }}
-                  className={`w-full text-left p-3.5 rounded-2xl border transition-all ${
+                  className={`w-full text-left p-3 rounded-2xl border transition-all flex items-center gap-2.5 ${
                     active
                       ? 'coral-pill-glow border-transparent text-white'
                       : 'bg-white/[0.04] border-white/10 hover:bg-white/[0.08] text-slate-200'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-heading font-bold text-sm">{itemCatLabel}</span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        item.status === 'suspended'
-                          ? 'bg-rose-500/30 text-rose-100'
-                          : item.adminReviewed
-                          ? 'bg-emerald-500/25 text-emerald-200'
-                          : active
-                          ? 'bg-black/25 text-white'
-                          : 'bg-[#9333EA]/20 text-[#F5D0FE]'
+                  {itemAvatar ? (
+                    <img
+                      src={itemAvatar}
+                      alt={itemName}
+                      className="w-10 h-10 rounded-xl object-cover border border-white/15 shrink-0"
+                    />
+                  ) : (
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center font-heading font-bold text-xs shrink-0 ${
+                        active ? 'bg-black/25 text-white' : 'bg-[#3d0e31]/10 text-[#3d0e31]'
                       }`}
                     >
-                      {item.status === 'suspended'
-                        ? 'Suspended'
-                        : item.adminReviewed
-                        ? 'Verified'
-                        : 'New'}
-                    </span>
+                      {itemName
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="font-heading font-bold text-xs truncate">{itemName}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${
+                          item.status === 'suspended'
+                            ? 'bg-rose-500/30 text-rose-100'
+                            : item.adminReviewed
+                            ? 'bg-emerald-500/25 text-emerald-200'
+                            : active
+                            ? 'bg-black/25 text-white'
+                            : 'bg-[#9333EA]/20 text-[#F5D0FE]'
+                        }`}
+                      >
+                        {item.status === 'suspended'
+                          ? 'Suspended'
+                          : item.adminReviewed
+                          ? 'Verified'
+                          : 'New'}
+                      </span>
+                    </div>
+                    <p className={`text-[11px] font-medium truncate mt-0.5 ${active ? 'text-white/90' : 'text-slate-300'}`}>
+                      {itemCatLabel} • {itemTownLabel}
+                    </p>
+                    <p className={`text-[10px] truncate mt-0.5 ${active ? 'text-white/75' : 'text-slate-400'}`}>
+                      {item.phone || '—'} • ₹{item.subscriptionAmount ?? 199}
+                    </p>
                   </div>
-                  <p className={`text-xs mt-1 ${active ? 'text-white/85' : 'text-slate-400'}`}>
-                    Service Provider • {itemTownLabel} • ₹{item.subscriptionAmount ?? 199}
-                  </p>
                 </button>
               );
             })
@@ -234,13 +463,24 @@ export function ApprovalsModule() {
         <>
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-14 h-14 rounded-2xl coral-pill-glow text-white flex items-center justify-center font-heading font-bold text-lg shrink-0">
-              {(selected.name || 'SP')
-                .split(' ')
-                .map((n) => n[0])
-                .join('')
-                .slice(0, 2)}
-            </div>
+            {profileAvatarUrl ? (
+              <button
+                type="button"
+                onClick={() => openLightbox([{ src: profileAvatarUrl, label: 'Profile Photo' }], 0)}
+                className="w-14 h-14 rounded-2xl overflow-hidden border border-white/15 shrink-0 hover:opacity-90 transition-opacity"
+                title="View profile photo"
+              >
+                <img src={profileAvatarUrl} alt={selected.name || 'Provider'} className="w-full h-full object-cover" />
+              </button>
+            ) : (
+              <div className="w-14 h-14 rounded-2xl coral-pill-glow text-white flex items-center justify-center font-heading font-bold text-lg shrink-0">
+                {(selected.name || 'SP')
+                  .split(' ')
+                  .map((n) => n[0])
+                  .join('')
+                  .slice(0, 2)}
+              </div>
+            )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-heading font-bold text-lg text-white break-words">{selected.name}</h2>
@@ -276,49 +516,86 @@ export function ApprovalsModule() {
           </div>
         )}
 
+        {/* Photos Gallery Strip */}
+        {galleryPhotos.length > 0 && (
+          <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-heading font-bold text-sm text-white">
+                Uploaded Photos ({galleryPhotos.length})
+              </h3>
+              <span className="text-[11px] text-slate-400">Click any photo to view full screen</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
+              {galleryPhotos.map((photo, idx) => (
+                <button
+                  key={`${photo.label}_${idx}`}
+                  type="button"
+                  onClick={() => openLightbox(galleryPhotos, idx)}
+                  className="group relative rounded-xl overflow-hidden border border-white/15 bg-black/20 text-left focus:outline-none focus:ring-2 focus:ring-[#ee6244]"
+                >
+                  <div className="aspect-square overflow-hidden">
+                    <img
+                      src={photo.src}
+                      alt={photo.label}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="px-2.5 py-1.5 bg-white/[0.04] border-t border-white/10 flex items-center justify-between gap-1.5">
+                    <span className="text-[11px] font-semibold text-slate-200 truncate capitalize">
+                      {photo.label}
+                    </span>
+                    <Maximize2 className="w-3 h-3 text-slate-400 shrink-0 group-hover:text-white" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Submitted Details + Aadhaar */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-          <div className="min-w-0 overflow-hidden p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
-            <h3 className="font-heading font-bold text-sm text-white">Submitted Details</h3>
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+          <div className="xl:col-span-7 min-w-0 overflow-hidden p-4 sm:p-5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
+            <h3 className="font-heading font-bold text-sm text-white pb-2 border-b border-white/10">
+              Submitted Details
+            </h3>
             {selected.bioEn && (
               <p className="text-xs text-slate-300 leading-relaxed border-b border-white/10 pb-2 break-words [overflow-wrap:anywhere]">
                 {selected.bioEn}
               </p>
             )}
-            <dl className="space-y-2 text-xs">
-              {fields.map((f) => {
+            <dl className="divide-y divide-white/10 text-xs">
+              {textFieldEntries.map((f) => {
                 const rawVal = selectedAnswers[f.key];
-                if (rawVal === undefined || rawVal === '') return null;
-                const display = typeof rawVal === 'boolean' ? (rawVal ? 'Yes' : 'No') : rawVal;
+                const cleanLabel = formatImageLabel(f.labelEn);
                 return (
-                  <div key={f.id} className="grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] gap-3 border-b border-white/10 pb-1.5 items-start">
-                    <dt className="text-slate-400 break-words">{f.labelEn}</dt>
-                    <dd className="min-w-0 font-semibold text-white text-right break-all [overflow-wrap:anywhere]">
-                      {String(display)}
+                  <div key={f.id} className="grid grid-cols-[minmax(0,44%)_minmax(0,1fr)] gap-3 py-2.5 items-start">
+                    <dt className="text-slate-400 break-words">{cleanLabel}</dt>
+                    <dd className="min-w-0 font-semibold text-white text-right break-words [overflow-wrap:anywhere]">
+                      {renderDetailValue(rawVal)}
                     </dd>
                   </div>
                 );
               })}
-              {extraEntries.map(([key, val]) => {
+              {textExtraEntries.map(([key, val]) => {
                 const label = key
                   .replace(/_/g, ' ')
                   .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
                   .replace(/\s+/g, ' ')
                   .trim();
                 return (
-                  <div key={key} className="grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] gap-3 border-b border-white/10 pb-1.5 items-start">
+                  <div key={key} className="grid grid-cols-[minmax(0,44%)_minmax(0,1fr)] gap-3 py-2.5 items-start">
                     <dt className="text-slate-400 capitalize break-words">{label}</dt>
-                    <dd className="min-w-0 font-semibold text-white text-right break-all [overflow-wrap:anywhere]">
-                      {String(val)}
+                    <dd className="min-w-0 font-semibold text-white text-right break-words [overflow-wrap:anywhere]">
+                      {renderDetailValue(val)}
                     </dd>
                   </div>
                 );
               })}
-              {fields.every((f) => !selectedAnswers[f.key]) && extraEntries.length === 0 && (
-                <p className="text-slate-400">No extra details submitted.</p>
+              {textFieldEntries.length === 0 && textExtraEntries.length === 0 && (
+                <p className="text-slate-400 py-2">No extra text details submitted.</p>
               )}
             </dl>
-            {category?.type === 'vehicle_service' && (
+            {category?.type === 'vehicle_service' && galleryPhotos.length === 0 && (
               <div className="mt-2 p-3 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center gap-3 text-xs text-sky-200 min-w-0">
                 <Car className="w-5 h-5 text-sky-400 shrink-0" />
                 <span className="min-w-0 break-words [overflow-wrap:anywhere]">
@@ -328,7 +605,7 @@ export function ApprovalsModule() {
             )}
           </div>
 
-          <div className="min-w-0 overflow-hidden p-4 rounded-2xl bg-black/30 border border-white/10 space-y-3">
+          <div className="xl:col-span-5 xl:sticky xl:top-4 min-w-0 overflow-hidden p-4 sm:p-5 rounded-2xl bg-black/30 border border-white/10 space-y-3">
             <h3 className="font-heading font-bold text-sm text-white">Aadhaar Check</h3>
             <p className="text-xs text-slate-300 break-words">
               Aadhaar: <strong className="text-[#FFB800] break-all">{selected.aadhaarMasked || 'Not provided'}</strong>
@@ -360,36 +637,50 @@ export function ApprovalsModule() {
                         <p className="text-[11px] font-semibold text-slate-600">
                           {aadhaarBackUrl ? 'Aadhaar Front Image' : 'Aadhaar Card Image'}
                         </p>
-                        <a
-                          href={aadhaarFrontUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="block rounded-lg overflow-hidden border border-slate-200 bg-slate-50 hover:opacity-95"
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openLightbox(
+                              [
+                                { src: aadhaarFrontUrl, label: aadhaarBackUrl ? 'Aadhaar Front' : 'Aadhaar Card' },
+                                ...(aadhaarBackUrl ? [{ src: aadhaarBackUrl, label: 'Aadhaar Back' }] : []),
+                              ],
+                              0
+                            )
+                          }
+                          className="w-full block rounded-lg overflow-hidden border border-slate-200 bg-slate-50 hover:opacity-95"
                         >
                           <img
                             src={aadhaarFrontUrl}
                             alt={`Aadhaar card for ${selected.name || 'provider'}`}
                             className="w-full max-h-56 object-contain bg-slate-50"
                           />
-                        </a>
+                        </button>
                       </div>
                     )}
 
                     {aadhaarBackUrl && (
                       <div className="space-y-1.5 pt-2 border-t border-slate-200">
                         <p className="text-[11px] font-semibold text-slate-600">Aadhaar Back Image</p>
-                        <a
-                          href={aadhaarBackUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="block rounded-lg overflow-hidden border border-slate-200 bg-slate-50 hover:opacity-95"
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openLightbox(
+                              [
+                                ...(aadhaarFrontUrl ? [{ src: aadhaarFrontUrl, label: 'Aadhaar Front' }] : []),
+                                { src: aadhaarBackUrl, label: 'Aadhaar Back' },
+                              ],
+                              aadhaarFrontUrl ? 1 : 0
+                            )
+                          }
+                          className="w-full block rounded-lg overflow-hidden border border-slate-200 bg-slate-50 hover:opacity-95"
                         >
                           <img
                             src={aadhaarBackUrl}
                             alt={`Aadhaar back side for ${selected.name || 'provider'}`}
                             className="w-full max-h-56 object-contain bg-slate-50"
                           />
-                        </a>
+                        </button>
                       </div>
                     )}
 
@@ -424,20 +715,16 @@ export function ApprovalsModule() {
                 <label htmlFor="review-reason" className="text-xs font-semibold text-slate-300">
                   Reason for Edit Request
                 </label>
-                <select
+                <ThemedSelect
+                  size="sm"
+                  className="w-56"
                   value=""
-                  onChange={(e) => {
-                    if (e.target.value) setReasonText(e.target.value);
+                  placeholder="Quick reason..."
+                  onChange={(val) => {
+                    if (val) setReasonText(val);
                   }}
-                  className="px-2.5 py-1 rounded-lg glass-input text-xs"
-                >
-                  <option value="" className="bg-slate-900">Quick reason...</option>
-                  {PRESET_REASONS.map((preset) => (
-                    <option key={preset} value={preset} className="bg-slate-900">
-                      {preset}
-                    </option>
-                  ))}
-                </select>
+                  options={PRESET_REASONS.map((preset) => ({ value: preset, label: preset }))}
+                />
               </div>
               <textarea
                 id="review-reason"
@@ -492,6 +779,106 @@ export function ApprovalsModule() {
         </>
         )}
       </div>
+
+      {/* Full-Screen Photo Lightbox (portaled above admin header/theme CSS) */}
+      {lightbox && lightbox.items[lightbox.index] && createPortal(
+        <div
+          className="fixed inset-0 flex flex-col items-center justify-center p-4 sm:p-8"
+          style={{
+            zIndex: 9999,
+            backgroundColor: 'rgba(18, 6, 16, 0.94)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full screen photo viewer"
+          onClick={() => setLightbox(null)}
+        >
+          {/* Top Bar */}
+          <div
+            className="w-full max-w-6xl flex items-center justify-between gap-3 pb-4 shrink-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="min-w-0">
+              <p className="font-heading font-bold text-base sm:text-lg truncate capitalize text-white">
+                {lightbox.items[lightbox.index].label}
+              </p>
+              {lightbox.items.length > 1 && (
+                <p className="text-xs font-medium text-white/75 mt-0.5">
+                  {lightbox.index + 1} / {lightbox.items.length}
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {/^https?:\/\//i.test(lightbox.items[lightbox.index].src) && (
+                <a
+                  href={lightbox.items[lightbox.index].src}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-semibold transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open Original</span>
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setLightbox(null)}
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white transition-colors"
+                aria-label="Close full screen viewer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Image Stage */}
+          <div
+            className="relative flex-1 w-full max-w-6xl flex items-center justify-center min-h-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {lightbox.items.length > 1 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setLightbox((prev) =>
+                    prev
+                      ? { ...prev, index: (prev.index - 1 + prev.items.length) % prev.items.length }
+                      : null
+                  )
+                }
+                className="absolute left-1 sm:left-3 z-10 inline-flex items-center justify-center w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 border border-white/20 text-white shadow-lg transition-colors"
+                aria-label="Previous photo"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+            )}
+
+            <img
+              src={lightbox.items[lightbox.index].src}
+              alt={lightbox.items[lightbox.index].label}
+              className="max-h-[82vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl border border-white/10"
+            />
+
+            {lightbox.items.length > 1 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setLightbox((prev) =>
+                    prev ? { ...prev, index: (prev.index + 1) % prev.items.length } : null
+                  )
+                }
+                className="absolute right-1 sm:right-3 z-10 inline-flex items-center justify-center w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 border border-white/20 text-white shadow-lg transition-colors"
+                aria-label="Next photo"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            )}
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

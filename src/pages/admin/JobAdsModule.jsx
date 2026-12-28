@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useMyCityStore } from '../../data/store';
+import { ThemedSelect } from '../../components/common/ThemedSelect';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 export function JobAdsModule() {
@@ -268,19 +269,13 @@ export function JobAdsModule() {
               onChange={(e) => setPlace(e.target.value)}
               className="px-3.5 py-2.5 rounded-xl glass-input"
             />
-            <select
+            <ThemedSelect
               value={districtId}
-              onChange={(e) => setDistrictId(e.target.value)}
-              className="px-3.5 py-2.5 rounded-xl glass-input"
-            >
-              {db.locations
+              onChange={setDistrictId}
+              options={db.locations
                 .filter((l) => l.showInJobsPicker)
-                .map((l) => (
-                  <option key={l.id} value={l.id} className="bg-slate-900">
-                    {l.nameEn}
-                  </option>
-                ))}
-            </select>
+                .map((l) => ({ value: l.id, label: l.nameEn }))}
+            />
             <input
               type="text"
               placeholder="Salary Range"
@@ -288,14 +283,14 @@ export function JobAdsModule() {
               onChange={(e) => setPayRange(e.target.value)}
               className="px-3.5 py-2.5 rounded-xl glass-input"
             />
-            <select
+            <ThemedSelect
               value={jobType}
-              onChange={(e) => setJobType(e.target.value)}
-              className="px-3.5 py-2.5 rounded-xl glass-input"
-            >
-              <option value="Full time" className="bg-slate-900">Full time</option>
-              <option value="Part time" className="bg-slate-900">Part time</option>
-            </select>
+              onChange={setJobType}
+              options={[
+                { value: 'Full time', label: 'Full time' },
+                { value: 'Part time', label: 'Part time' },
+              ]}
+            />
             <input
               type="tel"
               inputMode="numeric"

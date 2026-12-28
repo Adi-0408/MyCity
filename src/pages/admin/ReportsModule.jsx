@@ -64,13 +64,17 @@ export function ReportsModule() {
 
   const resolvedLogs = (db.callLogs || []).map(resolveLog);
 
-  const paidPayments = db.payments.filter((p) => p.status === 'paid');
+  const allPaymentsMap = new Map();
+  [...(db.payments || []), ...(db.registrationPayments || []), ...(db.adPayments || [])].forEach((p) => {
+    if (p && p.id) allPaymentsMap.set(p.id, p);
+  });
+  const paidPayments = Array.from(allPaymentsMap.values()).filter((p) => p.status === 'paid');
   const totalPaid = paidPayments.reduce((s, p) => s + Number(p.total ?? p.amount ?? 0), 0);
-  const totalGst = paidPayments.reduce((s, p) => s + Number(p.gst ?? 0), 0);
+  const totalGst = paidPayments.reduce((s, p) => s + Number(p.gst ?? p.gstAmount ?? 0), 0);
   const subSharePct = totalPaid
     ? Math.round(
         (paidPayments
-          .filter((p) => p.purpose === 'subscription')
+          .filter((p) => p.purpose === 'subscription' || p.purpose === 'registration' || p.type === 'registration')
           .reduce((s, p) => s + Number(p.total ?? p.amount ?? 0), 0) /
           totalPaid) *
           100
