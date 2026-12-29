@@ -44,6 +44,7 @@ export interface ServiceCategory {
   iconUrl?: string;
   imageUrl?: string;
   color?: string;
+  section?: 'home_services' | 'wedding_events' | string;
   type?: 'service_profile' | 'vehicle_service' | 'job_ad' | string;
   order?: number;
   sortOrder?: number;

@@ -954,3 +954,159 @@ dialog.apnocity-dialog::backdrop {
 dialog.apnocity-dialog:not([open]) {
   display: none;
 }
+
+/* ============================================================================
+   ApnoCity Site-Wide Smooth Motion System
+   GPU-composited (transform / opacity) with reduced-motion safeguard.
+   ============================================================================ */
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) scale(1.03);
+  }
+}
+
+@keyframes floatReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, 14px, 0) scale(0.97);
+  }
+}
+
+@keyframes dropdownReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes staggerCardIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes softGradientDrift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-float-reverse {
+  animation: floatReverse 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-dropdown-reveal {
+  animation: dropdownReveal 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+}
+
+.animate-modal-pop {
+  animation: modalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Cascading entrance for card grids */
+.stagger-grid > * {
+  animation: staggerCardIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.stagger-grid > *:nth-child(1)  { animation-delay: 0.02s; }
+.stagger-grid > *:nth-child(2)  { animation-delay: 0.05s; }
+.stagger-grid > *:nth-child(3)  { animation-delay: 0.08s; }
+.stagger-grid > *:nth-child(4)  { animation-delay: 0.11s; }
+.stagger-grid > *:nth-child(5)  { animation-delay: 0.14s; }
+.stagger-grid > *:nth-child(6)  { animation-delay: 0.17s; }
+.stagger-grid > *:nth-child(7)  { animation-delay: 0.20s; }
+.stagger-grid > *:nth-child(8)  { animation-delay: 0.23s; }
+.stagger-grid > *:nth-child(9)  { animation-delay: 0.26s; }
+.stagger-grid > *:nth-child(10) { animation-delay: 0.29s; }
+.stagger-grid > *:nth-child(11) { animation-delay: 0.32s; }
+.stagger-grid > *:nth-child(12) { animation-delay: 0.35s; }
+.stagger-grid > *:nth-child(n+13) { animation-delay: 0.38s; }
+
+/* Breathing subtle gradient shimmer on hero banners */
+.plum-hero-card,
+.app-hero-banner {
+  background-size: 160% 160%;
+  animation: softGradientDrift 14s ease-in-out infinite;
+}
+
+/* Tactile hover & press micro-interactions */
+.apnocity-app .app-card,
+.landing-app .editorial-card,
+.admin-app .glass-card {
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease,
+    background-color 0.22s ease;
+}
+
+.apnocity-app a.app-card:hover,
+.apnocity-app button.app-card:hover,
+.landing-app .editorial-card:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: 0 18px 36px -18px rgba(46, 10, 36, 0.22);
+}
+
+.apnocity-app .app-coral-btn,
+.apnocity-app .app-plum-btn,
+.admin-app .coral-pill-glow,
+.landing-app .btn-shimmer {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    background-color 0.2s ease,
+    filter 0.2s ease;
+}
+
+.apnocity-app .app-coral-btn:active,
+.apnocity-app .app-plum-btn:active,
+.admin-app .coral-pill-glow:active,
+.landing-app .btn-shimmer:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-reverse,
+  .animate-dropdown-reveal,
+  .animate-modal-pop,
+  .stagger-grid > *,
+  .plum-hero-card,
+  .app-hero-banner {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -52,6 +52,8 @@ import type { CategoryField, CategoryFieldOption, ServiceCategory } from '@/type
 import { PhoneInput } from '@/components/app/PhoneInput';
 import { ImageUploadField } from '@/components/app/ImageUploadField';
 import { RazorpayCheckoutModal } from '@/components/app/RazorpayCheckoutModal';
+import { WeddingEventForm } from '@/components/app/WeddingEventForm';
+import { getWeddingEventConfig } from '@/lib/weddingEventsConfig';
 
 function getOptionValue(opt: string | CategoryFieldOption): string {
   return typeof opt === 'string' ? opt : opt.en;
@@ -84,6 +86,22 @@ export function RegisterServicePage() {
   );
   const [liveService, setLiveService] = useState<ServiceCategory | null>(null);
   const service = liveService && liveService.id === serviceId ? liveService : cachedService;
+  const weddingConfig = useMemo(
+    () => getWeddingEventConfig(service || serviceId),
+    [service, serviceId]
+  );
+  const [pendingWeddingPayload, setPendingWeddingPayload] = useState<{
+    fullName: string;
+    shopName: string;
+    phone: string;
+    whatsapp: string;
+    districtId: string;
+    address: string;
+    experience: string;
+    profilePhotoPath: string;
+    shopPhotoPath: string;
+    extraFields: Record<string, unknown>;
+  } | null>(null);
 
   // CRITICAL PER-SERVICE SUBSCRIPTION PRICE: read strictly from services/{serviceId}
   const subscriptionPrice = getServiceRegistrationPrice(service);
@@ -895,6 +913,65 @@ export function RegisterServicePage() {
         )}
       </div>
 
+      {weddingConfig && service ? (
+        <WeddingEventForm
+          config={weddingConfig}
+          service={service}
+          subscriptionPrice={subscriptionPrice}
+          isFree={isFree}
+          submitting={submitting}
+          onValidatedSubmit={(payload) => {
+            if (!authUser) {
+              pushToast(copy.register.signInFirst, 'info');
+              navigate('/login');
+              return;
+            }
+            if (isFree) {
+              setSubmitting(true);
+              registerServiceProvider({
+                userId: authUser.uid,
+                service,
+                subscriptionAmount: 0,
+                shopName: payload.shopName,
+                fullName: payload.fullName,
+                phone: payload.phone,
+                whatsapp: payload.whatsapp,
+                districtId: payload.districtId,
+                address: payload.address,
+                workTime: '',
+                experience: payload.experience,
+                profilePhotoPath: payload.profilePhotoPath,
+                shopPhotoPath: payload.shopPhotoPath,
+                termsAccepted: Boolean(payload.extraFields.terms_accepted),
+                extraFields: payload.extraFields,
+              })
+                .then(() => {
+                  if (userProfile) {
+                    setUserProfile({
+                      ...userProfile,
+                      role: 'service',
+                      serviceCategoryId: service.id,
+                      shopName: payload.shopName,
+                      isPaid: true,
+                      paymentStatus: 'free',
+                      profilePhotoPath: payload.profilePhotoPath || userProfile.profilePhotoPath,
+                      shopPhotoPath: payload.shopPhotoPath || userProfile.shopPhotoPath,
+                    });
+                  }
+                  pushToast(copy.register.submitSuccess, 'success');
+                  navigate('/profile');
+                })
+                .catch((err) => {
+                  setError(err instanceof Error ? err.message : copy.register.registrationError);
+                })
+                .finally(() => setSubmitting(false));
+            } else {
+              setPendingWeddingPayload(payload);
+              setCheckoutOpen(true);
+            }
+          }}
+        />
+      ) : (
       <form onSubmit={handleSubmit} className="app-card rounded-[24px] p-5 sm:p-8 space-y-6">
         <div className="space-y-4">
           <h2 className="font-heading font-bold text-sm text-[var(--app-heading)] pb-2 border-b border-[var(--app-border)]">
@@ -2067,6 +2144,7 @@ export function RegisterServicePage() {
           </span>
         </button>
       </form>
+      )}
 
       <RazorpayCheckoutModal
         open={checkoutOpen}
@@ -2076,7 +2154,55 @@ export function RegisterServicePage() {
         baseAmount={subscriptionPrice}
         gstAmount={0}
         totalAmount={subscriptionPrice}
-        onSuccess={finalizeRegistration}
+        onSuccess={async (paymentId, paymentMethod) => {
+          if (weddingConfig && pendingWeddingPayload && authUser && service) {
+            setSubmitting(true);
+            try {
+              await registerServiceProvider({
+                userId: authUser.uid,
+                service,
+                subscriptionAmount: subscriptionPrice,
+                razorpayPaymentId: paymentId,
+                paymentMethod,
+                shopName: pendingWeddingPayload.shopName,
+                fullName: pendingWeddingPayload.fullName,
+                phone: pendingWeddingPayload.phone,
+                whatsapp: pendingWeddingPayload.whatsapp,
+                districtId: pendingWeddingPayload.districtId,
+                address: pendingWeddingPayload.address,
+                workTime: '',
+                experience: pendingWeddingPayload.experience,
+                profilePhotoPath: pendingWeddingPayload.profilePhotoPath,
+                shopPhotoPath: pendingWeddingPayload.shopPhotoPath,
+                termsAccepted: Boolean(pendingWeddingPayload.extraFields.terms_accepted),
+                extraFields: pendingWeddingPayload.extraFields,
+              });
+              if (userProfile) {
+                setUserProfile({
+                  ...userProfile,
+                  role: 'service',
+                  serviceCategoryId: service.id,
+                  shopName: pendingWeddingPayload.shopName,
+                  isPaid: true,
+                  paymentStatus: 'paid',
+                  profilePhotoPath:
+                    pendingWeddingPayload.profilePhotoPath || userProfile.profilePhotoPath,
+                  shopPhotoPath: pendingWeddingPayload.shopPhotoPath || userProfile.shopPhotoPath,
+                });
+              }
+              setCheckoutOpen(false);
+              setPendingWeddingPayload(null);
+              pushToast(copy.register.submitSuccess, 'success');
+              navigate('/profile');
+            } catch (err) {
+              setError(err instanceof Error ? err.message : copy.register.registrationError);
+            } finally {
+              setSubmitting(false);
+            }
+          } else {
+            await finalizeRegistration(paymentId, paymentMethod);
+          }
+        }}
       />
     </div>
   );

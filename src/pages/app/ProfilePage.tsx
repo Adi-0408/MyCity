@@ -271,13 +271,9 @@ export function ProfilePage() {
       )}
 
       {/* Quick Actions */}
-      <div className={cn('grid grid-cols-2 gap-3', isProvider ? 'sm:grid-cols-3' : 'sm:grid-cols-4')}>
+      <div className="grid grid-cols-2 gap-3">
         {[
-          ...(!isProvider
-            ? [{ to: '/join-service', label: copy.nav.joinService, icon: UserPlus }]
-            : []),
           { to: '/calls', label: copy.nav.calls, icon: PhoneCall },
-          { to: '/business-ad', label: copy.nav.postAd, icon: Megaphone },
           { to: '/favorites', label: copy.nav.saved, icon: Heart },
         ].map((item) => {
           const Icon = item.icon;
@@ -295,6 +291,96 @@ export function ProfilePage() {
           );
         })}
       </div>
+
+      {/* Switch to Business (Service + Business Ads) */}
+      <section className="app-card p-5 space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="app-editorial font-bold text-lg text-[var(--app-heading)] flex items-center gap-2">
+              <Briefcase className="w-4 h-4 text-[#ee6244]" />
+              <span>
+                {lang === 'mr'
+                  ? 'व्यवसायाकडे स्विच करा'
+                  : lang === 'hi'
+                  ? 'बिज़नेस में स्विच करें'
+                  : 'Switch to Business'}
+              </span>
+            </h2>
+            <p className="text-xs text-[var(--app-muted)] mt-0.5">
+              {lang === 'mr'
+                ? 'तुमची सेवा नोंदवा किंवा व्यवसायाची जाहिरात पोस्ट करा'
+                : lang === 'hi'
+                ? 'अपनी सेवा जोड़ें या व्यवसाय का विज्ञापन पोस्ट करें'
+                : 'List your service or promote your business with ads'}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {!isProvider && (
+            <Link
+              to="/join-service"
+              className="p-4 rounded-[16px] bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] hover:opacity-95 transition-all flex items-center justify-between gap-3 group"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-xl bg-white/80 dark:bg-emerald-500/20 flex items-center justify-center text-[var(--app-sage)] shrink-0">
+                  <UserPlus className="w-5 h-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-heading font-bold text-sm text-[var(--app-sage)]">
+                    {lang === 'mr' ? '१. सेवा' : lang === 'hi' ? '1. सेवा' : '1. Service'}
+                  </p>
+                  <p className="text-[11px] text-[var(--app-sage)]/80 truncate">
+                    {lang === 'mr'
+                      ? 'तुमची सेवा प्रोफाइल तयार करा'
+                      : lang === 'hi'
+                      ? 'अपनी सेवा प्रोफाइल बनाएं'
+                      : 'Create your service profile'}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[var(--app-sage)] shrink-0 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          )}
+
+          <Link
+            to="/business-ad"
+            className={cn(
+              'p-4 rounded-[16px] bg-[#3d0e31] border border-[#5d1d4a] hover:bg-[#521642] transition-all flex items-center justify-between gap-3 group',
+              isProvider && 'sm:col-span-2'
+            )}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-[#f06343] shrink-0">
+                <Megaphone className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-heading font-bold text-sm text-white">
+                  {lang === 'mr'
+                    ? isProvider
+                      ? 'व्यवसाय जाहिरात'
+                      : '२. व्यवसाय जाहिरात'
+                    : lang === 'hi'
+                    ? isProvider
+                      ? 'व्यावसायिक विज्ञापन'
+                      : '2. व्यावसायिक विज्ञापन'
+                    : isProvider
+                    ? 'Business Ads'
+                    : '2. Business Ads'}
+                </p>
+                <p className="text-[11px] text-white/75 truncate">
+                  {lang === 'mr'
+                    ? 'होम स्क्रीन व जॉब्सवर जाहिरात दाखवा'
+                    : lang === 'hi'
+                    ? 'होम स्क्रीन और जॉब्स पर विज्ञापन दिखाएं'
+                    : 'Publish ads on Home & Jobs'}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-white/80 shrink-0 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      </section>
 
       {/* My Registered Service Listing(s) */}
       {authUser && (providersLoading || myProviders.length > 0) && (

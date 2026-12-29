@@ -5,6 +5,8 @@ import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
 import { ServiceCard } from '@/components/app/ServiceCard';
 import { EmptyState } from '@/components/app/EmptyState';
+import { isWeddingEventsService } from '@/lib/weddingEventsConfig';
+import { ServiceSectionTabs, type ServiceSectionKey } from '@/components/app/ServiceSectionTabs';
 
 export function JoinServicePage() {
   const lang = useAppStore((s) => s.lang);
@@ -14,16 +16,13 @@ export function JoinServicePage() {
   const loadCatalog = useAppStore((s) => s.loadCatalog);
   const copy = getAppCopy(lang);
   const [query, setQuery] = useState('');
+  const [activeSection, setActiveSection] = useState<ServiceSectionKey>('home');
 
   useEffect(() => {
     if (userProfile?.role !== 'service') {
       void loadCatalog(true);
     }
   }, [loadCatalog, userProfile?.role]);
-
-  if (userProfile?.role === 'service') {
-    return <Navigate to="/profile" replace />;
-  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -33,6 +32,10 @@ export function JoinServicePage() {
       return `${s.nameEn} ${s.nameMr || ''} ${s.nameHi || ''}`.toLowerCase().includes(q);
     });
   }, [services, query]);
+
+  if (userProfile?.role === 'service') {
+    return <Navigate to="/profile" replace />;
+  }
 
   return (
     <div className="space-y-5">
@@ -72,11 +75,35 @@ export function JoinServicePage() {
           title={copy.register.emptyCategories}
         />
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
-          {filtered.map((svc) => (
-            <ServiceCard key={svc.id} service={svc} to={`/register/${svc.id}`} showPriceBadge />
-          ))}
-        </div>
+        (() => {
+          const homeServices = filtered.filter((s) => !isWeddingEventsService(s));
+          const weddingServices = filtered.filter((s) => isWeddingEventsService(s));
+          const displayedServices = activeSection === 'wedding' ? weddingServices : homeServices;
+          return (
+            <ServiceSectionTabs
+              active={activeSection}
+              onChange={setActiveSection}
+              homeCount={homeServices.length}
+              weddingCount={weddingServices.length}
+            >
+              {displayedServices.length > 0 ? (
+                <div className="stagger-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
+                  {displayedServices.map((svc) => (
+                    <ServiceCard key={svc.id} service={svc} to={`/register/${svc.id}`} showPriceBadge />
+                  ))}
+                </div>
+              ) : (
+                <div className="app-card p-8 text-center text-xs text-[var(--app-muted)]">
+                  {lang === 'mr'
+                    ? 'या विभागात सध्या कोणतीही सेवा उपलब्ध नाही.'
+                    : lang === 'hi'
+                    ? 'इस अनुभाग में अभी कोई सेवा उपलब्ध नहीं है।'
+                    : 'No services available in this section yet.'}
+                </div>
+              )}
+            </ServiceSectionTabs>
+          );
+        })()
       )}
     </div>
   );

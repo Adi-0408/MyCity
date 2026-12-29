@@ -5,6 +5,8 @@
 export const FIRESTORE_PATHS = {
   users: 'users',
   services: 'services',
+  servicesHomeItems: ['services', 'home', 'items'] as const,
+  servicesWeddingItems: ['services', 'wedding', 'items'] as const,
   categoryFields: 'categoryFields',
   locations: 'locations',
   providers: 'providers',

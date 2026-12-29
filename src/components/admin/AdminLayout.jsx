@@ -524,9 +524,9 @@ export function AdminLayout() {
               <motion.div
                 key={location.pathname}
                 className="admin-module"
-                initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+                initial={reducedMotion ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: TOKENS.motion.quick, ease: TOKENS.motion.ease }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               >
                 <Outlet />
               </motion.div>

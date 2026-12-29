@@ -3,13 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   Search,
   SlidersHorizontal,
-  Tag,
   Briefcase,
   Megaphone,
   RefreshCw,
   Loader2,
   X,
-  UserPlus,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
@@ -23,6 +21,8 @@ import {
   filterServices,
   getServiceDisplayName,
 } from '@/lib/searchFilterUtils';
+import { isWeddingEventsService } from '@/lib/weddingEventsConfig';
+import { ServiceSectionTabs, type ServiceSectionKey } from '@/components/app/ServiceSectionTabs';
 import type { JobAdRecord, ProviderRecord, SearchFilterState } from '@/types/models';
 import { SearchFilterDrawer } from '@/components/app/SearchFilterDrawer';
 import { BusinessAdCarousel } from '@/components/app/BusinessAdCarousel';
@@ -38,7 +38,6 @@ export function HomePage() {
   const selectedCity = useAppStore((s) => s.selectedCity);
   const userProfile = useAppStore((s) => s.userProfile);
   const locations = useAppStore((s) => s.locations);
-  const isProvider = userProfile?.role === 'service';
   const services = useAppStore((s) => s.services);
   const liveAds = useAppStore((s) => s.liveAds);
   const catalogLoading = useAppStore((s) => s.catalogLoading);
@@ -56,6 +55,7 @@ export function HomePage() {
   const [loadingProviders, setLoadingProviders] = useState(false);
   const [reviewProvider, setReviewProvider] = useState<ProviderRecord | null>(null);
   const [applyAd, setApplyAd] = useState<JobAdRecord | null>(null);
+  const [activeSection, setActiveSection] = useState<ServiceSectionKey>('home');
 
   useEffect(() => {
     void loadLiveAds();
@@ -108,10 +108,15 @@ export function HomePage() {
     [services, filters]
   );
 
-  const visibleAds = useMemo(
-    () => filterLiveAds(liveAds, filters, { selectedCity }),
-    [liveAds, filters, selectedCity]
-  );
+  const visibleAds = useMemo(() => {
+    const filtered = filterLiveAds(liveAds, filters, { selectedCity });
+    const hasExplicitAdFilter =
+      filters.query.trim() !== '' ||
+      filters.jobType !== 'all' ||
+      filters.experience !== 'all';
+    if (filtered.length > 0 || hasExplicitAdFilter) return filtered;
+    return liveAds;
+  }, [liveAds, filters, selectedCity]);
 
   const matchingProviders = useMemo(() => {
     const pool =
@@ -129,22 +134,6 @@ export function HomePage() {
   }, [selectedProviders, providersCache, filters, selectedCity]);
 
   const quickPills = [
-    {
-      to: '/deals',
-      label: copy.home.quickDeals,
-      icon: Tag,
-      cls: 'bg-[#fbeee6] dark:bg-[#f06343]/15 border-[#edd0bc] dark:border-[#f06343]/35 text-[#8c3d19] dark:text-[#ffb49f]',
-    },
-    ...(!isProvider
-      ? [
-          {
-            to: '/join-service',
-            label: copy.home.quickJoin,
-            icon: UserPlus,
-            cls: 'bg-[var(--app-sage-bg)] border-[var(--app-sage-border)] text-[var(--app-sage)]',
-          },
-        ]
-      : []),
     {
       to: '/business-ad',
       label: copy.home.quickPostAd,
@@ -330,31 +319,49 @@ export function HomePage() {
         <BusinessAdCarousel ads={visibleAds} onApply={(ad) => setApplyAd(ad)} />
       )}
 
-      {/* Explore Services Grid */}
-      {filters.scope !== 'jobs' && (
-        <section className="space-y-3">
-          <div>
-            <h2 className="app-editorial font-bold text-lg sm:text-xl text-[var(--app-heading)]">
-              {copy.home.servicesTitle}
-            </h2>
-            <p className="text-xs text-[var(--app-muted)] mt-0.5">{copy.home.servicesSubtitle}</p>
-          </div>
+      {/* Explore Services: Side-by-side tabs (Desktop) + Swipeable switcher (Mobile) */}
+      {filters.scope !== 'jobs' && (() => {
+        const homeServices = visibleServices.filter((s) => !isWeddingEventsService(s));
+        const weddingServices = visibleServices.filter((s) => isWeddingEventsService(s));
+        const displayedServices = activeSection === 'wedding' ? weddingServices : homeServices;
 
-          {catalogLoading ? (
+        if (catalogLoading) {
+          return (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="app-card h-44 animate-pulse bg-[var(--app-soft)]" />
               ))}
             </div>
-          ) : visibleServices.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
-              {visibleServices.map((svc) => (
-                <ServiceCard key={svc.id} service={svc} />
-              ))}
-            </div>
-          ) : null}
-        </section>
-      )}
+          );
+        }
+
+        if (homeServices.length === 0 && weddingServices.length === 0) return null;
+
+        return (
+          <ServiceSectionTabs
+            active={activeSection}
+            onChange={setActiveSection}
+            homeCount={homeServices.length}
+            weddingCount={weddingServices.length}
+          >
+            {displayedServices.length > 0 ? (
+              <div className="stagger-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
+                {displayedServices.map((svc) => (
+                  <ServiceCard key={svc.id} service={svc} />
+                ))}
+              </div>
+            ) : (
+              <div className="app-card p-8 text-center text-xs text-[var(--app-muted)]">
+                {lang === 'mr'
+                  ? 'या विभागात सध्या कोणतीही सेवा उपलब्ध नाही.'
+                  : lang === 'hi'
+                  ? 'इस अनुभाग में अभी कोई सेवा उपलब्ध नहीं है।'
+                  : 'No services available in this section yet.'}
+              </div>
+            )}
+          </ServiceSectionTabs>
+        );
+      })()}
 
       {/* Matching Providers section when Services multi-select or price/km filter active */}
       {(loadingProviders || matchingProviders.length > 0) && (
@@ -368,7 +375,7 @@ export function HomePage() {
               {copy.common.loadingExperts}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="stagger-grid grid grid-cols-1 md:grid-cols-2 gap-4">
               {matchingProviders.map((provider) => (
                 <ProviderCard
                   key={provider.id}

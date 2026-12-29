@@ -33,9 +33,15 @@ import { HOUSEKEEPING_CANONICAL_FIELDS, isHousekeepingService } from '../../lib/
 import { BABY_CAREGIVER_CANONICAL_FIELDS, isBabyCaregiverService } from '../../lib/babyCaregiverConfig';
 import { SENIOR_CAREGIVER_CANONICAL_FIELDS, isSeniorCaregiverService } from '../../lib/seniorCaregiverConfig';
 import { TRADE_SERVICE_CANONICAL_FIELDS, isTradeService } from '../../lib/tradeServiceConfig';
+import {
+  getWeddingEventConfig,
+  isWeddingEventsService,
+} from '../../lib/weddingEventsConfig';
 
 function getCanonicalFieldsForCategory(cat) {
   if (!cat || cat.type === 'job_ad') return [];
+  const wedding = getWeddingEventConfig(cat);
+  if (wedding) return wedding.fields;
   if (isCarRentalService(cat)) return CAR_RENTAL_CANONICAL_FIELDS;
   if (isTempoRentalService(cat)) return TEMPO_RENTAL_CANONICAL_FIELDS;
   if (isHousekeepingService(cat)) return HOUSEKEEPING_CANONICAL_FIELDS;
@@ -316,7 +322,23 @@ function statusLabel(status) {
 
 export function CategoriesModule() {
   const { db, saveCategory, toggleCategoryStatus, deleteCategory } = useMyCityStore();
-  const [selectedId, setSelectedId] = useState(db.categories[0]?.id || null);
+  const realCategories = useMemo(
+    () => db.categories.filter((c) => c && c.id !== 'home' && c.id !== 'wedding'),
+    [db.categories]
+  );
+  const homeCategories = useMemo(
+    () => realCategories.filter((c) => !isWeddingEventsService(c)),
+    [realCategories]
+  );
+  const weddingCategories = useMemo(
+    () => realCategories.filter((c) => isWeddingEventsService(c)),
+    [realCategories]
+  );
+
+  const [sectionTab, setSectionTab] = useState('home'); // 'home' | 'wedding'
+  const [selectedId, setSelectedId] = useState(
+    () => realCategories[0]?.id || null
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [previewTab, setPreviewTab] = useState('form');
   const [showPreviewMobile, setShowPreviewMobile] = useState(false);
@@ -340,7 +362,7 @@ export function CategoriesModule() {
   const unsavedDialogRef = useDialogFocus(!!pendingAction, () => setPendingAction(null));
   const logoAdjustDialogRef = useDialogFocus(logoAdjustOpen, () => setLogoAdjustOpen(false));
 
-  const activeCategory = db.categories.find((c) => c.id === selectedId) || db.categories[0];
+  const activeCategory = realCategories.find((c) => c.id === selectedId) || realCategories[0];
 
   const [draftCat, setDraftCat] = useState(() => (activeCategory ? { ...activeCategory } : {}));
   const [draftFields, setDraftFields] = useState(() =>
@@ -356,7 +378,7 @@ export function CategoriesModule() {
   const isNew = selectedId === '__new__' || !draftCat.id;
   const isDirty = useMemo(() => snapshot(draftCat, draftFields) !== baselineSnap, [draftCat, draftFields, baselineSnap]);
 
-  const filteredCategories = db.categories.filter((cat) => {
+  const filteredCategories = (sectionTab === 'wedding' ? weddingCategories : homeCategories).filter((cat) => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -824,7 +846,9 @@ export function CategoriesModule() {
     return 'bg-white/10 text-slate-300 border-white/15';
   };
 
-  const isErrorToast = savedToast.toLowerCase().startsWith('please ');
+  const isErrorToast =
+    savedToast.toLowerCase().startsWith('please ') ||
+    savedToast.toLowerCase().startsWith('error ');
 
   return (
     <div className="space-y-4">
@@ -863,14 +887,72 @@ export function CategoriesModule() {
         </div>
       </div>
 
+      {/* Prominent Top Feedback Banner */}
+      {savedToast && (
+        <div
+          role={isErrorToast ? 'alert' : 'status'}
+          className={`flex items-center justify-between gap-2 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold border ${
+            isErrorToast
+              ? 'bg-rose-500/15 border-rose-400/40 text-rose-700 dark:text-rose-200'
+              : 'bg-emerald-500/15 border-emerald-400/40 text-emerald-800 dark:text-emerald-200'
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            {isErrorToast ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
+            <span>{savedToast}</span>
+          </span>
+          <button type="button" onClick={() => setSavedToast('')} className="p-1 opacity-70 hover:opacity-100">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* Main 3-Column Layout: List | Single-Screen Editor | Sticky Live Phone Preview */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Categories List */}
         <div className="lg:col-span-3 min-w-0 glass-card rounded-[22px] p-3.5 space-y-3">
           <div className="flex items-center justify-between px-1">
             <h2 className="font-heading font-bold text-sm text-white">
-              Categories ({db.categories.length})
+              {sectionTab === 'wedding' ? 'Wedding & Events' : 'Home Services'} ({filteredCategories.length})
             </h2>
+          </div>
+
+          {/* 2 Side-by-Side Section Tabs matching Home Page */}
+          <div role="tablist" aria-label="Service sections" className="grid grid-cols-2 gap-1.5">
+            {[
+              { id: 'home', label: 'Home', count: homeCategories.length },
+              { id: 'wedding', label: 'Wedding', count: weddingCategories.length },
+            ].map((tab) => {
+              const isAct = sectionTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isAct}
+                  onClick={() => {
+                    if (sectionTab === tab.id) return;
+                    setSectionTab(tab.id);
+                    const list = tab.id === 'wedding' ? weddingCategories : homeCategories;
+                    if (list[0]) guardUnsaved(() => loadCategory(list[0]));
+                  }}
+                  className={`px-2.5 py-2 rounded-xl border text-xs font-bold flex items-center justify-between gap-1.5 transition-colors ${
+                    isAct
+                      ? 'coral-pill-glow border-transparent text-white'
+                      : 'bg-white/[0.04] border-white/10 text-slate-200 hover:bg-white/[0.08]'
+                  }`}
+                >
+                  <span className="truncate">{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                      isAct ? 'bg-white/20 text-white' : 'bg-white/10 text-slate-300'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="relative">
@@ -913,7 +995,18 @@ export function CategoriesModule() {
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-xs truncate">{cat.nameEn}</p>
+                    <p className="font-semibold text-xs truncate">
+                      {cat.nameEn}
+                      {isWeddingEventsService(cat) && (
+                        <span
+                          className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[8px] font-bold uppercase ${
+                            active ? 'bg-white/25 text-white' : 'bg-[#f8e4e6] text-[#7a1f3d]'
+                          }`}
+                        >
+                          Wedding
+                        </span>
+                      )}
+                    </p>
                     <p className={`text-[10px] truncate ${active ? 'text-white/80' : 'text-slate-400'}`}>
                       {fieldCount} Qs • ₹
                       {cat.type === 'job_ad' ? `${cat.pricePerDay || 100}/day` : `${cat.subscriptionPrice ?? 199}/mo`}

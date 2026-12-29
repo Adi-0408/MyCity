@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Heart, Loader2, RefreshCw, Search, UserPlus, Wrench } from 'lucide-react';
+import { ArrowLeft, Heart, Loader2, RefreshCw, Search, Wrench } from 'lucide-react';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
@@ -11,6 +11,7 @@ import {
   filterAndSortProviders,
   getServiceDisplayName,
 } from '@/lib/searchFilterUtils';
+import { isWeddingEventsService } from '@/lib/weddingEventsConfig';
 import type { ProviderRecord, SearchFilterState } from '@/types/models';
 import { ProviderCard } from '@/components/app/ProviderCard';
 import { ReviewsDrawer } from '@/components/app/ReviewsDrawer';
@@ -95,9 +96,33 @@ export function ProvidersPage() {
             <ArrowLeft className="w-3.5 h-3.5" />
             {copy.providers.back}
           </Link>
-          <h1 className="app-editorial font-bold text-2xl text-[var(--app-heading)]">
-            {service ? getServiceDisplayName(service, lang) : copy.providers.titleFallback}
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="app-editorial font-bold text-2xl text-[var(--app-heading)]">
+              {service ? getServiceDisplayName(service, lang) : copy.providers.titleFallback}
+            </h1>
+            {service && (
+              <span
+                className={cn(
+                  'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide border',
+                  isWeddingEventsService(service)
+                    ? 'bg-[#f8e4e6] border-[#e8cbd0] text-[#7a1f3d]'
+                    : 'bg-[var(--app-sage-bg)] border-[var(--app-sage-border)] text-[var(--app-sage)]'
+                )}
+              >
+                {isWeddingEventsService(service)
+                  ? lang === 'mr'
+                    ? 'लग्न आणि इव्हेंट्स'
+                    : lang === 'hi'
+                    ? 'शादी और इवेंट्स'
+                    : 'Wedding & Events'
+                  : lang === 'mr'
+                  ? 'होम सर्व्हिसेस'
+                  : lang === 'hi'
+                  ? 'होम सर्विसेस'
+                  : 'Home Services'}
+              </span>
+            )}
+          </div>
           <p className="text-xs text-[var(--app-muted)]">
             {filtered.length} {copy.providers.expertsSuffix} • {localizeCityText(selectedCity, locations, lang)}
           </p>
@@ -112,13 +137,6 @@ export function ProvidersPage() {
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <Link
-            to={`/register/${serviceId}`}
-            className="app-coral-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>{copy.home.quickJoin}</span>
-          </Link>
         </div>
       </div>
 
@@ -213,11 +231,11 @@ export function ProvidersPage() {
           title={copy.providers.noProviders}
           action={
             <Link
-              to={`/register/${serviceId}`}
+              to="/app"
               className="app-coral-btn inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-bold"
             >
-              <UserPlus className="w-3.5 h-3.5" />
-              {copy.providers.beFirst}
+              <ArrowLeft className="w-3.5 h-3.5" />
+              {copy.providers.back}
             </Link>
           }
         />

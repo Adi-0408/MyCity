@@ -23,6 +23,18 @@ export function HeroSection({ onScrollTo }) {
       ref={sectionRef}
       className="hero-section relative min-h-[100svh] pt-28 pb-16 sm:pt-32 lg:pt-36 flex items-center overflow-hidden bg-[#f7f4f7]"
     >
+      {/* Soft ambient floating glow orbs */}
+      <div
+        aria-hidden="true"
+        className="animate-float-slow pointer-events-none absolute -top-24 -left-24 w-80 h-80 sm:w-[440px] sm:h-[440px] rounded-full blur-3xl opacity-35"
+        style={{ background: 'radial-gradient(circle, rgba(238,98,68,0.28) 0%, transparent 70%)' }}
+      />
+      <div
+        aria-hidden="true"
+        className="animate-float-reverse pointer-events-none absolute top-1/3 -right-24 w-72 h-72 sm:w-[420px] sm:h-[420px] rounded-full blur-3xl opacity-30"
+        style={{ background: 'radial-gradient(circle, rgba(93,29,74,0.32) 0%, transparent 70%)' }}
+      />
+
       {/* Subtle vertical architectural editorial margin rules */}
       <div
         aria-hidden="true"

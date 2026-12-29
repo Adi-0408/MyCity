@@ -291,6 +291,11 @@ service cloud.firestore {
     match /services/{serviceId} {
       allow read: if true;
       allow write: if isAdmin();
+
+      match /items/{itemId} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
     }
 
     // Platform settings (read publicly by PublicStoreProvider on `/` for settings/platform)

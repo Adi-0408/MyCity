@@ -858,7 +858,7 @@ export function ApprovalsModule() {
             <img
               src={lightbox.items[lightbox.index].src}
               alt={lightbox.items[lightbox.index].label}
-              className="max-h-[82vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl border border-white/10"
+              className="animate-modal-pop max-h-[82vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl border border-white/10"
             />
 
             {lightbox.items.length > 1 && (

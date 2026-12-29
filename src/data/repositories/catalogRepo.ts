@@ -16,22 +16,44 @@ import type {
   ServiceCategory,
 } from '@/types/models';
 
+function normalizeServiceDoc(id: string, raw: Partial<ServiceCategory>, defaultSection?: string): ServiceCategory {
+  return {
+    ...raw,
+    id,
+    nameEn: raw.nameEn || 'Service',
+    section: raw.section || defaultSection || 'home',
+    subscriptionPrice: Number(raw.subscriptionPrice ?? 0) || 0,
+  } as ServiceCategory;
+}
+
 export async function fetchServices(forceRefresh = false): Promise<ServiceCategory[]> {
   return withTtlCache(
     STORAGE_KEYS.cacheServices,
     CACHE_TTL_MS.services,
     async () => {
-      const snap = await getDocs(collection(firestore, FIRESTORE_PATHS.services));
-      const items = snap.docs.map((d) => {
-        const raw = d.data() as Partial<ServiceCategory>;
-        return {
-          ...raw,
-          id: d.id,
-          nameEn: raw.nameEn || 'Service',
-          subscriptionPrice: Number(raw.subscriptionPrice ?? 0) || 0,
-        } as ServiceCategory;
+      const [homeSnap, weddingSnap, flatSnap] = await Promise.all([
+        getDocs(collection(firestore, ...FIRESTORE_PATHS.servicesHomeItems)).catch(() => null),
+        getDocs(collection(firestore, ...FIRESTORE_PATHS.servicesWeddingItems)).catch(() => null),
+        getDocs(collection(firestore, FIRESTORE_PATHS.services)),
+      ]);
+
+      const merged = new Map<string, ServiceCategory>();
+
+      // Flat legacy docs first (skip container docs 'home' & 'wedding')
+      flatSnap.docs.forEach((d) => {
+        if (d.id === 'home' || d.id === 'wedding') return;
+        merged.set(d.id, normalizeServiceDoc(d.id, d.data() as Partial<ServiceCategory>));
       });
-      return items
+
+      // Organized subcollection docs take precedence
+      homeSnap?.docs.forEach((d) => {
+        merged.set(d.id, normalizeServiceDoc(d.id, d.data() as Partial<ServiceCategory>, 'home'));
+      });
+      weddingSnap?.docs.forEach((d) => {
+        merged.set(d.id, normalizeServiceDoc(d.id, d.data() as Partial<ServiceCategory>, 'wedding'));
+      });
+
+      return Array.from(merged.values())
         .filter((s) => {
           if (s.isActive === false) return false;
           if (s.status && !['published', 'active', 'live'].includes(s.status.toLowerCase())) {
@@ -46,20 +68,26 @@ export async function fetchServices(forceRefresh = false): Promise<ServiceCatego
 }
 
 /**
- * Fetches a single service document directly from Firestore `services/{serviceId}`
- * so registration/checkout always uses the authoritative live `subscriptionPrice`.
+ * Fetches a single service document directly from Firestore
+ * checking `services/home/items`, `services/wedding/items`, and flat `services/{serviceId}`.
  */
 export async function fetchServiceById(serviceId: string): Promise<ServiceCategory | null> {
-  if (!serviceId) return null;
-  const snap = await getDoc(doc(firestore, FIRESTORE_PATHS.services, serviceId));
-  if (!snap.exists()) return null;
-  const raw = snap.data() as Partial<ServiceCategory>;
-  return {
-    ...raw,
-    id: snap.id,
-    nameEn: raw.nameEn || 'Service',
-    subscriptionPrice: Number(raw.subscriptionPrice ?? 0) || 0,
-  } as ServiceCategory;
+  if (!serviceId || serviceId === 'home' || serviceId === 'wedding') return null;
+  const [homeDoc, weddingDoc, flatDoc] = await Promise.all([
+    getDoc(doc(firestore, ...FIRESTORE_PATHS.servicesHomeItems, serviceId)).catch(() => null),
+    getDoc(doc(firestore, ...FIRESTORE_PATHS.servicesWeddingItems, serviceId)).catch(() => null),
+    getDoc(doc(firestore, FIRESTORE_PATHS.services, serviceId)),
+  ]);
+  if (weddingDoc?.exists()) {
+    return normalizeServiceDoc(weddingDoc.id, weddingDoc.data() as Partial<ServiceCategory>, 'wedding');
+  }
+  if (homeDoc?.exists()) {
+    return normalizeServiceDoc(homeDoc.id, homeDoc.data() as Partial<ServiceCategory>, 'home');
+  }
+  if (flatDoc.exists()) {
+    return normalizeServiceDoc(flatDoc.id, flatDoc.data() as Partial<ServiceCategory>);
+  }
+  return null;
 }
 
 export async function fetchLocations(forceRefresh = false): Promise<LocationItem[]> {

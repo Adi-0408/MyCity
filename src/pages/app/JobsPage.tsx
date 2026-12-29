@@ -14,12 +14,25 @@ import type { JobAdRecord, SearchFilterState } from '@/types/models';
 import { JobAdCard } from '@/components/app/JobAdCard';
 import { QuickApplyModal } from '@/components/app/QuickApplyModal';
 import { EmptyState } from '@/components/app/EmptyState';
+import { JobsUnlockGate, isJobsGateUnlocked } from '@/components/app/JobsUnlockGate';
 
 export function JobsPage() {
   const lang = useAppStore((s) => s.lang);
   const selectedCity = useAppStore((s) => s.selectedCity);
+  const authUser = useAppStore((s) => s.authUser);
+  const userProfile = useAppStore((s) => s.userProfile);
   const cacheAds = useAppStore((s) => s.cacheAds);
   const copy = getAppCopy(lang);
+
+  const [unlocked, setUnlocked] = useState(() =>
+    isJobsGateUnlocked(authUser?.uid, userProfile as unknown as Record<string, unknown> | null)
+  );
+
+  useEffect(() => {
+    if (isJobsGateUnlocked(authUser?.uid, userProfile as unknown as Record<string, unknown> | null)) {
+      setUnlocked(true);
+    }
+  }, [authUser?.uid, userProfile]);
 
   const [ads, setAds] = useState<JobAdRecord[]>([]);
   const [cursor, setCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
@@ -52,9 +65,10 @@ export function JobsPage() {
   };
 
   useEffect(() => {
+    if (!unlocked) return;
     void load(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [unlocked]);
 
   const visibleAds = useMemo(() => {
     const filtered = filterLiveAds(ads, filters, { selectedCity });
@@ -65,6 +79,10 @@ export function JobsPage() {
       return salarySort === 'asc' ? sa - sb : sb - sa;
     });
   }, [ads, filters, selectedCity, salarySort]);
+
+  if (!unlocked) {
+    return <JobsUnlockGate onUnlocked={() => setUnlocked(true)} />;
+  }
 
   return (
     <div className="space-y-5">

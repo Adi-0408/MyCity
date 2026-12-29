@@ -78,7 +78,7 @@ export function ThemedSelect({
       {open && (
         <ul
           role="listbox"
-          className="absolute left-0 right-0 mt-1.5 z-[60] max-h-64 overflow-y-auto thin-scroll rounded-2xl border border-[#dfd5e1] p-1.5 shadow-[0_18px_42px_-14px_rgba(46,10,36,0.28)]"
+          className="animate-dropdown-reveal absolute left-0 right-0 mt-1.5 z-[60] max-h-64 overflow-y-auto thin-scroll rounded-2xl border border-[#dfd5e1] p-1.5 shadow-[0_18px_42px_-14px_rgba(46,10,36,0.28)]"
           style={{
             backgroundColor: 'var(--select-menu-bg, #ffffff)',
           }}

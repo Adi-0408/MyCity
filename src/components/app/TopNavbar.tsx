@@ -13,7 +13,6 @@ import {
   PhoneCall,
   Heart,
   Home,
-  Tag,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
@@ -58,7 +57,6 @@ export function TopNavbar() {
   const navLinks = [
     { to: '/app', label: copy.nav.home, icon: Home },
     { to: '/jobs', label: copy.nav.jobs, icon: Briefcase },
-    { to: '/deals', label: copy.nav.deals, icon: Tag },
     { to: '/calls', label: copy.nav.calls, icon: PhoneCall },
     { to: '/favorites', label: copy.nav.saved, icon: Heart },
   ];
