@@ -460,9 +460,6 @@ export function ProfilePage() {
             <h2 className="app-editorial font-bold text-lg text-[var(--app-heading)]">
               {copy.profile.myAds}
             </h2>
-            <Link to="/business-ad" className="text-xs font-bold text-[#ee6244] hover:underline">
-              {copy.common.postAdShort}
-            </Link>
           </div>
 
           {adsLoading ? (

@@ -9,8 +9,15 @@ import { fetchUserProfile, subscribeUserProfile } from '@/data/repositories/user
 import { STORAGE_KEYS } from '@/lib/firestorePaths';
 import { ToastHost } from './ToastHost';
 
-function requiresEmailVerification(user: User | null): boolean {
+function isAdminAccount(user: User | null, role?: string): boolean {
   if (!user) return false;
+  if (role === 'admin') return true;
+  return (user.email || '').trim().toLowerCase() === 'admin@gmail.com';
+}
+
+function requiresEmailVerification(user: User | null, role?: string): boolean {
+  if (!user) return false;
+  if (isAdminAccount(user, role)) return false;
   if (user.emailVerified) return false;
   const usesPasswordProvider =
     Array.isArray(user.providerData) &&
@@ -26,6 +33,7 @@ export function AppAuthLayout() {
   const themeMode = useAppStore((s) => s.themeMode);
   const lang = useAppStore((s) => s.lang);
   const authUser = useAppStore((s) => s.authUser);
+  const userProfile = useAppStore((s) => s.userProfile);
   const setAuthState = useAppStore((s) => s.setAuthState);
   const loadCatalog = useAppStore((s) => s.loadCatalog);
 
@@ -103,12 +111,12 @@ export function AppAuthLayout() {
     };
   }, [setAuthState]);
 
-  // Zero catalog reads until authenticated & verified
+  // Zero catalog reads until authenticated & verified (admins bypass verification)
   useEffect(() => {
-    if (authUser && !requiresEmailVerification(authUser)) {
+    if (authUser && !requiresEmailVerification(authUser, userProfile?.role)) {
       void loadCatalog();
     }
-  }, [authUser, loadCatalog]);
+  }, [authUser, userProfile?.role, loadCatalog]);
 
   return (
     <div className="apnocity-app min-h-screen flex flex-col">
@@ -126,6 +134,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const lang = useAppStore((s) => s.lang);
   const authReady = useAppStore((s) => s.authReady);
   const authUser = useAppStore((s) => s.authUser);
+  const userProfile = useAppStore((s) => s.userProfile);
   const setAuthState = useAppStore((s) => s.setAuthState);
   const pushToast = useAppStore((s) => s.pushToast);
   const copy = getAppCopy(lang);
@@ -149,7 +158,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     return <Navigate to="/login" replace state={{ from }} />;
   }
 
-  if (requiresEmailVerification(authUser)) {
+  if (requiresEmailVerification(authUser, userProfile?.role)) {
     const handleCheckVerified = async () => {
       if (!auth.currentUser) return;
       setChecking(true);

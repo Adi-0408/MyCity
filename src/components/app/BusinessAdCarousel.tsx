@@ -42,7 +42,7 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
         </Link>
       </div>
 
-      {/* Mobile-only Sponsored Banner Card Carousel */}
+      {/* Mobile-only 1:1 Square Sponsored Banner Carousel */}
       <div className="flex sm:hidden gap-3 overflow-x-auto no-scrollbar pb-1 snap-x snap-mandatory">
         {ads.map((ad, idx) => {
           const candidate = ad.photoUrl || ad.imageUrl || '';
@@ -55,7 +55,7 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
             <article
               key={`mob-${ad.id}`}
               onClick={() => setSelectedAd(ad)}
-              className="snap-start shrink-0 w-full relative h-[156px] rounded-[20px] overflow-hidden cursor-pointer bg-[#3d0e31] shadow-[0_10px_24px_-12px_rgba(46,10,36,0.45)]"
+              className="snap-start shrink-0 w-full relative aspect-square rounded-[22px] overflow-hidden cursor-pointer bg-[#3d0e31] shadow-[0_12px_28px_-14px_rgba(46,10,36,0.45)]"
             >
               <img
                 src={img}
@@ -66,10 +66,10 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
               {/* Dark plum scrim for crisp white text contrast */}
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-r from-[#2e0a24]/88 via-[#2e0a24]/65 to-[#2e0a24]/38"
+                className="absolute inset-0 bg-gradient-to-t from-[#2e0a24]/92 via-[#2e0a24]/30 to-[#2e0a24]/45"
               />
 
-              <div className="relative z-10 h-full p-3.5 flex flex-col justify-between text-white">
+              <div className="absolute inset-0 z-10 p-4 flex flex-col justify-between text-white">
                 {/* Top row: Sponsored Ad + Job Type pills on left, View → pill on right */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -90,31 +90,31 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
                   </span>
                 </div>
 
-                {/* Middle: Bold company / ad title */}
-                <h3 className="font-heading font-extrabold text-lg leading-tight text-white truncate drop-shadow-sm">
-                  {ad.companyName}
-                </h3>
-
-                {/* Bottom metadata row: pay, positions, place */}
-                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] font-semibold text-white/95">
-                  {ad.payRange && (
-                    <span className="inline-flex items-center gap-1 min-w-0 max-w-[42%]">
-                      <Banknote className="w-3.5 h-3.5 text-[#6ee7b7] shrink-0" />
-                      <span className="truncate">{ad.payRange}</span>
-                    </span>
-                  )}
-                  {posText && (
-                    <span className="inline-flex items-center gap-1 min-w-0 max-w-[36%]">
-                      <Briefcase className="w-3.5 h-3.5 text-[#ffc400] shrink-0" />
-                      <span className="truncate">{posText}</span>
-                    </span>
-                  )}
-                  {(ad.place || ad.districtNameEn) && (
-                    <span className="inline-flex items-center gap-1 min-w-0">
-                      <MapPin className="w-3.5 h-3.5 text-[#f06343] shrink-0" />
-                      <span className="truncate">{ad.place || ad.districtNameEn}</span>
-                    </span>
-                  )}
+                {/* Bottom: Company name + metadata */}
+                <div className="space-y-1.5">
+                  <h3 className="font-heading font-extrabold text-xl leading-tight text-white line-clamp-2 drop-shadow-sm">
+                    {ad.companyName}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] font-semibold text-white/95">
+                    {ad.payRange && (
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <Banknote className="w-3.5 h-3.5 text-[#6ee7b7] shrink-0" />
+                        <span className="truncate">{ad.payRange}</span>
+                      </span>
+                    )}
+                    {posText && (
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <Briefcase className="w-3.5 h-3.5 text-[#ffc400] shrink-0" />
+                        <span className="truncate">{posText}</span>
+                      </span>
+                    )}
+                    {(ad.place || ad.districtNameEn) && (
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <MapPin className="w-3.5 h-3.5 text-[#f06343] shrink-0" />
+                        <span className="truncate">{ad.place || ad.districtNameEn}</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </article>
@@ -122,7 +122,7 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
         })}
       </div>
 
-      {/* Desktop / Tablet Carousel (unchanged) */}
+      {/* Desktop / Tablet 1:1 Square Ad Carousel */}
       <div className="hidden sm:flex gap-3.5 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory">
         {ads.map((ad, idx) => {
           const candidate = ad.photoUrl || ad.imageUrl || '';
@@ -136,9 +136,9 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
             <article
               key={ad.id}
               onClick={() => setSelectedAd(ad)}
-              className="snap-start shrink-0 w-[285px] sm:w-[320px] app-card overflow-hidden cursor-pointer hover:border-[#ee6244]/50 transition-all group"
+              className="snap-start shrink-0 w-[260px] sm:w-[280px] app-card overflow-hidden cursor-pointer hover:border-[#ee6244]/50 transition-all group"
             >
-              <div className="relative h-36 w-full bg-[#3d0e31] overflow-hidden">
+              <div className="relative aspect-square w-full bg-[#3d0e31] overflow-hidden">
                 <img
                   src={img}
                   alt={ad.companyName}

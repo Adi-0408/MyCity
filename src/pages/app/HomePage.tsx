@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   Search,
   SlidersHorizontal,
   Briefcase,
-  Megaphone,
   RefreshCw,
   Loader2,
   X,
@@ -133,15 +131,6 @@ export function HomePage() {
     return filterAndSortProviders(pool, filters, { selectedCity });
   }, [selectedProviders, providersCache, filters, selectedCity]);
 
-  const quickPills = [
-    {
-      to: '/business-ad',
-      label: copy.home.quickPostAd,
-      icon: Megaphone,
-      cls: 'bg-[#3d0e31] border-[#5d1d4a] text-white',
-    },
-  ];
-
   const hasNothing =
     !catalogLoading &&
     visibleServices.length === 0 &&
@@ -255,23 +244,6 @@ export function HomePage() {
             </div>
           </div>
         </div>
-      </section>
-
-      {/* Quick Action Pills */}
-      <section className="flex flex-wrap gap-2 sm:gap-2.5 pb-1">
-        {quickPills.map((pill) => {
-          const Icon = pill.icon;
-          return (
-            <Link
-              key={pill.to}
-              to={pill.to}
-              className={`inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full border text-xs font-bold shadow-sm hover:opacity-90 transition-opacity ${pill.cls}`}
-            >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span>{pill.label}</span>
-            </Link>
-          );
-        })}
       </section>
 
       {/* Active filter chips summary */}

@@ -295,11 +295,11 @@ export function BusinessAdPage() {
         </div>
 
         <ImageUploadField
-          label={copy.ad.bannerLabel}
+          label={`${copy.ad.bannerLabel} (1:1)`}
           value={photoDataUrl}
           onChange={setPhotoDataUrl}
           required
-          aspectClass="h-44"
+          aspectClass="aspect-square max-w-xs"
         />
 
         {/* Duration Input & Live Pricing */}
