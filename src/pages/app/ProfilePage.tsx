@@ -2,27 +2,22 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { signOut } from 'firebase/auth';
 import {
-  Globe,
   Loader2,
   LogIn,
   LogOut,
-  Megaphone,
-  Monitor,
-  Moon,
-  Sun,
   Trash2,
   User,
-  UserPlus,
   Heart,
   Briefcase,
   MapPin,
   Clock,
   Phone,
-  PhoneCall,
   ExternalLink,
   ShieldAlert,
   HelpCircle,
   ChevronRight,
+  Pencil,
+  Settings,
 } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import { useAppStore } from '@/store/useAppStore';
@@ -51,6 +46,9 @@ export function ProfilePage() {
   const authUser = useAppStore((s) => s.authUser);
   const userProfile = useAppStore((s) => s.userProfile);
   const locations = useAppStore((s) => s.locations);
+  const favoriteProviders = useAppStore((s) => s.favoriteProviders);
+  const favoriteAds = useAppStore((s) => s.favoriteAds);
+  const savedCount = favoriteProviders.length + favoriteAds.length;
   const setLang = useAppStore((s) => s.setLang);
   const setThemeMode = useAppStore((s) => s.setThemeMode);
   const setAuthState = useAppStore((s) => s.setAuthState);
@@ -97,6 +95,7 @@ export function ProfilePage() {
   }, [authUser]);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -214,11 +213,16 @@ export function ProfilePage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-5">
-      {/* Clean Profile Header Card — explicitly NO green "SERVICE MAN" badge */}
+      {/* Page Title (matches mobile Profile & Settings) */}
+      <h1 className="font-heading font-extrabold text-xl sm:text-2xl text-[var(--app-heading)] px-0.5">
+        {lang === 'mr' ? 'प्रोफाइल आणि सेटिंग्ज' : lang === 'hi' ? 'प्रोफाइल और सेटिंग्स' : 'Profile & Settings'}
+      </h1>
+
+      {/* Clean Profile Header Card */}
       {authUser ? (
-        <div className="app-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gradient-to-br from-[#3d0e31] to-[#5d1d4a] text-white font-heading font-bold text-2xl flex items-center justify-center shrink-0 ring-2 ring-[var(--app-border)]">
+        <div className="app-card p-4 sm:p-5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-14 h-14 rounded-full overflow-hidden bg-[#efeaf0] dark:bg-[#5d1d4a]/40 border border-[#dfd5e1] dark:border-white/15 text-[#3d0e31] dark:text-[#f06343] font-heading font-extrabold text-xl flex items-center justify-center shrink-0">
               {userProfile?.profilePhotoPath ? (
                 <img
                   src={userProfile.profilePhotoPath}
@@ -229,15 +233,22 @@ export function ProfilePage() {
                 initials
               )}
             </div>
-            <div className="min-w-0">
-              <h1 className="app-editorial font-bold text-xl text-[var(--app-heading)] truncate">
-                {userProfile?.name || authUser.displayName || copy.profile.memberFallback}
-              </h1>
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 className="font-heading font-bold text-base text-[var(--app-heading)] truncate">
+                  {userProfile?.name || authUser.displayName || copy.profile.memberFallback}
+                </h2>
+                <span className="px-2 py-0.5 rounded-full bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] text-[var(--app-sage)] text-[10px] font-bold shrink-0">
+                  {isProvider
+                    ? lang === 'mr' ? 'सेवा' : lang === 'hi' ? 'सेवा' : 'Provider'
+                    : lang === 'mr' ? 'ग्राहक' : lang === 'hi' ? 'कस्टमर' : 'Customer'}
+                </span>
+              </div>
               <p className="text-xs text-[var(--app-muted)] truncate">
                 {userProfile?.email || authUser.email}
               </p>
               {userProfile?.city && (
-                <p className="text-xs text-[var(--app-muted)] mt-0.5">
+                <p className="text-xs text-[var(--app-muted)]">
                   {localizeCityText(userProfile.city, locations, lang)}
                   {userProfile.phone ? ` • ${userProfile.phone}` : ''}
                 </p>
@@ -248,9 +259,10 @@ export function ProfilePage() {
           <button
             type="button"
             onClick={() => setEditOpen(true)}
-            className="app-plum-btn px-4 py-2 rounded-full text-xs font-bold"
+            aria-label={copy.profile.editProfile}
+            className="w-10 h-10 rounded-full hover:bg-[var(--app-soft)] text-[#3d0e31] dark:text-[#f06343] flex items-center justify-center shrink-0 transition-colors"
           >
-            {copy.profile.editProfile}
+            <Pencil className="w-4 h-4" />
           </button>
         </div>
       ) : (
@@ -270,117 +282,60 @@ export function ProfilePage() {
         />
       )}
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-2 gap-3">
-        {[
-          { to: '/calls', label: copy.nav.calls, icon: PhoneCall },
-          { to: '/favorites', label: copy.nav.saved, icon: Heart },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              className="app-card p-3.5 flex flex-col items-center justify-center gap-2 text-center hover:border-[#ee6244]/50 transition-colors"
-            >
-              <span className="w-9 h-9 rounded-xl bg-[var(--app-soft)] border border-[var(--app-border)] flex items-center justify-center text-[#5d1d4a] dark:text-[#f06343]">
-                <Icon className="w-4 h-4" />
-              </span>
-              <span className="text-xs font-bold text-[var(--app-heading)]">{item.label}</span>
-            </Link>
-          );
-        })}
-      </div>
-
-      {/* Switch to Business (Service + Business Ads) */}
-      <section className="app-card p-5 space-y-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="app-editorial font-bold text-lg text-[var(--app-heading)] flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-[#ee6244]" />
-              <span>
-                {lang === 'mr'
-                  ? 'व्यवसायाकडे स्विच करा'
-                  : lang === 'hi'
-                  ? 'बिज़नेस में स्विच करें'
-                  : 'Switch to Business'}
-              </span>
-            </h2>
-            <p className="text-xs text-[var(--app-muted)] mt-0.5">
-              {lang === 'mr'
-                ? 'तुमची सेवा नोंदवा किंवा व्यवसायाची जाहिरात पोस्ट करा'
-                : lang === 'hi'
-                ? 'अपनी सेवा जोड़ें या व्यवसाय का विज्ञापन पोस्ट करें'
-                : 'List your service or promote your business with ads'}
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {!isProvider && (
-            <Link
-              to="/join-service"
-              className="p-4 rounded-[16px] bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] hover:opacity-95 transition-all flex items-center justify-between gap-3 group"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-white/80 dark:bg-emerald-500/20 flex items-center justify-center text-[var(--app-sage)] shrink-0">
-                  <UserPlus className="w-5 h-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="font-heading font-bold text-sm text-[var(--app-sage)]">
-                    {lang === 'mr' ? '१. सेवा' : lang === 'hi' ? '1. सेवा' : '1. Service'}
-                  </p>
-                  <p className="text-[11px] text-[var(--app-sage)]/80 truncate">
-                    {lang === 'mr'
-                      ? 'तुमची सेवा प्रोफाइल तयार करा'
-                      : lang === 'hi'
-                      ? 'अपनी सेवा प्रोफाइल बनाएं'
-                      : 'Create your service profile'}
-                  </p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-[var(--app-sage)] shrink-0 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          )}
-
+      {/* Compact Action List: Switch to Business & Saved */}
+      <div className="space-y-2.5">
+        {!isProvider && (
           <Link
-            to="/business-ad"
-            className={cn(
-              'p-4 rounded-[16px] bg-[#3d0e31] border border-[#5d1d4a] hover:bg-[#521642] transition-all flex items-center justify-between gap-3 group',
-              isProvider && 'sm:col-span-2'
-            )}
+            to="/join-service"
+            className="app-card p-4 flex items-center justify-between gap-3 hover:bg-[var(--app-soft)]/50 transition-colors group"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-[#f06343] shrink-0">
-                <Megaphone className="w-5 h-5" />
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="w-10 h-10 rounded-xl bg-[#efeaf0] dark:bg-[#5d1d4a]/35 flex items-center justify-center text-[#3d0e31] dark:text-[#f06343] shrink-0">
+                <Briefcase className="w-[18px] h-[18px]" />
               </span>
               <div className="min-w-0">
-                <p className="font-heading font-bold text-sm text-white">
+                <span className="block text-sm font-bold text-[var(--app-heading)]">
                   {lang === 'mr'
-                    ? isProvider
-                      ? 'व्यवसाय जाहिरात'
-                      : '२. व्यवसाय जाहिरात'
+                    ? 'व्यवसायाकडे स्विच करा'
                     : lang === 'hi'
-                    ? isProvider
-                      ? 'व्यावसायिक विज्ञापन'
-                      : '2. व्यावसायिक विज्ञापन'
-                    : isProvider
-                    ? 'Business Ads'
-                    : '2. Business Ads'}
-                </p>
-                <p className="text-[11px] text-white/75 truncate">
+                    ? 'बिज़नेस में स्विच करें'
+                    : 'Switch to Business'}
+                </span>
+                <span className="block text-xs text-[var(--app-muted)] truncate">
                   {lang === 'mr'
-                    ? 'होम स्क्रीन व जॉब्सवर जाहिरात दाखवा'
+                    ? 'तुमची सेवा प्रोफाइल तयार करा'
                     : lang === 'hi'
-                    ? 'होम स्क्रीन और जॉब्स पर विज्ञापन दिखाएं'
-                    : 'Publish ads on Home & Jobs'}
-                </p>
+                    ? 'अपनी सेवा प्रोफाइल बनाएं'
+                    : 'Create & manage your service listing'}
+                </span>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4 text-white/80 shrink-0 transition-transform group-hover:translate-x-0.5" />
+            <ChevronRight className="w-4 h-4 text-[var(--app-muted)] shrink-0 transition-transform group-hover:translate-x-0.5" />
           </Link>
-        </div>
-      </section>
+        )}
+
+        <Link
+          to="/favorites"
+          className="app-card p-4 flex items-center justify-between gap-3 hover:bg-[var(--app-soft)]/50 transition-colors group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-[#fbeee6] dark:bg-[#ee6244]/20 flex items-center justify-center text-[#ee6244] shrink-0">
+              <Heart className="w-[18px] h-[18px] fill-[#ee6244]/20" />
+            </span>
+            <span className="text-sm font-bold text-[var(--app-heading)]">
+              {copy.nav.saved}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {savedCount > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-[#ee6244]/12 text-[#ee6244] text-[11px] font-bold">
+                {savedCount}
+              </span>
+            )}
+            <ChevronRight className="w-4 h-4 text-[var(--app-muted)] transition-transform group-hover:translate-x-0.5" />
+          </div>
+        </Link>
+      </div>
 
       {/* My Registered Service Listing(s) */}
       {authUser && (providersLoading || myProviders.length > 0) && (
@@ -507,101 +462,62 @@ export function ProfilePage() {
         </section>
       )}
 
-      {/* Theme & Language Settings */}
-      <section className="app-card p-5 space-y-4">
-        <div className="space-y-2">
-          <h2 className="font-heading font-bold text-sm text-[var(--app-heading)] flex items-center gap-2">
-            <Sun className="w-4 h-4 text-[#ee6244]" />
-            {copy.profile.appearance}
-          </h2>
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                { id: 'light', label: copy.profile.light, icon: Sun },
-                { id: 'dark', label: copy.profile.dark, icon: Moon },
-                { id: 'system', label: copy.profile.system, icon: Monitor },
-              ] as Array<{ id: AppThemeMode; label: string; icon: typeof Sun }>
-            ).map((opt) => {
-              const Icon = opt.icon;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setThemeMode(opt.id)}
-                  className={cn(
-                    'flex items-center justify-center gap-1.5 py-2.5 rounded-[12px] border text-xs font-bold transition-colors',
-                    themeMode === opt.id
-                      ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
-                      : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)]'
-                  )}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="space-y-2 pt-2 border-t border-[var(--app-border)]">
-          <h2 className="font-heading font-bold text-sm text-[var(--app-heading)] flex items-center gap-2">
-            <Globe className="w-4 h-4 text-[#ee6244]" />
-            {copy.profile.language}
-          </h2>
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                { id: 'en', label: lang === 'mr' ? 'इंग्रजी' : lang === 'hi' ? 'अंग्रेज़ी' : 'English' },
-                { id: 'mr', label: 'मराठी' },
-                { id: 'hi', label: 'हिंदी' },
-              ] as Array<{ id: AppLanguage; label: string }>
-            ).map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                onClick={() => setLang(l.id)}
-                className={cn(
-                  'py-2.5 rounded-[12px] border text-xs font-bold transition-colors',
-                  lang === l.id
-                    ? 'bg-[#3d0e31] border-[#3d0e31] text-white'
-                    : 'bg-[var(--app-soft)] border-[var(--app-border)] text-[var(--app-heading)]'
-                )}
-              >
-                {l.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-2 pt-2 border-t border-[var(--app-border)]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <Link
-              to="/emergency"
-              className="flex items-center justify-between gap-3 p-3 rounded-[14px] bg-[#f9e6e8] dark:bg-rose-500/20 border border-[#eac7cc] dark:border-rose-500/40 text-[#a62639] dark:text-rose-200 hover:opacity-90 transition-opacity"
-            >
-              <span className="inline-flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-xl bg-white/70 dark:bg-rose-500/25 flex items-center justify-center shrink-0">
-                  <ShieldAlert className="w-4 h-4" />
-                </span>
-                <span className="text-xs font-bold truncate">{copy.home.quickEmergency}</span>
+      {/* Settings, Emergency SOS & Help */}
+      <section className="space-y-2.5">
+        <button
+          type="button"
+          onClick={() => setSettingsOpen(true)}
+          className="w-full app-card p-4 flex items-center justify-between gap-3 text-left hover:bg-[var(--app-soft)]/50 transition-colors group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-[#efeaf0] dark:bg-[#5d1d4a]/35 flex items-center justify-center text-[#3d0e31] dark:text-[#f06343] shrink-0">
+              <Settings className="w-[18px] h-[18px]" />
+            </span>
+            <div className="min-w-0">
+              <span className="block text-sm font-bold text-[var(--app-heading)] truncate">
+                {lang === 'mr' ? 'सेटिंग्ज' : lang === 'hi' ? 'सेटिंग्स' : 'Settings'}
               </span>
-              <ChevronRight className="w-4 h-4 shrink-0 opacity-75" />
-            </Link>
-
-            <Link
-              to="/help"
-              className="flex items-center justify-between gap-3 p-3 rounded-[14px] bg-[var(--app-soft)] border border-[var(--app-border)] text-[var(--app-heading)] hover:border-[#ee6244]/50 transition-colors"
-            >
-              <span className="inline-flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-xl bg-[var(--app-surface)] border border-[var(--app-border)] flex items-center justify-center shrink-0 text-[#5d1d4a] dark:text-[#f06343]">
-                  <HelpCircle className="w-4 h-4" />
-                </span>
-                <span className="text-xs font-bold truncate">{copy.home.quickHelp}</span>
+              <span className="block text-xs text-[var(--app-muted)] truncate">
+                {lang === 'mr'
+                  ? 'थीम आणि भाषा'
+                  : lang === 'hi'
+                  ? 'थीम और भाषा'
+                  : `${copy.profile.appearance} & ${copy.profile.language}`}
               </span>
-              <ChevronRight className="w-4 h-4 shrink-0 text-[var(--app-muted)]" />
-            </Link>
+            </div>
           </div>
-        </div>
+          <ChevronRight className="w-4 h-4 text-[var(--app-muted)] shrink-0 transition-transform group-hover:translate-x-0.5" />
+        </button>
+
+        <Link
+          to="/emergency"
+          className="app-card p-4 flex items-center justify-between gap-3 hover:bg-[var(--app-soft)]/50 transition-colors group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-[#f9e6e8] dark:bg-rose-500/20 flex items-center justify-center text-[#a62639] dark:text-rose-300 shrink-0">
+              <ShieldAlert className="w-[18px] h-[18px]" />
+            </span>
+            <span className="text-sm font-bold text-[var(--app-heading)] truncate">
+              {copy.home.quickEmergency}
+            </span>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[var(--app-muted)] shrink-0 transition-transform group-hover:translate-x-0.5" />
+        </Link>
+
+        <Link
+          to="/help"
+          className="app-card p-4 flex items-center justify-between gap-3 hover:bg-[var(--app-soft)]/50 transition-colors group"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-[var(--app-sage-bg)] flex items-center justify-center text-[var(--app-sage)] shrink-0">
+              <HelpCircle className="w-[18px] h-[18px]" />
+            </span>
+            <span className="text-sm font-bold text-[var(--app-heading)] truncate">
+              {copy.home.quickHelp}
+            </span>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[var(--app-muted)] shrink-0 transition-transform group-hover:translate-x-0.5" />
+        </Link>
       </section>
 
       {/* Logout & Permanent Account Deletion */}
@@ -630,6 +546,81 @@ export function ProfilePage() {
           </button>
         </div>
       )}
+
+      {/* Settings Modal (Appearance & Language) */}
+      <ModalDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        title={lang === 'mr' ? 'सेटिंग्ज' : lang === 'hi' ? 'सेटिंग्स' : 'Settings'}
+        subtitle={
+          lang === 'mr'
+            ? 'तुमची पसंतीची थीम आणि भाषा निवडा'
+            : lang === 'hi'
+            ? 'अपनी पसंदीदा थीम और भाषा चुनें'
+            : 'Choose your preferred appearance and language'
+        }
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[var(--app-soft)] border border-[var(--app-border)]">
+            <span className="text-sm font-semibold text-[var(--app-heading)] shrink-0">
+              {copy.profile.appearance}
+            </span>
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[var(--app-surface)] border border-[var(--app-border)]">
+              {(
+                [
+                  { id: 'light', label: copy.profile.light },
+                  { id: 'dark', label: copy.profile.dark },
+                  { id: 'system', label: copy.profile.system },
+                ] as Array<{ id: AppThemeMode; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setThemeMode(opt.id)}
+                  className={cn(
+                    'px-3 py-1.5 rounded-full text-xs font-bold transition-all',
+                    themeMode === opt.id
+                      ? 'bg-[#3d0e31] dark:bg-[#ee6244] text-white shadow-sm'
+                      : 'text-[var(--app-heading)]/75 hover:text-[var(--app-heading)]'
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[var(--app-soft)] border border-[var(--app-border)]">
+            <span className="text-sm font-semibold text-[var(--app-heading)] shrink-0">
+              {copy.profile.language}
+            </span>
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[var(--app-surface)] border border-[var(--app-border)]">
+              {(
+                [
+                  { id: 'en', label: lang === 'mr' ? 'इंग्रजी' : lang === 'hi' ? 'अंग्रेज़ी' : 'English' },
+                  { id: 'mr', label: 'मराठी' },
+                  { id: 'hi', label: 'हिंदी' },
+                ] as Array<{ id: AppLanguage; label: string }>
+              ).map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  onClick={() => setLang(l.id)}
+                  className={cn(
+                    'px-3 py-1.5 rounded-full text-xs font-bold transition-all',
+                    lang === l.id
+                      ? 'bg-[#3d0e31] dark:bg-[#ee6244] text-white shadow-sm'
+                      : 'text-[var(--app-heading)]/75 hover:text-[var(--app-heading)]'
+                  )}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </ModalDialog>
 
       {/* Edit Profile Modal */}
       <ModalDialog

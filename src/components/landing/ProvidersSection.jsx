@@ -12,6 +12,7 @@ import { useLanguage } from '../../hooks/useLanguage';
 import { useMyCityStore } from '../../data/store';
 import { CONFIG } from '../../data/config';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import { WaveDivider } from './WaveDivider';
 
 const NODE_ICONS = [FileText, CreditCard, IndianRupee, ShieldCheck, UserCheck];
 const NODE_TINTS = [
@@ -43,7 +44,7 @@ export function ProvidersSection({ onScrollTo }) {
   }, [db.categories]);
 
   return (
-    <section id="providers" className="relative py-20 sm:py-24 bg-[#f7f4f7] overflow-hidden">
+    <section id="providers" className="relative pt-16 sm:pt-20 pb-0 bg-[#f7f4f7] overflow-hidden">
       <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 space-y-12">
         {/* Header */}
         <motion.div
@@ -166,6 +167,9 @@ export function ProvidersSection({ onScrollTo }) {
           </div>
         </motion.div>
       </div>
+
+      {/* Multi-layered wave divider cutting into Jobs (#efeaf0) */}
+      <WaveDivider to="blush" variant="forward" className="mt-14 sm:mt-20" />
     </section>
   );
 }

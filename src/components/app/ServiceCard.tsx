@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   Zap,
   Wrench,
@@ -14,7 +15,6 @@ import {
   Baby,
   Utensils,
   Briefcase,
-  ArrowRight,
   type LucideIcon,
 } from 'lucide-react';
 import type { ServiceCategory } from '@/types/models';
@@ -46,9 +46,10 @@ interface ServiceCardProps {
   service: ServiceCategory;
   to?: string;
   showPriceBadge?: boolean;
+  index?: number;
 }
 
-export function ServiceCard({ service, to, showPriceBadge = true }: ServiceCardProps) {
+export function ServiceCard({ service, to, showPriceBadge = false, index = 0 }: ServiceCardProps) {
   const lang = useAppStore((s) => s.lang);
   const copy = getAppCopy(lang);
   const name = getServiceDisplayName(service, lang);
@@ -64,59 +65,50 @@ export function ServiceCard({ service, to, showPriceBadge = true }: ServiceCardP
   const IconComp = ICON_MAP[String(service.icon || '').toLowerCase()] || Wrench;
 
   return (
-    <Link
-      to={target}
-      className="group app-card overflow-hidden flex flex-col hover:border-[#ee6244]/50 hover:-translate-y-0.5 transition-all"
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: 0.32,
+        delay: Math.min(index * 0.035, 0.28),
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.98 }}
     >
-      <div className="relative h-28 sm:h-32 w-full overflow-hidden bg-gradient-to-br from-[#3d0e31] via-[#5d1d4a] to-[#7a2b61]">
-        {imgSrc ? (
-          <img
-            src={imgSrc}
-            alt={name}
-            loading="lazy"
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-white/90">
-            <IconComp className="w-10 h-10" />
-          </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#24071d]/75 via-[#24071d]/10 to-transparent" />
-
+      <Link
+        to={target}
+        className="group relative flex flex-col items-center justify-center text-center gap-3 p-5 sm:p-6 min-h-[144px] sm:min-h-[156px] rounded-[22px] bg-[var(--app-soft)] hover:bg-[var(--app-surface)] border border-[var(--app-border)] hover:border-[#ee6244]/40 shadow-[0_2px_10px_-6px_rgba(61,14,49,0.06)] hover:shadow-[0_14px_30px_-14px_rgba(61,14,49,0.16)] transition-all duration-200"
+      >
         {showPriceBadge && (
           <span
             className={
               price === 0
-                ? 'absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-[#e3efe0] border border-[#c5dfc0] text-[#255320] text-[10px] font-extrabold uppercase tracking-wide shadow-sm'
-                : 'absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-[#3d0e31]/90 border border-white/20 text-white text-[10px] font-bold shadow-sm'
+                ? 'absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-[var(--app-sage-bg)] border border-[var(--app-sage-border)] text-[var(--app-sage)] text-[10px] font-bold uppercase tracking-wide'
+                : 'absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-[#3d0e31] text-white text-[10px] font-bold'
             }
           >
             {price === 0 ? copy.home.freeBadge : `₹${price}${copy.home.perMonth}`}
           </span>
         )}
-      </div>
 
-      <div className="p-3.5 flex items-center justify-between gap-2 flex-1">
-        <div className="min-w-0">
-          <h3 className="font-heading font-bold text-sm text-[var(--app-heading)] truncate">
-            {name}
-          </h3>
-          {service.descriptionEn && (
-            <p className="text-[11px] text-[var(--app-muted)] line-clamp-1 mt-0.5">
-              {lang === 'mr' && service.descriptionMr
-                ? service.descriptionMr
-                : lang === 'hi' && service.descriptionHi
-                ? service.descriptionHi
-                : lang === 'hi' && service.descriptionMr
-                ? service.descriptionMr
-                : service.descriptionEn}
-            </p>
+        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white dark:bg-[#2b1533] border border-[var(--app-border)] shadow-[0_6px_16px_-8px_rgba(61,14,49,0.16)] flex items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-105">
+          {imgSrc ? (
+            <img
+              src={imgSrc}
+              alt={name}
+              loading="lazy"
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <IconComp className="w-7 h-7 text-[#5d1d4a] dark:text-[#f06343]" strokeWidth={1.9} />
           )}
         </div>
-        <span className="w-7 h-7 rounded-full bg-[var(--app-soft)] border border-[var(--app-border)] flex items-center justify-center text-[#5d1d4a] dark:text-[#f06343] group-hover:bg-[#ee6244] group-hover:text-white group-hover:border-[#ee6244] transition-colors shrink-0">
-          <ArrowRight className="w-3.5 h-3.5" />
-        </span>
-      </div>
-    </Link>
+
+        <h3 className="font-heading font-semibold text-sm sm:text-[15px] text-[var(--app-heading)] leading-snug line-clamp-2 max-w-[160px]">
+          {name}
+        </h3>
+      </Link>
+    </motion.div>
   );
 }

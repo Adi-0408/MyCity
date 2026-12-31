@@ -12,6 +12,7 @@ import {
 import { useLanguage } from '../../hooks/useLanguage';
 import { CONFIG } from '../../data/config';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import { WaveDivider } from './WaveDivider';
 
 const FEATURE_ICONS = [ShieldCheck, PhoneCall, MapPin, Briefcase];
 const FEATURE_TINTS = [
@@ -96,7 +97,7 @@ export function WhyMyCitySection() {
       : activeTestimonial.quoteEn;
 
   return (
-    <section id="why-my-city" ref={sectionRef} className="relative py-20 sm:py-24 bg-[#f7f4f7] overflow-hidden">
+    <section id="why-my-city" ref={sectionRef} className="relative pt-16 sm:pt-20 pb-0 bg-[#f7f4f7] overflow-hidden">
       <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 space-y-12">
         {/* Heading */}
         <motion.div
@@ -229,6 +230,9 @@ export function WhyMyCitySection() {
           </AnimatePresence>
         </div>
       </div>
+
+      {/* Multi-layered wave divider cutting into Download & Footer (#efeaf0) */}
+      <WaveDivider to="blush" variant="forward" className="mt-14 sm:mt-20" />
     </section>
   );
 }

@@ -4,7 +4,6 @@ import { getPositionsSummary } from '@/lib/searchFilterUtils';
 import { isValidImageSrc } from '@/lib/imageUpload';
 import { openPhoneDialer, openWhatsAppChat } from '@/lib/contactLauncher';
 import { formatShortDate } from '@/lib/dateUtils';
-import { FALLBACK_AD_IMAGES } from '@/data/defaults';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
 import { getExperienceLabel, getJobTypeLabel } from '@/i18n/localizeHelpers';
@@ -16,7 +15,7 @@ interface JobAdCardProps {
   onApply: (ad: JobAdRecord) => void;
 }
 
-export function JobAdCard({ ad, index = 0, onApply }: JobAdCardProps) {
+export function JobAdCard({ ad, onApply }: JobAdCardProps) {
   const lang = useAppStore((s) => s.lang);
   const favoriteAds = useAppStore((s) => s.favoriteAds);
   const toggleFavoriteAd = useAppStore((s) => s.toggleFavoriteAd);
@@ -24,15 +23,15 @@ export function JobAdCard({ ad, index = 0, onApply }: JobAdCardProps) {
 
   const isFav = favoriteAds.includes(ad.id);
   const candidate = ad.photoUrl || ad.imageUrl || '';
-  const img = isValidImageSrc(candidate)
-    ? candidate
-    : FALLBACK_AD_IMAGES[index % FALLBACK_AD_IMAGES.length];
+  const img = isValidImageSrc(candidate) ? candidate : '';
   const positionsText = getPositionsSummary(ad.positions);
 
   return (
     <article className="app-card overflow-hidden flex flex-col hover:border-[#ee6244]/50 transition-all">
       <div className="relative h-40 w-full bg-[#3d0e31]">
-        <img src={img} alt={ad.companyName} loading="lazy" className="w-full h-full object-cover" />
+        {img ? (
+          <img src={img} alt={ad.companyName} loading="lazy" className="w-full h-full object-cover" />
+        ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-[#21071b]/85 via-[#21071b]/15 to-transparent" />
         <button
           type="button"

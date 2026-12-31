@@ -10,7 +10,6 @@ import { LoginPage } from './pages/app/LoginPage';
 import { ProvidersPage } from './pages/app/ProvidersPage';
 import { JoinServicePage } from './pages/app/JoinServicePage';
 import { RegisterServicePage } from './pages/app/RegisterServicePage';
-import { BusinessAdPage } from './pages/app/BusinessAdPage';
 import { JobsPage } from './pages/app/JobsPage';
 import { CallsPage } from './pages/app/CallsPage';
 import { FavoritesPage } from './pages/app/FavoritesPage';
@@ -63,7 +62,7 @@ export default function App() {
             <Route path="/providers/:serviceId" element={<ProtectedApp><ProvidersPage /></ProtectedApp>} />
             <Route path="/join-service" element={<ProtectedApp><JoinServicePage /></ProtectedApp>} />
             <Route path="/register/:serviceId" element={<ProtectedApp><RegisterServicePage /></ProtectedApp>} />
-            <Route path="/business-ad" element={<ProtectedApp><BusinessAdPage /></ProtectedApp>} />
+            <Route path="/business-ad" element={<Navigate to="/app" replace />} />
             <Route path="/jobs" element={<ProtectedApp><JobsPage /></ProtectedApp>} />
             <Route path="/deals" element={<Navigate to="/app" replace />} />
             <Route path="/calls" element={<ProtectedApp><CallsPage /></ProtectedApp>} />

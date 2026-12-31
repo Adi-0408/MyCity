@@ -17,6 +17,7 @@ import { useLanguage } from '../../hooks/useLanguage';
 import { useMyCityStore } from '../../data/store';
 import { CONFIG } from '../../data/config';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import { WaveDivider } from './WaveDivider';
 
 const STEP_ICONS = [Upload, FileText, MapPin, Calendar];
 const STEP_TINTS = [
@@ -47,7 +48,7 @@ export function JobsSection() {
   const totalPrice = basePrice + gstAmount;
 
   return (
-    <section id="jobs" className="relative py-20 sm:py-24 bg-[#efeaf0]/65 overflow-hidden">
+    <section id="jobs" className="relative pt-16 sm:pt-20 pb-0 bg-[#efeaf0] overflow-hidden">
       <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 space-y-12">
         {/* Centered Editorial Heading */}
         <motion.div
@@ -154,10 +155,10 @@ export function JobsSection() {
             {/* Right: CTA Button */}
             <div className="lg:col-span-3 flex lg:justify-end">
               <a
-                href="/business-ad"
+                href="/jobs"
                 className="btn-shimmer w-full lg:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#ee6244] hover:bg-[#da5235] text-white font-bold text-sm shadow-[0_10px_24px_-8px_rgba(238,98,68,0.55)] transition-all group whitespace-nowrap"
               >
-                <span>Post an Ad</span>
+                <span>Browse Jobs</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </a>
             </div>
@@ -252,6 +253,9 @@ export function JobsSection() {
           )}
         </div>
       </div>
+
+      {/* Multi-layered reverse wave divider cutting into Why ApnoCity (#f7f4f7) */}
+      <WaveDivider to="cream" variant="reverse" className="mt-14 sm:mt-20" />
     </section>
   );
 }

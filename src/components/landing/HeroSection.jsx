@@ -3,6 +3,7 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, Download, MapPin, Sparkles } from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import { WaveDivider } from './WaveDivider';
 import sangliHeritage from '../../assets/sangli-heritage.jpg';
 
 export function HeroSection({ onScrollTo }) {
@@ -21,7 +22,7 @@ export function HeroSection({ onScrollTo }) {
     <section
       id="hero"
       ref={sectionRef}
-      className="hero-section relative min-h-[100svh] pt-28 pb-16 sm:pt-32 lg:pt-36 flex items-center overflow-hidden bg-[#f7f4f7]"
+      className="hero-section relative min-h-[100svh] pt-28 pb-28 sm:pt-32 sm:pb-32 lg:pt-36 lg:pb-36 flex items-center overflow-hidden bg-[#f7f4f7]"
     >
       {/* Soft ambient floating glow orbs */}
       <div
@@ -202,6 +203,9 @@ export function HeroSection({ onScrollTo }) {
           </motion.div>
         </div>
       </div>
+
+      {/* Multi-layered wave divider cutting into How It Works (#efeaf0) */}
+      <WaveDivider to="blush" variant="forward" className="!absolute bottom-0 inset-x-0" />
     </section>
   );
 }

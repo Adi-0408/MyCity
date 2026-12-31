@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   Search,
   SlidersHorizontal,
-  Briefcase,
-  RefreshCw,
   Loader2,
+  MapPin,
   X,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
 import { localizeCityText } from '@/i18n/localizeHelpers';
-import { fetchProvidersByCategory } from '@/data/repositories/providerRepo';
+import { fetchAllLiveProviders, fetchProvidersByCategory } from '@/data/repositories/providerRepo';
 import {
   DEFAULT_FILTERS,
   countActiveFilters,
@@ -20,6 +21,7 @@ import {
   getServiceDisplayName,
 } from '@/lib/searchFilterUtils';
 import { isWeddingEventsService } from '@/lib/weddingEventsConfig';
+import { lookupIndianPincode, type PincodeInfo } from '@/lib/pincodeLookup';
 import { ServiceSectionTabs, type ServiceSectionKey } from '@/components/app/ServiceSectionTabs';
 import type { JobAdRecord, ProviderRecord, SearchFilterState } from '@/types/models';
 import { SearchFilterDrawer } from '@/components/app/SearchFilterDrawer';
@@ -29,7 +31,6 @@ import { ProviderCard } from '@/components/app/ProviderCard';
 import { ReviewsDrawer } from '@/components/app/ReviewsDrawer';
 import { QuickApplyModal } from '@/components/app/QuickApplyModal';
 import { EmptyState } from '@/components/app/EmptyState';
-import sangliHeritage from '@/assets/sangli-heritage.jpg';
 
 export function HomePage() {
   const lang = useAppStore((s) => s.lang);
@@ -50,7 +51,11 @@ export function HomePage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedProviders, setSelectedProviders] = useState<ProviderRecord[]>([]);
+  const [allProviders, setAllProviders] = useState<ProviderRecord[]>([]);
+  const allProvidersLoadedRef = useRef(false);
   const [loadingProviders, setLoadingProviders] = useState(false);
+  const [pincodeInfo, setPincodeInfo] = useState<PincodeInfo | null>(null);
+  const [pincodeLoading, setPincodeLoading] = useState(false);
   const [reviewProvider, setReviewProvider] = useState<ProviderRecord | null>(null);
   const [applyAd, setApplyAd] = useState<JobAdRecord | null>(null);
   const [activeSection, setActiveSection] = useState<ServiceSectionKey>('home');
@@ -92,6 +97,7 @@ export function HomePage() {
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
+      allProvidersLoadedRef.current = false;
       await Promise.all([loadCatalog(true), loadLiveAds(true)]);
       pushToast(copy.common.catalogRefreshed, 'success');
     } finally {
@@ -106,30 +112,98 @@ export function HomePage() {
     [services, filters]
   );
 
+  const resolvedLocationTerms = useMemo(() => {
+    if (!pincodeInfo) return [];
+    return [pincodeInfo.city, pincodeInfo.district, ...pincodeInfo.villages].filter(Boolean);
+  }, [pincodeInfo]);
+
   const visibleAds = useMemo(() => {
-    const filtered = filterLiveAds(liveAds, filters, { selectedCity });
+    const filtered = filterLiveAds(liveAds, filters, {
+      selectedCity,
+      ignoreCityWhenSearching: true,
+      resolvedLocationTerms,
+    });
     const hasExplicitAdFilter =
       filters.query.trim() !== '' ||
       filters.jobType !== 'all' ||
       filters.experience !== 'all';
     if (filtered.length > 0 || hasExplicitAdFilter) return filtered;
     return liveAds;
-  }, [liveAds, filters, selectedCity]);
+  }, [liveAds, filters, selectedCity, resolvedLocationTerms]);
+
+  // Fetch live providers once when the user types in the home search bar so city, village, and pincode searches work immediately
+  useEffect(() => {
+    const q = filters.query.trim();
+    if (!q || allProvidersLoadedRef.current) return;
+    let active = true;
+    allProvidersLoadedRef.current = true;
+    setLoadingProviders(true);
+    fetchAllLiveProviders(250)
+      .then((list) => {
+        if (!active) return;
+        cacheProviders(list);
+        setAllProviders(list);
+      })
+      .catch(() => {
+        allProvidersLoadedRef.current = false;
+      })
+      .finally(() => {
+        if (active) setLoadingProviders(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [filters.query, cacheProviders]);
+
+  // Resolve 6-digit Indian pincode to village/city/district name
+  useEffect(() => {
+    const clean = filters.query.replace(/[\s-]/g, '');
+    if (!/^\d{6}$/.test(clean)) {
+      setPincodeInfo(null);
+      setPincodeLoading(false);
+      return;
+    }
+    let active = true;
+    setPincodeLoading(true);
+    lookupIndianPincode(clean)
+      .then((info) => {
+        if (active) setPincodeInfo(info);
+      })
+      .finally(() => {
+        if (active) setPincodeLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [filters.query]);
 
   const matchingProviders = useMemo(() => {
-    const pool =
+    const hasQuery = filters.query.trim() !== '';
+    const poolMap = new Map<string, ProviderRecord>();
+    const sourceList =
       filters.scope === 'services' && filters.selectedServiceIds.length > 0
         ? selectedProviders
+        : hasQuery
+        ? [...allProviders, ...Object.values(providersCache)]
         : Object.values(providersCache);
+
+    sourceList.forEach((p) => poolMap.set(p.id, p));
+    const pool = Array.from(poolMap.values());
     if (pool.length === 0) return [];
+
     const shouldShow =
+      hasQuery ||
       (filters.scope === 'services' && filters.selectedServiceIds.length > 0) ||
       filters.sort !== 'default' ||
       filters.maxPrice !== null ||
       filters.maxKm !== null;
     if (!shouldShow) return [];
-    return filterAndSortProviders(pool, filters, { selectedCity });
-  }, [selectedProviders, providersCache, filters, selectedCity]);
+    return filterAndSortProviders(pool, filters, {
+      selectedCity,
+      ignoreCityWhenSearching: true,
+      resolvedLocationTerms,
+    });
+  }, [selectedProviders, allProviders, providersCache, filters, selectedCity, resolvedLocationTerms]);
 
   const hasNothing =
     !catalogLoading &&
@@ -137,113 +211,124 @@ export function HomePage() {
     visibleAds.length === 0 &&
     matchingProviders.length === 0;
 
+  const cityLabel = localizeCityText(selectedCity, locations, lang);
+
   return (
-    <div className="space-y-6">
-      {/* Editorial Plum Hero Banner + Master Search */}
-      <section className="relative app-hero-banner rounded-[24px] p-5 sm:p-7 lg:px-8 lg:py-7 overflow-hidden shadow-[0_14px_34px_-16px_rgba(46,10,36,0.45)]">
-        {/* Decorative concentric arcs & coral accent dots */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 420 220"
-          className="pointer-events-none absolute right-0 top-0 h-full w-[58%] opacity-35"
-          fill="none"
+    <div className="space-y-10 sm:space-y-12">
+      {/* Calm Editorial Ivory Hero + Floating Search Pill */}
+      <section className="relative pt-4 sm:pt-8 pb-2 flex flex-col items-center text-center">
+        <motion.h1
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+          className="app-editorial font-bold text-3xl sm:text-4xl lg:text-[46px] leading-[1.12] text-[var(--app-heading)] tracking-[-0.02em] max-w-2xl"
         >
-          <circle cx="340" cy="210" r="105" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
-          <circle cx="340" cy="210" r="150" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
-          <circle cx="340" cy="210" r="195" stroke="rgba(255,255,255,0.11)" strokeWidth="1" />
-          <circle cx="340" cy="210" r="240" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
-          <circle cx="204" cy="94" r="3.5" fill="#f06343" />
-          <circle cx="268" cy="48" r="2.2" fill="#f7b7a5" />
-          <circle cx="152" cy="148" r="2" fill="rgba(255,255,255,0.45)" />
-        </svg>
+          {lang === 'mr'
+            ? `${cityLabel} मध्ये विश्वासार्ह मदत, सहज शोधा.`
+            : lang === 'hi'
+            ? `${cityLabel} में भरोसेमंद मदद, आसानी से खोजें।`
+            : `Find trusted help in ${cityLabel}, effortlessly.`}
+        </motion.h1>
 
-        {/* Arched Sangli heritage bridge artwork on the right (desktop) */}
-        <div
-          aria-hidden="true"
-          className="hidden lg:block pointer-events-none absolute right-8 bottom-0 w-[300px] xl:w-[340px] h-[160px] xl:h-[175px] rounded-t-full overflow-hidden border-t border-x border-white/20 bg-[#ede3ef]/95"
+        <motion.p
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.38, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-3 text-sm sm:text-[15px] text-[var(--app-muted)] max-w-xl leading-relaxed"
         >
-          <img
-            src={sangliHeritage}
-            alt=""
-            className="w-full h-full object-cover object-center opacity-90"
-            style={{ filter: 'sepia(0.18) hue-rotate(285deg) saturate(0.95) contrast(1.05)' }}
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(61,14,49,0.2) 0%, rgba(61,14,49,0.05) 55%, rgba(61,14,49,0.38) 100%)',
-            }}
-          />
-        </div>
+          {copy.home.heroSubtitle}
+        </motion.p>
 
-        <div className="relative z-10 space-y-4">
-          {/* Full-width top bar: Location badge left, Refresh button pinned far right */}
-          <div className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/12 border border-white/20 text-[11px] font-bold uppercase tracking-wider text-white/95">
-              <Briefcase className="w-3 h-3 text-[#f06343]" />
-              {localizeCityText(selectedCity, locations, lang)}
-            </span>
-            <button
-              type="button"
-              onClick={() => void handleRefresh()}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/12 hover:bg-white/22 border border-white/20 text-[11.5px] font-semibold text-white transition-colors shrink-0 disabled:opacity-60"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-              <span>{copy.home.refresh}</span>
-            </button>
-          </div>
-
-          {/* Left copy + Master Search (stays crisp and readable beside right artwork) */}
-          <div className="max-w-2xl lg:max-w-[58%] space-y-3">
-            <h1 className="app-editorial font-bold text-2xl sm:text-3xl lg:text-[34px] leading-[1.12] text-white tracking-[-0.015em]">
-              {copy.home.greeting}
-            </h1>
-            <p className="text-xs sm:text-sm text-white/80 leading-relaxed max-w-xl">
-              {copy.home.heroSubtitle}
-            </p>
-
-            {/* Master Search + Filters trigger */}
-            <div className="flex items-center gap-2.5 pt-1.5">
-              <div className="relative flex-1 min-w-0">
-                <Search className="w-4 h-4 text-[#6c5e6a] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="search"
-                  value={filters.query}
-                  onChange={(e) => setFilters((prev) => ({ ...prev, query: e.target.value }))}
-                  placeholder={copy.home.searchPlaceholder}
-                  aria-label={copy.home.searchPlaceholder}
-                  className="w-full min-h-[46px] pl-10 pr-9 rounded-[14px] bg-white text-[#2e0a24] placeholder:text-[#847482] text-sm font-medium shadow-md focus:outline-none focus:ring-2 focus:ring-[#f06343]"
-                />
-                {filters.query && (
-                  <button
-                    type="button"
-                    onClick={() => setFilters((prev) => ({ ...prev, query: '' }))}
-                    aria-label={copy.common.clearSearch}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#6c5e6a] hover:text-[#2e0a24]"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-
+        {/* Floating White Pill Search Bar */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-6 w-full max-w-2xl"
+        >
+          <div className="app-search-pill flex items-center gap-2 rounded-full pl-4 sm:pl-5 pr-2 py-2">
+            <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--app-muted)] shrink-0" />
+            <input
+              type="search"
+              value={filters.query}
+              onChange={(e) => setFilters((prev) => ({ ...prev, query: e.target.value }))}
+              placeholder={copy.home.searchPlaceholder}
+              aria-label={copy.home.searchPlaceholder}
+              className="flex-1 min-w-0 bg-transparent text-sm sm:text-[15px] text-[var(--app-heading)] placeholder:text-[var(--app-muted)] font-medium focus:outline-none py-1.5"
+            />
+            {filters.query && (
               <button
                 type="button"
-                onClick={() => setDrawerOpen(true)}
-                className="app-coral-btn min-h-[46px] px-4 sm:px-5 rounded-[14px] inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold shrink-0"
+                onClick={() => setFilters((prev) => ({ ...prev, query: '' }))}
+                aria-label={copy.common.clearSearch}
+                className="p-1.5 rounded-full text-[var(--app-muted)] hover:text-[var(--app-heading)] hover:bg-[var(--app-soft)] transition-colors"
               >
-                <SlidersHorizontal className="w-4 h-4" />
-                <span className="hidden sm:inline">{copy.home.filters}</span>
-                {activeFilterCount > 0 && (
-                  <span className="w-5 h-5 rounded-full bg-white text-[#3d0e31] text-[10px] font-extrabold flex items-center justify-center">
-                    {activeFilterCount}
-                  </span>
-                )}
+                <X className="w-4 h-4" />
               </button>
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label={copy.home.filters}
+              className="relative p-2 rounded-full text-[var(--app-heading)] hover:bg-[var(--app-soft)] transition-colors shrink-0"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              {activeFilterCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#3d0e31] text-white text-[9.5px] font-extrabold flex items-center justify-center">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              className="app-coral-btn px-5 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold shrink-0"
+            >
+              {lang === 'mr' ? 'शोधा' : lang === 'hi' ? 'खोजें' : 'Search'}
+            </button>
           </div>
-        </div>
+        </motion.div>
+
+        {/* 4 Minimal Floating Quick-Filter Pills */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-4 flex flex-wrap items-center justify-center gap-2"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setFilters((prev) => ({ ...prev, scope: 'all' }));
+              setActiveSection('home');
+            }}
+            className="px-3.5 py-1.5 rounded-full bg-[var(--app-surface)] border border-[var(--app-border)] hover:border-[#ee6244]/50 text-xs font-semibold text-[var(--app-heading)] shadow-[0_2px_8px_-4px_rgba(61,14,49,0.08)] transition-all"
+          >
+            {lang === 'mr' ? 'होम सर्व्हिसेस' : lang === 'hi' ? 'होम सर्विसेस' : 'Home Repair'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFilters((prev) => ({ ...prev, scope: 'all' }));
+              setActiveSection('wedding');
+            }}
+            className="px-3.5 py-1.5 rounded-full bg-[var(--app-surface)] border border-[var(--app-border)] hover:border-[#ee6244]/50 text-xs font-semibold text-[var(--app-heading)] shadow-[0_2px_8px_-4px_rgba(61,14,49,0.08)] transition-all"
+          >
+            {lang === 'mr' ? 'लग्न आणि इव्हेंट्स' : lang === 'hi' ? 'शादी और इवेंट्स' : 'Weddings & Events'}
+          </button>
+          <Link
+            to="/jobs"
+            className="px-3.5 py-1.5 rounded-full bg-[var(--app-surface)] border border-[var(--app-border)] hover:border-[#ee6244]/50 text-xs font-semibold text-[var(--app-heading)] shadow-[0_2px_8px_-4px_rgba(61,14,49,0.08)] transition-all"
+          >
+            {copy.nav.jobs}
+          </Link>
+          <Link
+            to="/emergency"
+            className="px-3.5 py-1.5 rounded-full bg-[var(--app-surface)] border border-[var(--app-border)] hover:border-[#c81e3a]/50 text-xs font-semibold text-[#a62639] dark:text-rose-200 shadow-[0_2px_8px_-4px_rgba(61,14,49,0.08)] transition-all"
+          >
+            {copy.nav.emergency}
+          </Link>
+        </motion.div>
       </section>
 
       {/* Active filter chips summary */}
@@ -286,6 +371,78 @@ export function HomePage() {
         </div>
       )}
 
+      {/* Matching Service Providers — shown directly below search bar when searching */}
+      {(loadingProviders || matchingProviders.length > 0 || filters.query.trim() !== '') && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="app-editorial font-bold text-lg sm:text-xl text-[var(--app-heading)]">
+              {copy.home.matchingProviders}
+              {!loadingProviders && matchingProviders.length > 0 && (
+                <span className="ml-2 text-xs font-bold text-[#ee6244]">
+                  ({matchingProviders.length})
+                </span>
+              )}
+            </h2>
+            {filters.query.trim() !== '' && (
+              <button
+                type="button"
+                onClick={() => setFilters((prev) => ({ ...prev, query: '' }))}
+                className="text-xs font-bold text-[#ee6244] hover:underline"
+              >
+                {copy.common.clearSearch}
+              </button>
+            )}
+          </div>
+          {filters.query.trim() !== '' && (pincodeLoading || pincodeInfo) && (
+            <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#efeaf0] dark:bg-[#5d1d4a]/30 border border-[#dfd5e1] dark:border-white/10 text-xs">
+              <MapPin className="w-4 h-4 text-[#ee6244] shrink-0" />
+              {pincodeLoading ? (
+                <span className="text-[var(--app-muted)] flex items-center gap-1.5">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  Looking up pincode {filters.query.trim()}...
+                </span>
+              ) : pincodeInfo ? (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-bold text-[#3d0e31] dark:text-white">
+                    {pincodeInfo.displayLabel}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-white/80 dark:bg-white/10 text-[10.5px] font-semibold text-[#5d1d4a] dark:text-white/80">
+                    {pincodeInfo.pincode}
+                  </span>
+                  {pincodeInfo.villages.length > 1 && (
+                    <span className="text-[11px] text-[var(--app-muted)]">
+                      • {pincodeInfo.villages.slice(0, 5).join(', ')}
+                      {pincodeInfo.villages.length > 5 ? ` +${pincodeInfo.villages.length - 5} more` : ''}
+                    </span>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          )}
+
+          {loadingProviders ? (
+            <div className="flex items-center gap-2 text-xs text-[var(--app-muted)] py-6">
+              <Loader2 className="w-4 h-4 animate-spin text-[#ee6244]" />
+              {copy.common.loadingExperts}
+            </div>
+          ) : matchingProviders.length > 0 ? (
+            <div className="stagger-grid grid grid-cols-1 md:grid-cols-2 gap-4">
+              {matchingProviders.map((provider) => (
+                <ProviderCard
+                  key={provider.id}
+                  provider={provider}
+                  onOpenReviews={setReviewProvider}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="app-card p-6 text-center text-xs text-[var(--app-muted)]">
+              No service providers found for &ldquo;{filters.query.trim()}&rdquo;. Try another city, village, or pincode.
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Live Business Advertisements Carousel */}
       {filters.scope !== 'services' && visibleAds.length > 0 && (
         <BusinessAdCarousel ads={visibleAds} onApply={(ad) => setApplyAd(ad)} />
@@ -317,9 +474,9 @@ export function HomePage() {
             weddingCount={weddingServices.length}
           >
             {displayedServices.length > 0 ? (
-              <div className="stagger-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
-                {displayedServices.map((svc) => (
-                  <ServiceCard key={svc.id} service={svc} />
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                {displayedServices.map((svc, idx) => (
+                  <ServiceCard key={svc.id} service={svc} index={idx} />
                 ))}
               </div>
             ) : (
@@ -334,31 +491,6 @@ export function HomePage() {
           </ServiceSectionTabs>
         );
       })()}
-
-      {/* Matching Providers section when Services multi-select or price/km filter active */}
-      {(loadingProviders || matchingProviders.length > 0) && (
-        <section className="space-y-3">
-          <h2 className="app-editorial font-bold text-lg sm:text-xl text-[var(--app-heading)]">
-            {copy.home.matchingProviders}
-          </h2>
-          {loadingProviders ? (
-            <div className="flex items-center gap-2 text-xs text-[var(--app-muted)] py-6">
-              <Loader2 className="w-4 h-4 animate-spin text-[#ee6244]" />
-              {copy.common.loadingExperts}
-            </div>
-          ) : (
-            <div className="stagger-grid grid grid-cols-1 md:grid-cols-2 gap-4">
-              {matchingProviders.map((provider) => (
-                <ProviderCard
-                  key={provider.id}
-                  provider={provider}
-                  onOpenReviews={setReviewProvider}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-      )}
 
       {hasNothing && (
         <EmptyState

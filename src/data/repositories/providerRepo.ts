@@ -104,6 +104,19 @@ export async function fetchProviderById(providerId: string): Promise<ProviderRec
   return normalizeProvider(snap);
 }
 
+/**
+ * Fetches live service providers across categories so the Home search bar
+ * can match providers directly by city, village, area, or pincode.
+ */
+export async function fetchAllLiveProviders(maxItems = 250): Promise<ProviderRecord[]> {
+  const colRef = collection(firestore, FIRESTORE_PATHS.providers);
+  const snap = await getDocs(query(colRef, limit(maxItems)));
+  return snap.docs
+    .map(normalizeProvider)
+    .filter((p) => p.isLive !== false)
+    .sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+}
+
 export async function fetchProvidersByUser(userId: string): Promise<ProviderRecord[]> {
   if (!userId) return [];
   const snap = await getDocs(
@@ -260,12 +273,6 @@ export async function registerServiceProvider(input: RegisterServiceInput): Prom
 
   if (isPaidFlow) {
     const recordId = makeId('pay');
-    // Upsert canonical parent bucket doc for Flutter/Console consistency
-    batch.set(
-      doc(firestore, 'payments', 'registration_payments'),
-      { title: 'Registration Payments', type: 'registration', updatedAt: now },
-      { merge: true }
-    );
     batch.set(doc(firestore, ...FIRESTORE_PATHS.paymentsRegistrationRecords, recordId), {
       id: recordId,
       userId: input.userId,

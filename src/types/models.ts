@@ -241,6 +241,7 @@ export interface JobAdRecord {
   rejectionReason?: string;
   adminNote?: string;
   adminMessage?: string;
+  openMode?: 'section' | 'specific';
   createdAt?: DateValue;
   updatedAt?: DateValue;
 }

@@ -29,8 +29,26 @@ function makeId(prefix: string): string {
 }
 
 function normalizeJobAd(docSnap: { id: string; data: () => DocumentData }): JobAdRecord {
-  const raw = docSnap.data() as Partial<JobAdRecord>;
-  const photo = raw.photoUrl || raw.imageUrl || '';
+  const raw = docSnap.data() as Partial<JobAdRecord> & Record<string, unknown>;
+  const firstArrayImg = Array.isArray(raw.images)
+    ? raw.images.find((v): v is string => typeof v === 'string' && Boolean(v.trim()))
+    : Array.isArray(raw.photos)
+    ? raw.photos.find((v): v is string => typeof v === 'string' && Boolean(v.trim()))
+    : '';
+  const photo =
+    raw.photoUrl ||
+    raw.imageUrl ||
+    raw.bannerUrl ||
+    raw.adImageUrl ||
+    raw.adPhotoUrl ||
+    raw.posterUrl ||
+    raw.image ||
+    raw.photo ||
+    raw.shopPhotoUrl ||
+    raw.mediaUrl ||
+    firstArrayImg ||
+    '';
+  const cleanPhoto = typeof photo === 'string' ? photo.trim() : '';
   return {
     ...raw,
     id: docSnap.id,
@@ -38,8 +56,8 @@ function normalizeJobAd(docSnap: { id: string; data: () => DocumentData }): JobA
     companyName: raw.companyName || 'Local Business',
     phone: String(raw.phone || ''),
     whatsapp: String(raw.whatsapp || raw.phone || ''),
-    photoUrl: typeof photo === 'string' ? photo : '',
-    imageUrl: typeof photo === 'string' ? photo : '',
+    photoUrl: cleanPhoto,
+    imageUrl: cleanPhoto,
     status: raw.status || 'pending_approval',
     isActive: raw.isActive,
   };
@@ -230,12 +248,6 @@ export async function submitBusinessAd(input: SubmitBusinessAdInput): Promise<Jo
 
   const batch = writeBatch(firestore);
   batch.set(doc(firestore, FIRESTORE_PATHS.jobAds, adId), adDoc);
-  // Upsert canonical parent bucket doc for Flutter/Console consistency
-  batch.set(
-    doc(firestore, 'payments', 'ads_payments'),
-    { title: 'Ads Payments', type: 'ads', updatedAt: now },
-    { merge: true }
-  );
   batch.set(doc(firestore, ...FIRESTORE_PATHS.paymentsAdsRecords, payRecordId), {
     id: payRecordId,
     userId: input.userId,

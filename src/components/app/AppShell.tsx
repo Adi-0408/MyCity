@@ -16,26 +16,25 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex flex-col min-h-screen flex-1">
       <TopNavbar />
 
-      <main className="flex-1 w-full px-3 sm:px-6 lg:px-8 pt-4 pb-24 lg:pb-12">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 lg:pb-14">
         <motion.div
           key={location.pathname}
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         >
           {children}
         </motion.div>
       </main>
 
-      <footer className="hidden lg:block border-t border-[var(--app-border)] bg-[var(--app-surface)]/80 py-6">
-        <div className="w-full px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--app-muted)]">
+      <footer className="hidden lg:block border-t border-[var(--app-border)] bg-[var(--app-surface)]/70 py-6">
+        <div className="max-w-6xl mx-auto px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--app-muted)]">
           <div className="flex items-center gap-3">
             <BrandLogo compact />
             <span>• {copy.tagline}</span>
           </div>
           <div className="flex items-center gap-5 font-semibold">
             <Link to="/" className="hover:text-[var(--app-heading)]">{copy.nav.landing}</Link>
-            <Link to="/business-ad" className="hover:text-[var(--app-heading)]">{copy.nav.postAd}</Link>
             <Link to="/emergency" className="hover:text-[var(--app-heading)]">{copy.nav.emergency}</Link>
             <Link to="/help" className="hover:text-[var(--app-heading)]">{copy.nav.help}</Link>
             <Link to="/admin" className="hover:text-[var(--app-heading)]">{copy.nav.admin}</Link>

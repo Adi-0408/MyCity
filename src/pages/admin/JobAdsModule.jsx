@@ -20,11 +20,22 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 export function JobAdsModule() {
   const reducedMotion = usePrefersReducedMotion();
-  const { db, updateJobAdStatus, deleteJobAd, createJobAd } = useMyCityStore();
+  const {
+    db,
+    updateJobAdStatus,
+    deleteJobAd,
+    createJobAd,
+    approveJobApplication,
+    rejectJobApplication,
+    deleteJobApplication,
+  } = useMyCityStore();
   const [statusTab, setStatusTab] = useState('all');
   const [showCreate, setShowCreate] = useState(false);
+  const [createType, setCreateType] = useState('business'); // 'business' | 'job'
+  const [openMode, setOpenMode] = useState('specific'); // 'specific' | 'section'
+  const [publishNow, setPublishNow] = useState(true);
   const [confirmDeleteAd, setConfirmDeleteAd] = useState(null);
-  const [reviewAction, setReviewAction] = useState(null); // { ad, type: 'accept' | 'reject' }
+  const [reviewAction, setReviewAction] = useState(null); // { ad, type: 'accept' | 'reject', isApplication?: boolean }
   const [reviewMessage, setReviewMessage] = useState('');
   const [failedImages, setFailedImages] = useState({});
 
@@ -42,6 +53,8 @@ export function JobAdsModule() {
   const [days, setDays] = useState(5);
   const [positions, setPositions] = useState([{ role: 'Sales Executive', vacancies: 2 }]);
 
+  const jobApplications = Array.isArray(db.jobApplications) ? db.jobApplications : [];
+  const pendingAppCount = jobApplications.filter((a) => a.status === 'pending_approval').length;
   const filtered = db.jobAds.filter((a) => statusTab === 'all' || a.status === statusTab);
 
   const gstRate = db.settings.gstRate ?? 14;
@@ -50,17 +63,27 @@ export function JobAdsModule() {
   const gstAmount = Math.round((baseAmount * gstRate) / 100);
   const totalAmount = baseAmount + gstAmount;
 
-  const openReviewModal = (ad, type) => {
-    setReviewAction({ ad, type });
-    setReviewMessage(type === 'accept' ? ad.adminMessage || '' : ad.rejectionReason || '');
+  const openReviewModal = (ad, type, isApplication = false) => {
+    setReviewAction({ ad, type, isApplication });
+    setReviewMessage(type === 'accept' ? ad.adminMessage || ad.adminNote || '' : ad.rejectionReason || '');
   };
 
   const handleConfirmReview = async (e) => {
     e.preventDefault();
     if (!reviewAction) return;
-    const { ad, type } = reviewAction;
+    const { ad, type, isApplication } = reviewAction;
     const nowIso = new Date().toISOString();
     const message = reviewMessage.trim();
+    if (isApplication) {
+      if (type === 'accept') {
+        await approveJobApplication(ad, message);
+      } else {
+        await rejectJobApplication(ad.id, message || 'Application did not meet posting guidelines.');
+      }
+      setReviewAction(null);
+      setReviewMessage('');
+      return;
+    }
     if (type === 'accept') {
       const start = new Date();
       const end = new Date();
@@ -70,6 +93,7 @@ export function JobAdsModule() {
         isActive: true,
         adminReviewed: true,
         adminMessage: message,
+        adminNote: message,
         rejectionReason: '',
         reviewedAt: nowIso,
         startDate: ad.startDate || start.toISOString().slice(0, 10),
@@ -167,8 +191,8 @@ export function JobAdsModule() {
       setFormError('Image data is too large. Please upload a smaller image or use an https:// link.');
       return;
     }
-    const validPositions = positions.filter((p) => p.role.trim());
-    if (validPositions.length === 0) {
+    const validPositions = createType === 'job' ? positions.filter((p) => p.role.trim()) : [];
+    if (createType === 'job' && validPositions.length === 0) {
       setFormError('Please add at least one open position.');
       return;
     }
@@ -176,28 +200,31 @@ export function JobAdsModule() {
     const end = new Date();
     end.setDate(start.getDate() + days);
 
+    const isBusiness = createType === 'business';
     createJobAd({
-      ownerName: 'Admin / Employer',
+      ownerName: isBusiness ? companyName.trim() : 'Admin / Employer',
       companyName: companyName.trim(),
       place: place.trim() || 'Sangli',
       districtId,
       talukaId: null,
       villageId: null,
-      payRange,
-      jobType,
-      experience,
+      payRange: isBusiness ? '' : payRange,
+      jobType: isBusiness ? 'Business Ad' : jobType,
+      experience: isBusiness ? '' : experience,
       positions: validPositions,
       phone: cleanPhone,
       whatsapp: cleanPhone,
-      ...(trimmedImageUrl ? { imageUrl: trimmedImageUrl } : {}),
+      ...(trimmedImageUrl ? { imageUrl: trimmedImageUrl, photoUrl: trimmedImageUrl } : {}),
       startDate: start.toISOString().slice(0, 10),
       endDate: end.toISOString().slice(0, 10),
       days,
       baseAmount,
       gstAmount,
       totalAmount,
-      status: 'pending_approval',
-      adminReviewed: false,
+      status: publishNow ? 'live' : 'pending_approval',
+      isActive: publishNow,
+      adminReviewed: publishNow,
+      openMode,
     });
     setCompanyName('');
     setPlace('');
@@ -215,48 +242,116 @@ export function JobAdsModule() {
         <div className="flex flex-wrap gap-2">
           {[
             { key: 'all', label: 'All' },
+            { key: 'job_applications', label: 'Job Applications' },
             { key: 'pending_approval', label: 'Pending Approval' },
             { key: 'live', label: 'Live' },
             { key: 'scheduled', label: 'Scheduled' },
             { key: 'expired', label: 'Expired' },
             { key: 'rejected', label: 'Rejected' },
-          ].map(({ key: st, label }) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusTab(st)}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
-                statusTab === st
-                  ? 'coral-pill-glow text-white'
-                  : 'bg-white/[0.06] border border-white/10 text-slate-300 hover:bg-white/10'
-              }`}
-            >
-              {label} ({st === 'all' ? db.jobAds.length : db.jobAds.filter((a) => a.status === st).length})
-            </button>
-          ))}
+          ].map(({ key: st, label }) => {
+            const count =
+              st === 'all'
+                ? db.jobAds.length
+                : st === 'job_applications'
+                ? jobApplications.length
+                : db.jobAds.filter((a) => a.status === st).length;
+            return (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusTab(st)}
+                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all inline-flex items-center gap-1.5 ${
+                  statusTab === st
+                    ? 'coral-pill-glow text-white'
+                    : 'bg-white/[0.06] border border-white/10 text-slate-300 hover:bg-white/10'
+                }`}
+              >
+                <span>
+                  {label} ({count})
+                </span>
+                {st === 'job_applications' && pendingAppCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold leading-none">
+                    {pendingAppCount} new
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowCreate((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full coral-pill-glow text-white text-xs font-bold hover:opacity-95"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{showCreate ? 'Close Form' : 'Simulate Business Ad'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (showCreate && createType === 'business') {
+                setShowCreate(false);
+              } else {
+                setCreateType('business');
+                setShowCreate(true);
+                setFormError('');
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full coral-pill-glow text-white text-xs font-bold hover:opacity-95"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{showCreate && createType === 'business' ? 'Close Form' : 'Add Business Ad'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (showCreate && createType === 'job') {
+                setShowCreate(false);
+              } else {
+                setCreateType('job');
+                setShowCreate(true);
+                setFormError('');
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white text-xs font-bold transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{showCreate && createType === 'job' ? 'Close Form' : 'Add Job Ad'}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Create Multi-Role Business Ad Drawer */}
+      {/* Create Business Ad or Job Ad Drawer */}
       {showCreate && (
         <form
           onSubmit={handleCreateSubmit}
           className="glass-card rounded-[22px] border border-[#9333EA]/40 p-5 sm:p-6 space-y-4 text-xs"
         >
-          <h2 className="font-heading font-bold text-base text-white">New Multi-Role Business Ad (Pending Admin Approval)</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-heading font-bold text-base text-white">
+              {createType === 'business' ? 'Add Business Ad' : 'Add Job Ad'}
+            </h2>
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.06] border border-white/10">
+              <button
+                type="button"
+                onClick={() => setCreateType('business')}
+                className={`px-3.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
+                  createType === 'business' ? 'coral-pill-glow text-white' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                Business Ad
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreateType('job')}
+                className={`px-3.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
+                  createType === 'job' ? 'coral-pill-glow text-white' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                Job Ad
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input
               type="text"
-              placeholder="Company / Shop Name *"
+              placeholder={createType === 'business' ? 'Business / Shop Name *' : 'Company / Shop Name *'}
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
               className="px-3.5 py-2.5 rounded-xl glass-input"
@@ -276,21 +371,25 @@ export function JobAdsModule() {
                 .filter((l) => l.showInJobsPicker)
                 .map((l) => ({ value: l.id, label: l.nameEn }))}
             />
-            <input
-              type="text"
-              placeholder="Salary Range"
-              value={payRange}
-              onChange={(e) => setPayRange(e.target.value)}
-              className="px-3.5 py-2.5 rounded-xl glass-input"
-            />
-            <ThemedSelect
-              value={jobType}
-              onChange={setJobType}
-              options={[
-                { value: 'Full time', label: 'Full time' },
-                { value: 'Part time', label: 'Part time' },
-              ]}
-            />
+            {createType === 'job' && (
+              <>
+                <input
+                  type="text"
+                  placeholder="Salary Range"
+                  value={payRange}
+                  onChange={(e) => setPayRange(e.target.value)}
+                  className="px-3.5 py-2.5 rounded-xl glass-input"
+                />
+                <ThemedSelect
+                  value={jobType}
+                  onChange={setJobType}
+                  options={[
+                    { value: 'Full time', label: 'Full time' },
+                    { value: 'Part time', label: 'Part time' },
+                  ]}
+                />
+              </>
+            )}
             <input
               type="tel"
               inputMode="numeric"
@@ -369,6 +468,7 @@ export function JobAdsModule() {
             </div>
           </div>
 
+          {createType === 'job' && (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-slate-200">Open Positions &amp; Vacancies ({positions.length}/10)</span>
@@ -423,35 +523,73 @@ export function JobAdsModule() {
               ))}
             </div>
           </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-white/10">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-bold text-slate-300">Duration:</span>
-              {(Array.isArray(db.settings.adDurationOptions) && db.settings.adDurationOptions.length > 0
-                ? db.settings.adDurationOptions
-                : [1, 2, 5]
-              ).map((d) => (
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold text-slate-300">Duration:</span>
+                {(Array.isArray(db.settings.adDurationOptions) && db.settings.adDurationOptions.length > 0
+                  ? db.settings.adDurationOptions
+                  : [1, 2, 5]
+                ).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setDays(d)}
+                    className={`px-3 py-1 rounded-full font-bold ${
+                      days === d ? 'coral-pill-glow text-white' : 'bg-white/10 text-slate-300'
+                    }`}
+                  >
+                    {d}D
+                  </button>
+                ))}
+                <span className="ml-2 font-bold text-emerald-400">
+                  ₹{baseAmount} + ₹{gstAmount} GST ({gstRate}%) = ₹{totalAmount}/-
+                </span>
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-slate-200 font-semibold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={publishNow}
+                  onChange={(e) => setPublishNow(e.target.checked)}
+                  className="accent-emerald-400"
+                />
+                <span>Publish live immediately</span>
+              </label>
+
+              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.06] border border-white/10">
+                <span className="px-2 text-[10.5px] font-semibold text-slate-400">On click:</span>
                 <button
-                  key={d}
                   type="button"
-                  onClick={() => setDays(d)}
-                  className={`px-3 py-1 rounded-full font-bold ${
-                    days === d ? 'coral-pill-glow text-white' : 'bg-white/10 text-slate-300'
+                  onClick={() => setOpenMode('specific')}
+                  className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold transition-colors ${
+                    openMode === 'specific' ? 'coral-pill-glow text-white' : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  {d}D
+                  Specific Ad
                 </button>
-              ))}
-              <span className="ml-2 font-bold text-emerald-400">
-                ₹{baseAmount} + ₹{gstAmount} GST ({gstRate}%) = ₹{totalAmount}/-
-              </span>
+                <button
+                  type="button"
+                  onClick={() => setOpenMode('section')}
+                  className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold transition-colors ${
+                    openMode === 'section' ? 'coral-pill-glow text-white' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  Ads Section
+                </button>
+              </div>
             </div>
 
             <button
               type="submit"
               className="px-5 py-2.5 rounded-full coral-pill-glow hover:opacity-95 text-white font-bold"
             >
-              Submit for Approval
+              {publishNow
+                ? createType === 'business'
+                  ? 'Publish Business Ad'
+                  : 'Publish Job Ad'
+                : 'Submit for Approval'}
             </button>
           </div>
           {formError && (
@@ -462,8 +600,124 @@ export function JobAdsModule() {
         </form>
       )}
 
-      {/* Glass Job Ads Bento Grid */}
-      {filtered.length === 0 ? (
+      {/* Job Applications Queue (from Firestore `jobApplications`) */}
+      {statusTab === 'job_applications' ? (
+        jobApplications.length === 0 ? (
+          <div className="glass-card rounded-[22px] p-8 text-center text-xs sm:text-sm text-slate-400">
+            No job applications found in Firestore yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+            {jobApplications.map((app) => {
+              const title =
+                app.companyName ||
+                app.shopName ||
+                app.businessName ||
+                app.applicantName ||
+                'Job Application';
+              const phoneNum = app.applicantPhone || app.phone || app.mobile || '';
+              const placeText = app.place || app.city || app.village || app.area || '';
+              const noteText = app.note || app.descriptionEn || app.description || '';
+              const statusLabel =
+                app.status === 'pending_approval'
+                  ? 'Pending Approval'
+                  : app.status === 'approved'
+                  ? 'Approved & Live'
+                  : app.status;
+              return (
+                <div
+                  key={app.id}
+                  className="h-full glass-card rounded-[22px] p-5 flex flex-col justify-between gap-4 border border-white/10"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="font-heading font-bold text-base text-white truncate">
+                          {title}
+                        </h3>
+                        <p className="text-xs text-slate-400 mt-0.5 truncate">
+                          {[placeText, app.jobType || app.field, app.experience]
+                            .filter(Boolean)
+                            .join(' • ') || app.id}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                          app.status === 'approved'
+                            ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                            : app.status === 'rejected'
+                            ? 'bg-rose-500/15 border-rose-400/35 text-rose-300'
+                            : 'bg-amber-500/15 border-amber-400/35 text-amber-200'
+                        }`}
+                      >
+                        {app.status === 'pending_approval' && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse" />
+                        )}
+                        {statusLabel}
+                      </span>
+                    </div>
+
+                    {phoneNum && (
+                      <div className="flex flex-wrap items-center gap-4 text-xs text-slate-300">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Phone className="w-3.5 h-3.5 text-sky-400" /> {phoneNum}
+                        </span>
+                        {app.whatsapp && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <MessageCircle className="w-3.5 h-3.5 text-emerald-400" /> {app.whatsapp}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {noteText && (
+                      <p className="text-xs text-slate-300 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 leading-relaxed">
+                        {noteText}
+                      </p>
+                    )}
+
+                    {app.rejectionReason && app.status === 'rejected' && (
+                      <p className="text-[11px] text-rose-300 bg-rose-500/10 border border-rose-400/20 rounded-lg px-2.5 py-1.5">
+                        <strong>Rejection reason:</strong> {app.rejectionReason}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/10">
+                    {app.status !== 'approved' && (
+                      <button
+                        type="button"
+                        onClick={() => openReviewModal(app, 'accept', true)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 text-xs font-bold"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Approve &amp; Publish
+                      </button>
+                    )}
+                    {app.status !== 'rejected' && (
+                      <button
+                        type="button"
+                        onClick={() => openReviewModal(app, 'reject', true)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 text-xs font-bold"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        Reject
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void deleteJobApplication(app.id)}
+                      className="ml-auto inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-rose-500/20 border border-white/10 hover:border-rose-400/30 text-slate-300 hover:text-rose-200 text-xs font-bold transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Delete
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : filtered.length === 0 ? (
         <div className="glass-card rounded-[22px] p-8 text-center text-xs sm:text-sm text-slate-400">
           No job ads match the selected status filter yet.
         </div>
@@ -502,7 +756,14 @@ export function JobAdsModule() {
                       </div>
                     )}
                     <div className="min-w-0">
-                      <h3 className="font-heading font-bold text-base text-white truncate">{ad.companyName}</h3>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <h3 className="font-heading font-bold text-base text-white truncate">{ad.companyName}</h3>
+                        {ad._collectionName === 'jobVacancies' && (
+                          <span className="shrink-0 px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-[10px] font-bold">
+                            Vacancy
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-slate-400 mt-0.5 truncate">
                         {ad.place} • {ad.jobType} • <span className="text-emerald-300 font-semibold">{ad.payRange}</span>
                       </p>
@@ -612,6 +873,18 @@ export function JobAdsModule() {
               >
                 <CalendarPlus className="w-3.5 h-3.5" /> Extend +2 Days
               </button>
+              <button
+                type="button"
+                onClick={() =>
+                  updateJobAdStatus(ad.id, ad.status, {
+                    openMode: ad.openMode === 'section' ? 'specific' : 'section',
+                  })
+                }
+                title="Choose what happens when someone taps this ad on the Home screen"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/12 border border-white/15 text-slate-200 text-xs font-bold transition-colors"
+              >
+                {ad.openMode === 'section' ? 'Tap: Ads Section' : 'Tap: Specific Ad'}
+              </button>
               {ad.status !== 'rejected' && (
                 <button
                   type="button"
@@ -647,13 +920,15 @@ export function JobAdsModule() {
           <form onSubmit={handleConfirmReview} className="w-full max-w-md glass-panel rounded-[22px] p-6 space-y-4">
             <h3 id="review-ad-title" className="font-heading font-bold text-lg text-white">
               {reviewAction.type === 'accept'
-                ? `Accept "${reviewAction.ad.companyName}"?`
-                : `Reject "${reviewAction.ad.companyName}"?`}
+                ? `Accept "${reviewAction.ad.companyName || reviewAction.ad.applicantName || 'Listing'}"?`
+                : `Reject "${reviewAction.ad.companyName || reviewAction.ad.applicantName || 'Listing'}"?`}
             </h3>
             <p className="text-xs text-slate-300 leading-relaxed">
               {reviewAction.type === 'accept'
-                ? 'This sets the ad live in the app immediately. You can add an optional note shown in Profile → My Advertisements.'
-                : 'This hides the ad from the app. Enter a reason so the user knows what to fix in Profile → My Advertisements.'}
+                ? reviewAction.isApplication
+                  ? 'This approves the job application and publishes it directly to the live Jobs listing immediately.'
+                  : 'This sets the ad live in the app immediately. You can add an optional note shown in Profile → My Advertisements.'
+                : 'This hides the listing from the app. Enter a reason so the user knows what to fix.'}
             </p>
             <textarea
               rows={3}

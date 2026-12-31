@@ -1,11 +1,10 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Heart, MapPin, Phone, MessageCircle, Briefcase, ChevronRight, Megaphone, ArrowRight, Banknote } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Heart, MapPin, Phone, MessageCircle, Briefcase, ChevronRight } from 'lucide-react';
 import type { JobAdRecord } from '@/types/models';
 import { getPositionsSummary } from '@/lib/searchFilterUtils';
 import { isValidImageSrc } from '@/lib/imageUpload';
 import { openPhoneDialer, openWhatsAppChat } from '@/lib/contactLauncher';
-import { FALLBACK_AD_IMAGES } from '@/data/defaults';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
 import { getExperienceLabel, getJobTypeLabel } from '@/i18n/localizeHelpers';
@@ -18,14 +17,45 @@ interface BusinessAdCarouselProps {
   onApply?: (ad: JobAdRecord) => void;
 }
 
+function isBusinessAdItem(ad: JobAdRecord): boolean {
+  const jt = String(ad.jobType || '').trim().toLowerCase();
+  const company = String(ad.companyName || '').trim().toLowerCase();
+  return (
+    jt.includes('business') ||
+    jt === 'ad' ||
+    jt === 'advertisement' ||
+    jt === 'banner' ||
+    company === 'business ad'
+  );
+}
+
 export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
+  const navigate = useNavigate();
   const lang = useAppStore((s) => s.lang);
   const favoriteAds = useAppStore((s) => s.favoriteAds);
   const toggleFavoriteAd = useAppStore((s) => s.toggleFavoriteAd);
   const copy = getAppCopy(lang);
   const [selectedAd, setSelectedAd] = useState<JobAdRecord | null>(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const mobileScrollRef = useRef<HTMLDivElement>(null);
 
   if (ads.length === 0) return null;
+
+  const handleAdClick = (ad: JobAdRecord) => {
+    const tab = isBusinessAdItem(ad) ? 'business_ads' : 'jobs';
+    if (ad.openMode === 'section') {
+      navigate(`/jobs?tab=${tab}`);
+      return;
+    }
+    navigate(`/jobs?tab=${tab}&adId=${encodeURIComponent(ad.id)}`);
+  };
+
+  const handleMobileScroll = () => {
+    const el = mobileScrollRef.current;
+    if (!el || el.clientWidth === 0) return;
+    const idx = Math.round(el.scrollLeft / el.clientWidth);
+    if (idx !== activeSlide) setActiveSlide(Math.max(0, Math.min(ads.length - 1, idx)));
+  };
 
   return (
     <section className="space-y-3">
@@ -42,110 +72,76 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
         </Link>
       </div>
 
-      {/* Mobile-only 1:1 Square Sponsored Banner Carousel */}
-      <div className="flex sm:hidden gap-3 overflow-x-auto no-scrollbar pb-1 snap-x snap-mandatory">
-        {ads.map((ad, idx) => {
-          const candidate = ad.photoUrl || ad.imageUrl || '';
-          const img = isValidImageSrc(candidate)
-            ? candidate
-            : FALLBACK_AD_IMAGES[idx % FALLBACK_AD_IMAGES.length];
-          const posText = getPositionsSummary(ad.positions);
+      {/* Mobile clean landscape banner carousel (matches mobile app) */}
+      <div className="sm:hidden space-y-2.5">
+        <div
+          ref={mobileScrollRef}
+          onScroll={handleMobileScroll}
+          className="flex gap-3 overflow-x-auto no-scrollbar pb-1 snap-x snap-mandatory"
+        >
+          {ads.map((ad) => {
+            const candidate = ad.photoUrl || ad.imageUrl || '';
+            const img = isValidImageSrc(candidate) ? candidate : '';
 
-          return (
-            <article
-              key={`mob-${ad.id}`}
-              onClick={() => setSelectedAd(ad)}
-              className="snap-start shrink-0 w-full relative aspect-square rounded-[22px] overflow-hidden cursor-pointer bg-[#3d0e31] shadow-[0_12px_28px_-14px_rgba(46,10,36,0.45)]"
-            >
-              <img
-                src={img}
-                alt={ad.companyName}
-                loading="lazy"
-                className="w-full h-full object-cover"
+            return (
+              <article
+                key={`mob-${ad.id}`}
+                onClick={() => handleAdClick(ad)}
+                className="snap-start shrink-0 w-full relative aspect-[16/9] rounded-[18px] overflow-hidden cursor-pointer bg-[var(--app-surface)] border border-[var(--app-border)]/60 shadow-[0_8px_22px_-12px_rgba(46,10,36,0.32)]"
+              >
+                {img ? (
+                  <img
+                    src={img}
+                    alt={ad.companyName}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+
+        {ads.length > 1 && (
+          <div className="flex items-center justify-center gap-1.5" aria-hidden="true">
+            {ads.map((ad, idx) => (
+              <span
+                key={`dot-${ad.id}`}
+                className={cn(
+                  'h-1.5 rounded-full transition-all duration-300',
+                  idx === activeSlide
+                    ? 'w-5 bg-[#3d0e31] dark:bg-[#ee6244]'
+                    : 'w-1.5 bg-[#dfd5e1] dark:bg-white/25'
+                )}
               />
-              {/* Dark plum scrim for crisp white text contrast */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#2e0a24]/92 via-[#2e0a24]/30 to-[#2e0a24]/45"
-              />
-
-              <div className="absolute inset-0 z-10 p-4 flex flex-col justify-between text-white">
-                {/* Top row: Sponsored Ad + Job Type pills on left, View → pill on right */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f06343] text-[10px] font-bold text-white whitespace-nowrap shrink-0">
-                      <Megaphone className="w-2.5 h-2.5" />
-                      Sponsored Ad
-                    </span>
-                    {ad.jobType && (
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-sm border border-white/20 text-[10px] font-semibold text-white whitespace-nowrap shrink-0">
-                        {getJobTypeLabel(ad.jobType, lang)}
-                      </span>
-                    )}
-                  </div>
-
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-[#2e0a24] text-[11px] font-bold shadow-sm shrink-0">
-                    <span>View</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </span>
-                </div>
-
-                {/* Bottom: Company name + metadata */}
-                <div className="space-y-1.5">
-                  <h3 className="font-heading font-extrabold text-xl leading-tight text-white line-clamp-2 drop-shadow-sm">
-                    {ad.companyName}
-                  </h3>
-                  <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] font-semibold text-white/95">
-                    {ad.payRange && (
-                      <span className="inline-flex items-center gap-1 min-w-0">
-                        <Banknote className="w-3.5 h-3.5 text-[#6ee7b7] shrink-0" />
-                        <span className="truncate">{ad.payRange}</span>
-                      </span>
-                    )}
-                    {posText && (
-                      <span className="inline-flex items-center gap-1 min-w-0">
-                        <Briefcase className="w-3.5 h-3.5 text-[#ffc400] shrink-0" />
-                        <span className="truncate">{posText}</span>
-                      </span>
-                    )}
-                    {(ad.place || ad.districtNameEn) && (
-                      <span className="inline-flex items-center gap-1 min-w-0">
-                        <MapPin className="w-3.5 h-3.5 text-[#f06343] shrink-0" />
-                        <span className="truncate">{ad.place || ad.districtNameEn}</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </article>
-          );
-        })}
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Desktop / Tablet 1:1 Square Ad Carousel */}
+      {/* Desktop / Tablet clean landscape ad carousel */}
       <div className="hidden sm:flex gap-3.5 overflow-x-auto no-scrollbar pb-2 snap-x snap-mandatory">
-        {ads.map((ad, idx) => {
+        {ads.map((ad) => {
           const candidate = ad.photoUrl || ad.imageUrl || '';
-          const img = isValidImageSrc(candidate)
-            ? candidate
-            : FALLBACK_AD_IMAGES[idx % FALLBACK_AD_IMAGES.length];
+          const img = isValidImageSrc(candidate) ? candidate : '';
           const isFav = favoriteAds.includes(ad.id);
           const posText = getPositionsSummary(ad.positions);
 
           return (
             <article
               key={ad.id}
-              onClick={() => setSelectedAd(ad)}
-              className="snap-start shrink-0 w-[260px] sm:w-[280px] app-card overflow-hidden cursor-pointer hover:border-[#ee6244]/50 transition-all group"
+              onClick={() => handleAdClick(ad)}
+              className="snap-start shrink-0 w-[320px] md:w-[360px] app-card overflow-hidden cursor-pointer hover:border-[#ee6244]/50 transition-all group"
             >
-              <div className="relative aspect-square w-full bg-[#3d0e31] overflow-hidden">
-                <img
-                  src={img}
-                  alt={ad.companyName}
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#21071b]/85 via-[#21071b]/20 to-transparent" />
+              <div className="relative aspect-[16/9] w-full bg-[var(--app-soft)] overflow-hidden">
+                {img ? (
+                  <img
+                    src={img}
+                    alt={ad.companyName}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                ) : null}
                 <button
                   type="button"
                   onClick={(e) => {
@@ -159,18 +155,18 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
                     className={cn('w-4 h-4', isFav && 'fill-[#ee6244] text-[#ee6244]')}
                   />
                 </button>
-                <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f06343] text-[10px] font-bold uppercase tracking-wide">
+              </div>
+
+              <div className="p-3.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-heading font-bold text-sm text-[var(--app-heading)] truncate">
+                    {ad.companyName}
+                  </h3>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f06343]/12 text-[#d94d30] text-[10px] font-bold uppercase tracking-wide shrink-0">
                     <Briefcase className="w-2.5 h-2.5" />
                     {getJobTypeLabel(ad.jobType, lang)}
                   </span>
-                  <h3 className="font-heading font-bold text-sm mt-1 truncate">
-                    {ad.companyName}
-                  </h3>
                 </div>
-              </div>
-
-              <div className="p-3.5 space-y-2">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1 text-[var(--app-muted)] truncate">
                     <MapPin className="w-3.5 h-3.5 text-[#ee6244] shrink-0" />
@@ -203,7 +199,7 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
               <img
                 src={selectedAd.photoUrl || selectedAd.imageUrl}
                 alt={selectedAd.companyName}
-                className="w-full h-48 object-cover rounded-[14px] border border-[var(--app-border)]"
+                className="w-full aspect-[16/9] object-contain rounded-[14px] border border-[var(--app-border)] bg-[var(--app-soft)]"
               />
             )}
             <div className="grid grid-cols-2 gap-2.5 text-xs">

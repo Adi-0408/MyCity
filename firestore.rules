@@ -418,6 +418,28 @@ service cloud.firestore {
       allow delete: if isAdmin() || isResourceOwner('userId');
     }
 
+    match /jobVacancies/{vacancyId} {
+      allow read: if isAdmin()
+        || isAuthenticated()
+        || isLiveAdStatus(resource.data.status);
+      allow create: if isAdmin() || (
+        isAuthenticated()
+        && isRequestOwner('userId')
+        && isValidJobAd(request.resource.data)
+        && request.resource.data.status == 'pending_approval'
+        && request.resource.data.get('isActive', false) == false
+      );
+      allow update: if isAdmin() || (
+        isResourceOwner('userId')
+        && isValidJobAd(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.get('isActive', false) == resource.data.get('isActive', false)
+        && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt)
+      );
+      allow delete: if isAdmin() || isResourceOwner('userId');
+    }
+
     // ===============================================================
     // Users (PII - strictly owner or admin)
     // ===============================================================

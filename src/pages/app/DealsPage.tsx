@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Tag, Megaphone } from 'lucide-react';
+import { Tag } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
 import { DEFAULT_FILTERS, filterLiveAds } from '@/lib/searchFilterUtils';
@@ -40,13 +39,6 @@ export function DealsPage() {
           <h1 className="app-editorial font-bold text-2xl text-white">{copy.deals.title}</h1>
           <p className="text-xs sm:text-sm text-white/80">{copy.deals.subtitle}</p>
         </div>
-        <Link
-          to="/business-ad"
-          className="app-coral-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold"
-        >
-          <Megaphone className="w-3.5 h-3.5" />
-          <span>{copy.jobs.postJobCta}</span>
-        </Link>
       </div>
 
       {loading ? (
@@ -59,14 +51,6 @@ export function DealsPage() {
         <EmptyState
           icon={<Tag className="w-6 h-6" />}
           title={copy.deals.empty}
-          action={
-            <Link
-              to="/business-ad"
-              className="app-coral-btn px-5 py-2.5 rounded-full text-xs font-bold"
-            >
-              {copy.jobs.postJobCta}
-            </Link>
-          }
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

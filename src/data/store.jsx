@@ -13,6 +13,7 @@ import {
 import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, firestore, googleProvider } from '../lib/firebase';
 import { hasDevanagari, translateToMarathi } from '../lib/translate';
+import { invalidateLiveAdsCache } from './repositories/adsJobsRepo';
 import { INITIAL_DB } from './seedData';
 
 const ADMIN_EMAIL = 'admin@gmail.com';
@@ -207,20 +208,39 @@ const COLLECTION_NORMALIZERS = {
     const baseAmount = Number(d.baseAmount ?? d.amount ?? 0);
     const gstAmount = Number(d.gstAmount ?? d.gst ?? 0);
     const totalAmount = Number(d.totalAmount ?? d.total ?? baseAmount + gstAmount);
-    const createdDate =
-      typeof d.createdAt === 'string' && d.createdAt.length >= 10 ? d.createdAt.slice(0, 10) : '';
+    const createdAtIso =
+      typeof d.createdAt === 'string'
+        ? d.createdAt
+        : d.createdAt?.toDate
+        ? d.createdAt.toDate().toISOString()
+        : typeof d.createdAt?.seconds === 'number'
+        ? new Date(d.createdAt.seconds * 1000).toISOString()
+        : '';
+    const createdDate = createdAtIso.length >= 10 ? createdAtIso.slice(0, 10) : '';
     const candidateImage = d.imageUrl || d.photoUrl || d.image || d.bannerUrl || '';
+    const rawStatus = String(d.status || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+    const normalizedStatus =
+      !rawStatus
+        ? d.isActive === false
+          ? 'pending_approval'
+          : 'live'
+        : ['pending', 'pending_approval', 'under_review', 'awaiting_approval', 'submitted'].includes(rawStatus)
+        ? 'pending_approval'
+        : ['approved', 'active'].includes(rawStatus)
+        ? 'live'
+        : rawStatus;
     return {
       ...d,
-      companyName: d.companyName || d.title || 'Local Business',
+      companyName: d.companyName || d.shopName || d.businessName || d.title || 'Local Business',
       place: d.place || d.city || '',
       imageUrl: typeof candidateImage === 'string' ? candidateImage.trim() : '',
       positions: normalizedPositions,
       baseAmount,
       gstAmount,
       totalAmount,
+      createdAt: createdAtIso || d.createdAt || '',
       startDate: d.startDate || createdDate,
-      status: d.status || 'live',
+      status: normalizedStatus,
     };
   },
   payments: (d) => {
@@ -295,6 +315,7 @@ export function StoreProvider({ children }) {
     ...INITIAL_DB,
     registrationPayments: [],
     adPayments: [],
+    jobApplications: [],
   }));
   const [adminUser, setAdminUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
@@ -373,6 +394,32 @@ export function StoreProvider({ children }) {
       unsubscribes.push(unsub);
     };
 
+    const jobSourcesRef = { jobAds: [], jobVacancies: [] };
+
+    const attachJobCollection = (colName) => {
+      const unsub = onSnapshot(
+        collection(firestore, colName),
+        (snapshot) => {
+          if (!active) return;
+          const rawItems = snapshot.docs.map((d) => ({
+            ...d.data(),
+            id: d.id,
+            _collectionName: colName,
+          }));
+          jobSourcesRef[colName] = normalizeCollectionDocs('jobAds', rawItems);
+          const merged = sortCollectionItems('jobAds', [
+            ...jobSourcesRef.jobAds,
+            ...jobSourcesRef.jobVacancies,
+          ]);
+          setDb((prev) => ({ ...prev, jobAds: merged }));
+          setDbStatus('connected');
+          setDbError(null);
+        },
+        handleSnapshotError
+      );
+      unsubscribes.push(unsub);
+    };
+
     const init = () => {
       setDbStatus('connecting');
       setDbError(null);
@@ -386,8 +433,11 @@ export function StoreProvider({ children }) {
       attachSettings();
 
       for (const colName of COLLECTION_NAMES) {
+        if (colName === 'jobAds') continue;
         attachCollection(colName, collection(firestore, getCollectionName(colName)));
       }
+      attachJobCollection('jobAds');
+      attachJobCollection('jobVacancies');
 
       // Organized Flutter payment subcollections
       const attachPaymentSubcollection = (stateKey, pathSegments, defaultType) => {
@@ -426,6 +476,46 @@ export function StoreProvider({ children }) {
         ['payments', 'ads_payments', 'records'],
         'job_ad'
       );
+
+      // Real-time listener for jobApplications collection (admin approval -> publish to jobAds)
+      const unsubJobApps = onSnapshot(
+        collection(firestore, 'jobApplications'),
+        (snapshot) => {
+          if (!active) return;
+          const items = snapshot.docs
+            .map((d) => {
+              const raw = d.data() || {};
+              const createdAtIso =
+                typeof raw.createdAt === 'string'
+                  ? raw.createdAt
+                  : raw.createdAt?.toDate
+                  ? raw.createdAt.toDate().toISOString()
+                  : typeof raw.createdAt?.seconds === 'number'
+                  ? new Date(raw.createdAt.seconds * 1000).toISOString()
+                  : '';
+              const rawStatus = String(raw.status || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+              const normalizedStatus =
+                !rawStatus ||
+                ['pending', 'pending_approval', 'submitted', 'under_review', 'awaiting_approval', 'new'].includes(rawStatus)
+                  ? 'pending_approval'
+                  : ['approved', 'live', 'accepted', 'published'].includes(rawStatus)
+                  ? 'approved'
+                  : rawStatus;
+              return {
+                ...raw,
+                id: d.id,
+                createdAt: createdAtIso || raw.createdAt || '',
+                status: normalizedStatus,
+              };
+            })
+            .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+          setDb((prev) => ({ ...prev, jobApplications: items }));
+        },
+        () => {
+          // Non-fatal if rules or collection unavailable
+        }
+      );
+      unsubscribes.push(unsubJobApps);
     };
 
     init();
@@ -924,22 +1014,156 @@ export function StoreProvider({ children }) {
     [runDbWrite]
   );
 
-  // Job Ads
+  // Job Ads & Job Vacancies
   const updateJobAdStatus = useCallback(
     (adId, status, extra = {}) =>
       runDbWrite(async () => {
         const target = dbRef.current.jobAds.find((a) => a.id === adId);
         if (!target) return;
+        const targetCollection = target._collectionName || 'jobAds';
         await commitInBatches([
           {
             type: 'update',
-            ref: doc(firestore, 'jobAds', adId),
+            ref: doc(firestore, targetCollection, adId),
             data: {
               status,
               ...(status === 'live' || status === 'rejected' ? { adminReviewed: true } : {}),
               ...extra,
             },
           },
+        ]);
+        invalidateLiveAdsCache();
+      }),
+    [runDbWrite]
+  );
+
+  const approveJobApplication = useCallback(
+    (app, adminMessage = '') =>
+      runDbWrite(async () => {
+        if (!app?.id) return;
+        const now = new Date().toISOString();
+        const adId = app.publishedAdId || makeId('ad_app');
+        const durationDays = Math.max(1, Number(app.days || 30));
+        const endDateObj = new Date();
+        endDateObj.setDate(endDateObj.getDate() + durationDays);
+        const startDate = now.slice(0, 10);
+        const endDate = endDateObj.toISOString().slice(0, 10);
+
+        const companyName = String(
+          app.companyName || app.shopName || app.businessName || app.title || app.applicantName || 'Job Listing'
+        ).trim();
+        const place = String(
+          app.place || app.city || app.village || app.area || app.location || app.districtNameEn || 'Sangli'
+        ).trim();
+        const phone = String(app.phone || app.applicantPhone || app.mobile || '').trim();
+        const whatsapp = String(app.whatsapp || phone).trim();
+        const jobType = String(app.jobType || app.field || app.category || 'Full time').trim();
+        const experience = String(app.experience || '').trim();
+        const payRange = String(app.payRange || app.salary || app.salaryRange || '').trim();
+        const descriptionEn = String(app.descriptionEn || app.description || app.note || '').trim();
+        const photoUrl = String(app.photoUrl || app.imageUrl || app.bannerUrl || app.image || '').trim();
+        const rawPositions = app.positions || app.role || app.position || '';
+        const positions = Array.isArray(rawPositions)
+          ? rawPositions
+          : typeof rawPositions === 'string' && rawPositions.trim()
+          ? rawPositions
+              .split(',')
+              .map((s) => ({ role: s.trim(), vacancies: 1 }))
+              .filter((p) => p.role)
+          : [];
+
+        const liveAdData = sanitizeForFirestore({
+          id: adId,
+          userId: app.userId || '',
+          companyName,
+          ownerName: String(app.ownerName || app.applicantName || companyName).trim(),
+          districtId: app.districtId || 'loc_sangli',
+          districtNameEn: app.districtNameEn || place,
+          place,
+          phone,
+          whatsapp,
+          payRange,
+          jobType,
+          experience,
+          positions,
+          totalVacancies: positions.reduce((sum, p) => sum + Number(p.vacancies || 1), 0) || 1,
+          descriptionEn,
+          photoUrl,
+          imageUrl: photoUrl,
+          days: durationDays,
+          baseAmount: Number(app.baseAmount || 0),
+          gstAmount: Number(app.gstAmount || 0),
+          totalAmount: Number(app.totalAmount || 0),
+          startDate: app.startDate || startDate,
+          endDate: app.endDate && String(app.endDate) >= startDate ? app.endDate : endDate,
+          paymentStatus: app.paymentStatus || 'free',
+          status: 'live',
+          isActive: true,
+          adminReviewed: true,
+          adminMessage: String(adminMessage || '').trim(),
+          adminNote: String(adminMessage || '').trim(),
+          rejectionReason: '',
+          sourceApplicationId: app.id,
+          createdAt: now,
+          updatedAt: now,
+          reviewedAt: now,
+        });
+
+        await commitInBatches([
+          {
+            type: 'set',
+            ref: doc(firestore, 'jobAds', adId),
+            data: liveAdData,
+            options: { merge: true },
+          },
+          {
+            type: 'update',
+            ref: doc(firestore, 'jobApplications', app.id),
+            data: {
+              status: 'approved',
+              adminReviewed: true,
+              publishedAdId: adId,
+              adminMessage: String(adminMessage || '').trim(),
+              rejectionReason: '',
+              reviewedAt: now,
+              updatedAt: now,
+            },
+          },
+        ]);
+        invalidateLiveAdsCache();
+        return adId;
+      }),
+    [runDbWrite]
+  );
+
+  const rejectJobApplication = useCallback(
+    (appId, reason = '') =>
+      runDbWrite(async () => {
+        if (!appId) return;
+        const now = new Date().toISOString();
+        await commitInBatches([
+          {
+            type: 'update',
+            ref: doc(firestore, 'jobApplications', appId),
+            data: {
+              status: 'rejected',
+              adminReviewed: true,
+              rejectionReason: String(reason || 'Application did not meet guidelines.').trim(),
+              reviewedAt: now,
+              updatedAt: now,
+            },
+          },
+        ]);
+      }),
+    [runDbWrite]
+  );
+
+  const deleteJobApplication = useCallback(
+    (appId) =>
+      runDbWrite(async () => {
+        if (!appId) return;
+        await commitInBatches([
+          { type: 'delete', ref: doc(firestore, 'jobApplications', appId) },
         ]);
       }),
     [runDbWrite]
@@ -950,8 +1174,9 @@ export function StoreProvider({ children }) {
       runDbWrite(async () => {
         const target = dbRef.current.jobAds.find((a) => a.id === adId);
         if (!target) return;
+        const targetCollection = target._collectionName || 'jobAds';
         await commitInBatches([
-          { type: 'delete', ref: doc(firestore, 'jobAds', adId) },
+          { type: 'delete', ref: doc(firestore, targetCollection, adId) },
         ]);
       }),
     [runDbWrite]
@@ -1277,6 +1502,9 @@ export function StoreProvider({ children }) {
         updateJobAdStatus,
         deleteJobAd,
         createJobAd,
+        approveJobApplication,
+        rejectJobApplication,
+        deleteJobApplication,
         toggleUserStatus,
         issueRefund,
         updateSettings,

@@ -86,7 +86,9 @@ export function isAdLiveAndActive(ad: JobAdRecord): boolean {
   const isApproved = (LIVE_AD_STATUSES as readonly string[]).includes(status);
   if (!isApproved) return false;
   if (ad.isActive === false) return false;
-  return !isAdExpired(ad);
+  // Trust the admin-managed `status` ('live' vs 'expired'/'rejected') so ads
+  // marked live in the Admin panel are always visible in the app.
+  return true;
 }
 
 export const BOOKING_TIME_SLOTS = [

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import { WaveDivider } from './WaveDivider';
 
 const STEP_ICONS = [Search, ShieldCheck, PhoneCall];
 const STEP_TINTS = [
@@ -43,7 +44,7 @@ export function HowItWorksSection() {
   const ActiveIcon = STEP_ICONS[activeStep] || Search;
 
   return (
-    <section id="how-it-works" className="relative py-20 sm:py-24 bg-[#efeaf0]/70 overflow-hidden">
+    <section id="how-it-works" className="relative pt-16 sm:pt-20 pb-0 bg-[#efeaf0] overflow-hidden">
       <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 space-y-12">
         {/* Editorial Section Header */}
         <motion.div
@@ -243,6 +244,9 @@ export function HowItWorksSection() {
           </div>
         </div>
       </div>
+
+      {/* Multi-layered reverse wave divider cutting into Providers (#f7f4f7) */}
+      <WaveDivider to="cream" variant="reverse" className="mt-14 sm:mt-20" />
     </section>
   );
 }

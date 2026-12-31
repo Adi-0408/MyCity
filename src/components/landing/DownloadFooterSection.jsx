@@ -35,7 +35,7 @@ export function DownloadFooterSection() {
   return (
     <section
       id="download"
-      className="relative pt-20 pb-12 bg-[#efeaf0]/70 overflow-hidden flex flex-col justify-between gap-16"
+      className="relative pt-16 sm:pt-20 pb-12 bg-[#efeaf0] overflow-hidden flex flex-col justify-between gap-16"
     >
       {/* Subtle heritage bridge watermark across footer base */}
       <div

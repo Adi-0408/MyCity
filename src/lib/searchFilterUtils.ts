@@ -187,54 +187,140 @@ export function filterServices(
 export function filterAndSortProviders(
   providers: ProviderRecord[],
   filters: SearchFilterState,
-  options: { selectedCity?: string; availableOnly?: boolean; favoriteIds?: string[] } = {}
+  options: {
+    selectedCity?: string;
+    availableOnly?: boolean;
+    favoriteIds?: string[];
+    ignoreCityWhenSearching?: boolean;
+    resolvedLocationTerms?: string[];
+  } = {}
 ): ProviderRecord[] {
   const q = filters.query.trim().toLowerCase();
-  const favSet = options.favoriteIds ? new Set(options.favoriteIds) : null;
+  const qCompact = q.replace(/[\s-]/g, '');
+  const qDigits = q.replace(/\D/g, '');
+  const isPincodeQuery = /^\d{3,6}$/.test(qCompact) && qDigits.length >= 3;
+  const resolvedTerms = (options.resolvedLocationTerms || [])
+    .map((t) => t.trim().toLowerCase())
+    .filter((t) => t.length >= 2);
 
-  const filtered = providers.filter((p) => {
-    if (p.isLive === false) return false;
+  const favSet = options.favoriteIds ? new Set(options.favoriteIds) : null;
+  const applyCityFilter =
+    Boolean(options.selectedCity && options.selectedCity !== 'All Cities') &&
+    !(options.ignoreCityWhenSearching && q.length > 0);
+
+  const scored: Array<{ p: ProviderRecord; score: number }> = [];
+
+  for (const p of providers) {
+    if (p.isLive === false) continue;
     if (
       filters.scope === 'services' &&
       filters.selectedServiceIds.length > 0 &&
       !filters.selectedServiceIds.includes(p.categoryId)
     ) {
-      return false;
+      continue;
     }
-    if (options.availableOnly && p.isAvailable === false) return false;
-    if (favSet && !favSet.has(p.id)) return false;
-    if (options.selectedCity && options.selectedCity !== 'All Cities') {
-      const locText = [p.districtId, p.townNameEn, p.city, p.address].filter(Boolean).join(' ');
-      if (locText && !matchesCity(locText, options.selectedCity)) return false;
+    if (options.availableOnly && p.isAvailable === false) continue;
+    if (favSet && !favSet.has(p.id)) continue;
+
+    const raw = p as unknown as Record<string, unknown>;
+    const locationParts = [
+      p.townNameEn,
+      p.city,
+      p.districtId,
+      raw.townNameMr,
+      raw.village,
+      raw.taluka,
+      raw.area,
+      raw.state,
+      raw.serviceAreas,
+      p.address,
+      raw.pincode,
+      raw.pinCode,
+      raw.postalCode,
+    ]
+      .filter(Boolean)
+      .map(String);
+
+    if (applyCityFilter && options.selectedCity) {
+      const locText = locationParts.join(' ');
+      if (locText && !matchesCity(locText, options.selectedCity)) continue;
     }
     if (filters.maxPrice !== null) {
       const price = extractProviderPrice(p);
-      if (price !== null && price > filters.maxPrice) return false;
+      if (price !== null && price > filters.maxPrice) continue;
     }
     if (filters.maxKm !== null) {
       const km = extractProviderKm(p);
-      if (km !== null && km > filters.maxKm) return false;
+      if (km !== null && km > filters.maxKm) continue;
     }
+
+    let score = 0;
+
     if (q) {
-      const hay = [
+      const extra = getAllExtraFields(p);
+      const extraText = Object.values(extra)
+        .flatMap((v) => (Array.isArray(v) ? v : [v]))
+        .filter((v) => typeof v === 'string' || typeof v === 'number')
+        .map((v) => String(v))
+        .join(' ');
+
+      const locationHay = [...locationParts, extraText]
+        .join(' ')
+        .replace(/[_/,-]+/g, ' ')
+        .replace(/^loc\s+/i, '')
+        .toLowerCase();
+
+      const fullHay = [
+        locationHay,
         p.name,
         p.fullName,
         p.shopName,
         p.categoryName,
         p.categoryNameEn,
-        p.address,
-        p.townNameEn,
-        p.city,
+        p.categoryNameMr,
         p.experience,
-        p.phone,
       ]
         .filter(Boolean)
         .join(' ')
+        .replace(/[_/,-]+/g, ' ')
         .toLowerCase();
-      if (!hay.includes(q)) return false;
+
+      if (isPincodeQuery) {
+        // Avoid false positives against phone numbers: search only location/address/extraFields
+        const locCompact = locationHay.replace(/\s+/g, '');
+        const exactPinMatch = locCompact.includes(qDigits);
+        const villageMatch = resolvedTerms.some((term) => {
+          const normTerm = term.replace(/[_/,-]+/g, ' ').trim();
+          if (!normTerm) return false;
+          const escaped = normTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return new RegExp(`(^|\\s)${escaped}(\\s|$)`, 'i').test(locationHay);
+        });
+        if (!exactPinMatch && !villageMatch) continue;
+        score = exactPinMatch ? 100 : 70;
+      } else {
+        const normQ = q.replace(/[_/,-]+/g, ' ').trim();
+        const escaped = normQ.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const wordRegex = new RegExp(`(^|\\s)${escaped}(\\s|$)`, 'i');
+        const exactLoc = wordRegex.test(locationHay);
+        const partialLoc = locationHay.includes(normQ);
+        const exactFull = wordRegex.test(fullHay);
+        const partialFull = fullHay.includes(normQ);
+
+        if (!partialFull) continue;
+        if (exactLoc) score = 100;
+        else if (partialLoc) score = 80;
+        else if (exactFull) score = 60;
+        else score = 40;
+      }
     }
-    return true;
-  });
+
+    scored.push({ p, score });
+  }
+
+  const filtered =
+    q && filters.sort === 'default'
+      ? scored.sort((a, b) => b.score - a.score).map((item) => item.p)
+      : scored.map((item) => item.p);
 
   if (filters.sort === 'default') return filtered;
 
@@ -262,14 +348,27 @@ export function filterAndSortProviders(
 export function filterLiveAds(
   ads: JobAdRecord[],
   filters: SearchFilterState,
-  options: { selectedCity?: string } = {}
+  options: {
+    selectedCity?: string;
+    ignoreCityWhenSearching?: boolean;
+    resolvedLocationTerms?: string[];
+  } = {}
 ): JobAdRecord[] {
   if (filters.scope === 'services') return [];
   const q = filters.query.trim().toLowerCase();
+  const qCompact = q.replace(/[\s-]/g, '');
+  const qDigits = q.replace(/\D/g, '');
+  const isPincodeQuery = /^\d{3,6}$/.test(qCompact) && qDigits.length >= 3;
+  const resolvedTerms = (options.resolvedLocationTerms || [])
+    .map((t) => t.trim().toLowerCase())
+    .filter((t) => t.length >= 2);
+  const applyCityFilter =
+    Boolean(options.selectedCity && options.selectedCity !== 'All Cities') &&
+    !(options.ignoreCityWhenSearching && q.length > 0);
 
   return ads.filter((ad) => {
     if (!isAdLiveAndActive(ad)) return false;
-    if (options.selectedCity && options.selectedCity !== 'All Cities') {
+    if (applyCityFilter && options.selectedCity) {
       const locText = [ad.districtId, ad.districtNameEn, ad.place].filter(Boolean).join(' ');
       if (locText && !matchesCity(locText, options.selectedCity)) return false;
     }
@@ -278,11 +377,21 @@ export function filterLiveAds(
     }
     if (!matchesExperienceFilter(ad.experience, filters.experience)) return false;
     if (q) {
-      const hay = [
+      const locHay = [
+        ad.place,
+        ad.placeMr,
+        ad.districtNameEn,
+        ad.districtId,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .replace(/[_/,-]+/g, ' ')
+        .toLowerCase();
+
+      const fullHay = [
+        locHay,
         ad.companyName,
         ad.ownerName,
-        ad.place,
-        ad.districtNameEn,
         ad.jobType,
         ad.experience,
         ad.payRange,
@@ -291,8 +400,22 @@ export function filterLiveAds(
       ]
         .filter(Boolean)
         .join(' ')
+        .replace(/[_/,-]+/g, ' ')
         .toLowerCase();
-      if (!hay.includes(q)) return false;
+
+      if (isPincodeQuery) {
+        const pinInAd = fullHay.replace(/\s+/g, '').includes(qDigits);
+        const villageInAd = resolvedTerms.some((term) => {
+          const normTerm = term.replace(/[_/,-]+/g, ' ').trim();
+          if (!normTerm) return false;
+          const escaped = normTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return new RegExp(`(^|\\s)${escaped}(\\s|$)`, 'i').test(locHay);
+        });
+        if (!pinInAd && !villageInAd) return false;
+      } else {
+        const normQ = q.replace(/[_/,-]+/g, ' ').trim();
+        if (!fullHay.includes(normQ)) return false;
+      }
     }
     return true;
   });
