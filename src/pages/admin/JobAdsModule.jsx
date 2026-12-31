@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CheckCircle2,
   XCircle,
@@ -909,21 +910,35 @@ export function JobAdsModule() {
         </div>
       )}
 
-      {/* Accept / Reject Review Dialog (syncs message/reason to Flutter app) */}
-      {reviewAction && (
+      {/* Accept / Reject Review Dialog (portaled above admin header/sidebar) */}
+      {reviewAction && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 flex items-center justify-center p-4"
+          style={{
+            zIndex: 9999,
+            backgroundColor: 'rgba(18, 6, 16, 0.72)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+          }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="review-ad-title"
+          onClick={() => {
+            setReviewAction(null);
+            setReviewMessage('');
+          }}
         >
-          <form onSubmit={handleConfirmReview} className="w-full max-w-md glass-panel rounded-[22px] p-6 space-y-4">
-            <h3 id="review-ad-title" className="font-heading font-bold text-lg text-white">
+          <form
+            onSubmit={handleConfirmReview}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-[22px] bg-white dark:bg-[#230b1d] border border-[#dfd5e1] dark:border-white/15 shadow-2xl p-6 space-y-4"
+          >
+            <h3 id="review-ad-title" className="font-heading font-bold text-lg text-[#2e0a24] dark:text-white">
               {reviewAction.type === 'accept'
                 ? `Accept "${reviewAction.ad.companyName || reviewAction.ad.applicantName || 'Listing'}"?`
                 : `Reject "${reviewAction.ad.companyName || reviewAction.ad.applicantName || 'Listing'}"?`}
             </h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-[#5d4c5b] dark:text-slate-300 leading-relaxed">
               {reviewAction.type === 'accept'
                 ? reviewAction.isApplication
                   ? 'This approves the job application and publishes it directly to the live Jobs listing immediately.'
@@ -940,7 +955,7 @@ export function JobAdsModule() {
                   : 'Rejection reason (e.g. Blurry banner image or invalid phone number)'
               }
               required={reviewAction.type === 'reject'}
-              className="w-full px-3.5 py-2.5 rounded-xl glass-input text-xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#f7f4f7] dark:bg-white/10 border border-[#dfd5e1] dark:border-white/15 text-[#2e0a24] dark:text-white placeholder:text-[#847482] text-xs focus:outline-none focus:ring-2 focus:ring-[#ee6244]/30"
             />
             <div className="flex justify-end gap-2 pt-2">
               <button
@@ -949,44 +964,55 @@ export function JobAdsModule() {
                   setReviewAction(null);
                   setReviewMessage('');
                 }}
-                className="px-4 py-2 rounded-full border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
+                className="px-4 py-2 rounded-full border border-[#dfd5e1] dark:border-white/15 text-xs font-bold text-[#3d0e31] dark:text-slate-200 hover:bg-[#efeaf0] dark:hover:bg-white/10 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className={`px-5 py-2 rounded-full text-xs font-bold ${
+                className={`px-5 py-2 rounded-full text-xs font-bold text-white ${
                   reviewAction.type === 'accept'
-                    ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                    : 'bg-rose-600 hover:bg-rose-500 text-white'
+                    ? 'bg-emerald-600 hover:bg-emerald-500'
+                    : 'bg-rose-600 hover:bg-rose-500'
                 }`}
               >
                 {reviewAction.type === 'accept' ? 'Accept & Go Live' : 'Confirm Reject'}
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {confirmDeleteAd && (
+      {confirmDeleteAd && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 flex items-center justify-center p-4"
+          style={{
+            zIndex: 9999,
+            backgroundColor: 'rgba(18, 6, 16, 0.72)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+          }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-ad-title"
+          onClick={() => setConfirmDeleteAd(null)}
         >
-          <div className="w-full max-w-md glass-panel rounded-[22px] p-6 space-y-4">
-            <h3 id="delete-ad-title" className="font-heading font-bold text-lg text-white">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-[22px] bg-white dark:bg-[#230b1d] border border-[#dfd5e1] dark:border-white/15 shadow-2xl p-6 space-y-4"
+          >
+            <h3 id="delete-ad-title" className="font-heading font-bold text-lg text-[#2e0a24] dark:text-white">
               Delete &ldquo;{confirmDeleteAd.companyName}&rdquo;?
             </h3>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#5d4c5b] dark:text-slate-300 leading-relaxed">
               This permanently removes this job advertisement from Firestore. Payment ledger history is preserved.
             </p>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setConfirmDeleteAd(null)}
-                className="px-4 py-2 rounded-full border border-white/15 text-xs font-bold text-slate-200 hover:bg-white/10"
+                className="px-4 py-2 rounded-full border border-[#dfd5e1] dark:border-white/15 text-xs font-bold text-[#3d0e31] dark:text-slate-200 hover:bg-[#efeaf0] dark:hover:bg-white/10 transition-colors"
               >
                 Cancel
               </button>
@@ -997,13 +1023,14 @@ export function JobAdsModule() {
                   setConfirmDeleteAd(null);
                   await deleteJobAd(id);
                 }}
-                className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
+                className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors"
               >
                 Confirm Delete
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
