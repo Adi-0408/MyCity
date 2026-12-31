@@ -49,6 +49,12 @@ export function JobAdsModule() {
   const [phone, setPhone] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [imageName, setImageName] = useState('');
+  const [imageDims, setImageDims] = useState(null); // { w, h }
+  const [imgFit, setImgFit] = useState('cover'); // 'cover' | 'contain'
+  const [imgZoom, setImgZoom] = useState(1);
+  const [imgPosX, setImgPosX] = useState(50);
+  const [imgPosY, setImgPosY] = useState(50);
+  const [cropping, setCropping] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [formError, setFormError] = useState('');
   const [days, setDays] = useState(5);
@@ -123,6 +129,57 @@ export function JobAdsModule() {
 
   const isValidImageSource = (val) => /^https?:\/\/.+/i.test(val) || /^data:image\/[a-zA-Z0-9.+-]+;base64,.+/.test(val);
 
+  const applyCropTo1024x500 = () => {
+    const src = imageUrl.trim();
+    if (!src || !isValidImageSource(src)) return;
+    setCropping(true);
+    setFormError('');
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const targetW = 1024;
+      const targetH = 500;
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, targetW, targetH);
+
+      const scaleBase =
+        imgFit === 'contain'
+          ? Math.min(targetW / img.width, targetH / img.height)
+          : Math.max(targetW / img.width, targetH / img.height);
+      const scale = scaleBase * imgZoom;
+      const drawW = img.width * scale;
+      const drawH = img.height * scale;
+      const drawX = ((targetW - drawW) * imgPosX) / 100;
+      const drawY = ((targetH - drawH) * imgPosY) / 100;
+
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+      let result = canvas.toDataURL('image/jpeg', 0.82);
+      if (result.length > 680000) {
+        result = canvas.toDataURL('image/jpeg', 0.65);
+      }
+      if (result.length > 680000) {
+        result = canvas.toDataURL('image/jpeg', 0.5);
+      }
+      setImageUrl(result);
+      setImageName((prev) => (prev ? `${prev.replace(/\.[^.]+$/, '')}-1024x500.jpg` : 'banner-1024x500.jpg'));
+      setImageDims({ w: targetW, h: targetH });
+      setImgZoom(1);
+      setImgPosX(50);
+      setImgPosY(50);
+      setCropping(false);
+    };
+    img.onerror = () => {
+      setFormError('Could not crop external image due to CORS. Please upload the image file directly to adjust it.');
+      setCropping(false);
+    };
+    img.src = src;
+  };
+
   const handleImageUpload = (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -156,6 +213,10 @@ export function JobAdsModule() {
         }
         setImageUrl(compressed);
         setImageName(file.name);
+        setImageDims({ w: img.width, h: img.height });
+        setImgZoom(1);
+        setImgPosX(50);
+        setImgPosY(50);
         setUploadingImage(false);
       };
       img.onerror = () => {
@@ -408,20 +469,43 @@ export function JobAdsModule() {
             />
           </div>
 
-          {/* Optional Banner / Shop Image */}
-          <div className="space-y-2">
-            <label className="block font-bold text-slate-200">Ad / Shop Image (Optional)</label>
+          {/* Optional Banner / Shop Image (1024 x 500 recommended) */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="font-bold text-slate-200">
+                Ad Banner Image (Optional)
+              </label>
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200 font-bold">
+                  Recommended: 1024 × 500 px
+                </span>
+                {imageDims && (
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full font-bold border ${
+                      imageDims.w === 1024 && imageDims.h === 500
+                        ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
+                        : 'bg-white/10 border-white/15 text-slate-200'
+                    }`}
+                  >
+                    Current: {imageDims.w} × {imageDims.h} px
+                    {imageDims.w === 1024 && imageDims.h === 500 ? ' ✓' : ''}
+                  </span>
+                )}
+              </div>
+            </div>
+
             <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
               <div className="relative flex-1 min-w-0">
                 <ImagePlus className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="Paste image link (https://...) or base64 data URL"
+                  placeholder="Paste image link (https://...) or upload a 1024 × 500 banner"
                   value={imageName ? `Uploaded: ${imageName}` : imageUrl}
                   readOnly={Boolean(imageName)}
                   onChange={(e) => {
                     setFormError('');
                     setImageName('');
+                    setImageDims(null);
                     setImageUrl(e.target.value);
                   }}
                   className="w-full min-w-0 pl-9 pr-9 py-2.5 rounded-xl glass-input"
@@ -432,6 +516,10 @@ export function JobAdsModule() {
                     onClick={() => {
                       setImageUrl('');
                       setImageName('');
+                      setImageDims(null);
+                      setImgZoom(1);
+                      setImgPosX(50);
+                      setImgPosY(50);
                     }}
                     aria-label="Clear image"
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10"
@@ -455,18 +543,126 @@ export function JobAdsModule() {
                   className="sr-only"
                 />
               </label>
-
-              {imageUrl.trim() && isValidImageSource(imageUrl.trim()) && (
-                <img
-                  src={imageUrl.trim()}
-                  alt="Ad preview"
-                  className="w-16 h-11 rounded-lg object-cover border border-white/15 shrink-0 bg-white/5"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                  }}
-                />
-              )}
             </div>
+
+            {imageUrl.trim() && isValidImageSource(imageUrl.trim()) && (
+              <div className="p-3.5 rounded-2xl bg-black/25 border border-white/10 space-y-3">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-300">
+                  <span className="font-semibold">Live 1024 × 500 Preview</span>
+                  <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-white/10 border border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => setImgFit('cover')}
+                      className={`px-2.5 py-0.5 rounded-full font-bold transition-colors ${
+                        imgFit === 'cover' ? 'coral-pill-glow text-white' : 'text-slate-300'
+                      }`}
+                    >
+                      Cover (Fill)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setImgFit('contain')}
+                      className={`px-2.5 py-0.5 rounded-full font-bold transition-colors ${
+                        imgFit === 'contain' ? 'coral-pill-glow text-white' : 'text-slate-300'
+                      }`}
+                    >
+                      Contain (Full)
+                    </button>
+                  </div>
+                </div>
+
+                <div className="relative w-full max-w-[512px] aspect-[1024/500] rounded-xl overflow-hidden border border-white/15 bg-white">
+                  <img
+                    src={imageUrl.trim()}
+                    alt="1024x500 banner preview"
+                    onLoad={(e) => {
+                      const el = e.currentTarget;
+                      if (el.naturalWidth && el.naturalHeight) {
+                        setImageDims({ w: el.naturalWidth, h: el.naturalHeight });
+                      }
+                    }}
+                    style={{
+                      objectFit: imgFit,
+                      objectPosition: `${imgPosX}% ${imgPosY}%`,
+                      transform: `scale(${imgZoom})`,
+                      transformOrigin: `${imgPosX}% ${imgPosY}%`,
+                    }}
+                    className="w-full h-full transition-transform duration-150"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px]">
+                  <label className="space-y-1">
+                    <span className="flex justify-between text-slate-300 font-semibold">
+                      <span>Zoom</span>
+                      <span>{Math.round(imgZoom * 100)}%</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={1}
+                      max={2}
+                      step={0.05}
+                      value={imgZoom}
+                      onChange={(e) => setImgZoom(Number(e.target.value))}
+                      className="w-full accent-[#ee6244]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="flex justify-between text-slate-300 font-semibold">
+                      <span>Position X</span>
+                      <span>{imgPosX}%</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={imgPosX}
+                      onChange={(e) => setImgPosX(Number(e.target.value))}
+                      className="w-full accent-[#ee6244]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="flex justify-between text-slate-300 font-semibold">
+                      <span>Position Y</span>
+                      <span>{imgPosY}%</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={imgPosY}
+                      onChange={(e) => setImgPosY(Number(e.target.value))}
+                      className="w-full accent-[#ee6244]"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={cropping}
+                    onClick={applyCropTo1024x500}
+                    className="px-4 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs disabled:opacity-50"
+                  >
+                    {cropping ? 'Applying...' : 'Apply & Crop to 1024 × 500'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImgFit('cover');
+                      setImgZoom(1);
+                      setImgPosX(50);
+                      setImgPosY(50);
+                    }}
+                    className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 font-bold text-xs"
+                  >
+                    Reset Adjust
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {createType === 'job' && (

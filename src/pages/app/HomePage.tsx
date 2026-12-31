@@ -131,16 +131,23 @@ export function HomePage() {
     return liveAds;
   }, [liveAds, filters, selectedCity, resolvedLocationTerms]);
 
-  // Fetch live providers once when the user types in the home search bar so city, village, and pincode searches work immediately
+  // Fetch all live providers once when the user searches (without cancelling when they keep typing!)
+  const isMountedRef = useRef(true);
   useEffect(() => {
-    const q = filters.query.trim();
-    if (!q || allProvidersLoadedRef.current) return;
-    let active = true;
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (allProvidersLoadedRef.current) return;
+    if (!filters.query.trim()) return;
     allProvidersLoadedRef.current = true;
     setLoadingProviders(true);
     fetchAllLiveProviders(250)
       .then((list) => {
-        if (!active) return;
+        if (!isMountedRef.current) return;
         cacheProviders(list);
         setAllProviders(list);
       })
@@ -148,11 +155,8 @@ export function HomePage() {
         allProvidersLoadedRef.current = false;
       })
       .finally(() => {
-        if (active) setLoadingProviders(false);
+        if (isMountedRef.current) setLoadingProviders(false);
       });
-    return () => {
-      active = false;
-    };
   }, [filters.query, cacheProviders]);
 
   // Resolve 6-digit Indian pincode to village/city/district name
@@ -207,6 +211,9 @@ export function HomePage() {
 
   const hasNothing =
     !catalogLoading &&
+    !loadingProviders &&
+    !pincodeLoading &&
+    filters.query.trim() === '' &&
     visibleServices.length === 0 &&
     visibleAds.length === 0 &&
     matchingProviders.length === 0;
@@ -394,28 +401,42 @@ export function HomePage() {
             )}
           </div>
           {filters.query.trim() !== '' && (pincodeLoading || pincodeInfo) && (
-            <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#efeaf0] dark:bg-[#5d1d4a]/30 border border-[#dfd5e1] dark:border-white/10 text-xs">
-              <MapPin className="w-4 h-4 text-[#ee6244] shrink-0" />
+            <div className="px-4 py-3 rounded-2xl bg-[#efeaf0] dark:bg-[#5d1d4a]/30 border border-[#dfd5e1] dark:border-white/10 text-xs space-y-2.5">
               {pincodeLoading ? (
-                <span className="text-[var(--app-muted)] flex items-center gap-1.5">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Looking up pincode {filters.query.trim()}...
-                </span>
-              ) : pincodeInfo ? (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="font-bold text-[#3d0e31] dark:text-white">
-                    {pincodeInfo.displayLabel}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full bg-white/80 dark:bg-white/10 text-[10.5px] font-semibold text-[#5d1d4a] dark:text-white/80">
-                    {pincodeInfo.pincode}
-                  </span>
-                  {pincodeInfo.villages.length > 1 && (
-                    <span className="text-[11px] text-[var(--app-muted)]">
-                      • {pincodeInfo.villages.slice(0, 5).join(', ')}
-                      {pincodeInfo.villages.length > 5 ? ` +${pincodeInfo.villages.length - 5} more` : ''}
-                    </span>
-                  )}
+                <div className="flex items-center gap-2 text-[var(--app-muted)]">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#ee6244]" />
+                  <span>Looking up pincode {filters.query.trim()}...</span>
                 </div>
+              ) : pincodeInfo ? (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <MapPin className="w-4 h-4 text-[#ee6244] shrink-0" />
+                    <span className="font-bold text-[#3d0e31] dark:text-white">
+                      {pincodeInfo.displayLabel}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-white/85 dark:bg-white/10 border border-[#dfd5e1] dark:border-white/15 text-[10.5px] font-bold text-[#5d1d4a] dark:text-white/85">
+                      {pincodeInfo.pincode}
+                    </span>
+                    <span className="text-[11px] font-medium text-[var(--app-muted)]">
+                      {pincodeInfo.villages.length}{' '}
+                      {pincodeInfo.villages.length === 1 ? 'location' : 'locations'}
+                    </span>
+                  </div>
+                  {pincodeInfo.villages.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {pincodeInfo.villages.map((locName) => (
+                        <button
+                          key={locName}
+                          type="button"
+                          onClick={() => setFilters((prev) => ({ ...prev, query: locName }))}
+                          className="px-2.5 py-1 rounded-full bg-white/90 dark:bg-white/10 hover:bg-[#3d0e31] hover:text-white hover:border-[#3d0e31] dark:hover:bg-[#ee6244] dark:hover:border-[#ee6244] border border-[#dfd5e1] dark:border-white/15 text-[11px] font-semibold text-[#3d0e31] dark:text-white/90 transition-colors"
+                        >
+                          {locName}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
               ) : null}
             </div>
           )}

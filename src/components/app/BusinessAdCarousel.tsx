@@ -87,7 +87,7 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
               <article
                 key={`mob-${ad.id}`}
                 onClick={() => handleAdClick(ad)}
-                className="snap-start shrink-0 w-full relative aspect-[16/9] rounded-[18px] overflow-hidden cursor-pointer bg-[var(--app-surface)] border border-[var(--app-border)]/60 shadow-[0_8px_22px_-12px_rgba(46,10,36,0.32)]"
+                className="snap-start shrink-0 w-full relative aspect-[1024/500] rounded-[18px] overflow-hidden cursor-pointer bg-[var(--app-surface)] border border-[var(--app-border)]/60 shadow-[0_8px_22px_-12px_rgba(46,10,36,0.32)]"
               >
                 {img ? (
                   <img
@@ -133,7 +133,7 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
               onClick={() => handleAdClick(ad)}
               className="snap-start shrink-0 w-[320px] md:w-[360px] app-card overflow-hidden cursor-pointer hover:border-[#ee6244]/50 transition-all group"
             >
-              <div className="relative aspect-[16/9] w-full bg-[var(--app-soft)] overflow-hidden">
+              <div className="relative aspect-[1024/500] w-full bg-[var(--app-soft)] overflow-hidden">
                 {img ? (
                   <img
                     src={img}
@@ -199,7 +199,7 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
               <img
                 src={selectedAd.photoUrl || selectedAd.imageUrl}
                 alt={selectedAd.companyName}
-                className="w-full aspect-[16/9] object-contain rounded-[14px] border border-[var(--app-border)] bg-[var(--app-soft)]"
+                className="w-full aspect-[1024/500] object-contain rounded-[14px] border border-[var(--app-border)] bg-[var(--app-soft)]"
               />
             )}
             <div className="grid grid-cols-2 gap-2.5 text-xs">

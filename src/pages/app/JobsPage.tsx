@@ -471,7 +471,7 @@ export function JobsPage() {
               <div key={ad.id} className="space-y-2.5">
                 <article
                   onClick={() => setPreviewAd(ad)}
-                  className="relative aspect-[16/9] rounded-[18px] overflow-hidden cursor-pointer bg-[var(--app-surface)] border border-[var(--app-border)]/70 shadow-[0_8px_22px_-12px_rgba(46,10,36,0.28)] hover:border-[#ee6244]/50 transition-all"
+                  className="relative aspect-[1024/500] rounded-[18px] overflow-hidden cursor-pointer bg-[var(--app-surface)] border border-[var(--app-border)]/70 shadow-[0_8px_22px_-12px_rgba(46,10,36,0.28)] hover:border-[#ee6244]/50 transition-all"
                 >
                   {img ? (
                     <img
@@ -545,7 +545,7 @@ export function JobsPage() {
               <img
                 src={previewAd.photoUrl || previewAd.imageUrl}
                 alt={previewAd.companyName}
-                className="w-full aspect-[16/9] object-contain rounded-[14px] border border-[var(--app-border)] bg-[var(--app-soft)]"
+                className="w-full aspect-[1024/500] object-contain rounded-[14px] border border-[var(--app-border)] bg-[var(--app-soft)]"
               />
             )}
             {previewAd.descriptionEn && (

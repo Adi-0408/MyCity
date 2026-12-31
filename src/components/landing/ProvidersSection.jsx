@@ -77,61 +77,85 @@ export function ProvidersSection({ onScrollTo }) {
           </a>
         </motion.div>
 
-        {/* 5-Node Editorial Timeline */}
-        <div className="relative">
-          <div
-            aria-hidden="true"
-            className="hidden lg:block absolute top-11 left-[8%] right-[8%] h-[2px] bg-gradient-to-r from-[#dfd5e1] via-[#ee6244]/60 to-[#3d0e31]"
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {t.providers.nodes.map((node, idx) => {
-              const Icon = NODE_ICONS[idx] || FileText;
-              const isFinal = idx === 4;
-              return (
-                <motion.div
-                  key={node.title}
-                  initial={reducedMotion ? false : { opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.35, delay: idx * 0.05 }}
-                  className={`rounded-[20px] p-5 transition-all ${
+        {/* 5-Step Editorial Onboarding Flow (clean cards with subtle directional connectors) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 xl:gap-5 items-stretch">
+          {t.providers.nodes.map((node, idx) => {
+            const Icon = NODE_ICONS[idx] || FileText;
+            const isFinal = idx === 4;
+            return (
+              <motion.div
+                key={node.title}
+                initial={reducedMotion ? false : { opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.35, delay: idx * 0.05 }}
+                className="relative flex flex-col"
+              >
+                <div
+                  className={`group flex-1 rounded-[24px] p-5 xl:p-6 flex flex-col justify-between gap-6 transition-all duration-300 ${
                     isFinal
-                      ? 'plum-hero-card text-white border border-transparent hover:-translate-y-1.5'
-                      : 'editorial-card text-[#2e0a24]'
+                      ? 'plum-hero-card text-white border border-white/15 shadow-[0_18px_38px_-14px_rgba(46,10,36,0.48)] hover:-translate-y-1.5'
+                      : 'bg-white border border-[#e3dae4] text-[#2e0a24] shadow-[0_8px_28px_-14px_rgba(46,10,36,0.12)] hover:border-[#ee6244]/45 hover:shadow-[0_16px_34px_-14px_rgba(46,10,36,0.18)] hover:-translate-y-1.5'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-4">
+                  {/* Top Row: Icon + Step Badge */}
+                  <div className="flex items-start justify-between gap-3">
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center ${NODE_TINTS[idx]}`}
+                      className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105 ${NODE_TINTS[idx]}`}
                     >
-                      <Icon className="w-4 h-4" />
+                      <Icon className="w-5 h-5" />
                     </div>
-                    <span
-                      className={`text-[11px] font-extrabold tabular-nums ${
-                        isFinal ? 'text-[#e3efe0]' : 'text-[#8e7d8c]'
+                    {isFinal ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/35 text-emerald-200 text-[10.5px] font-bold tracking-wide">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" />
+                        {t.providers.nodeActiveBadge}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-full bg-[#f8f4f9] border border-[#e3dae4] text-[11px] font-extrabold tracking-wider text-[#5d4c5b] tabular-nums">
+                        STEP 0{idx + 1}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Bottom Copy */}
+                  <div className="space-y-1.5">
+                    <h3
+                      className={`font-editorial font-extrabold text-lg leading-snug ${
+                        isFinal ? 'text-white' : 'text-[#2e0a24]'
                       }`}
                     >
-                      {isFinal ? `● ${t.providers.nodeActiveBadge}` : `0${idx + 1}`}
-                    </span>
+                      {node.title}
+                    </h3>
+                    <p
+                      className={`text-xs sm:text-[13px] leading-relaxed ${
+                        isFinal ? 'text-white/80' : 'text-[#614f5f]'
+                      }`}
+                    >
+                      {node.desc}
+                    </p>
                   </div>
-                  <h3
-                    className={`font-editorial font-bold text-base ${
-                      isFinal ? 'text-white' : 'text-[#2e0a24]'
+
+                  {/* Subtle bottom accent strip */}
+                  <div
+                    aria-hidden="true"
+                    className={`h-1 w-10 rounded-full transition-all duration-300 group-hover:w-16 ${
+                      isFinal ? 'bg-[#ee6244]' : 'bg-[#efeaf0] group-hover:bg-[#ee6244]'
                     }`}
+                  />
+                </div>
+
+                {/* Clean directional arrow sitting between cards on desktop */}
+                {!isFinal && (
+                  <span
+                    aria-hidden="true"
+                    className="hidden lg:flex absolute -right-[14px] xl:-right-[16px] top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-white border border-[#e3dae4] shadow-sm items-center justify-center text-[#ee6244]"
                   >
-                    {node.title}
-                  </h3>
-                  <p
-                    className={`text-xs mt-1.5 leading-relaxed ${
-                      isFinal ? 'text-white/80' : 'text-[#614f5f]'
-                    }`}
-                  >
-                    {node.desc}
-                  </p>
-                </motion.div>
-              );
-            })}
-          </div>
+                    <ArrowRight className="w-3 h-3" />
+                  </span>
+                )}
+              </motion.div>
+            );
+          })}
         </div>
 
         {/* Clean Directory Chip Card */}
