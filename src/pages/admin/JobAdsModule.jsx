@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   CheckCircle2,
@@ -13,11 +13,15 @@ import {
   ImagePlus,
   Upload,
   X,
+  Search,
+  Loader2,
+  MapPin,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useMyCityStore } from '../../data/store';
 import { ThemedSelect } from '../../components/common/ThemedSelect';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import { lookupIndianPincode } from '../../lib/pincodeLookup';
 
 export function JobAdsModule() {
   const reducedMotion = usePrefersReducedMotion();
@@ -41,6 +45,10 @@ export function JobAdsModule() {
   const [failedImages, setFailedImages] = useState({});
 
   const [companyName, setCompanyName] = useState('');
+  const [pincode, setPincode] = useState('');
+  const [pincodeInfo, setPincodeInfo] = useState(null);
+  const [pincodeLoading, setPincodeLoading] = useState(false);
+  const [pincodeStatus, setPincodeStatus] = useState('');
   const [place, setPlace] = useState('');
   const [districtId, setDistrictId] = useState('loc_sangli');
   const [payRange, setPayRange] = useState('₹10,000 – ₹18,000');
@@ -180,6 +188,49 @@ export function JobAdsModule() {
     img.src = src;
   };
 
+  const runPincodeLookup = async (raw) => {
+    const clean = String(raw || '').replace(/\D/g, '');
+    if (clean.length !== 6) return;
+    setPincodeLoading(true);
+    setPincodeStatus('');
+    try {
+      const info = await lookupIndianPincode(clean);
+      setPincodeInfo(info);
+      if (info) {
+        if (info.villages?.length > 0) {
+          setPlace(info.villages[0]);
+        } else if (info.city || info.district) {
+          setPlace(info.city || info.district);
+        }
+        const matchedLoc = db.locations.find(
+          (l) =>
+            l.nameEn?.toLowerCase() === info.district?.toLowerCase() ||
+            l.nameEn?.toLowerCase() === info.city?.toLowerCase() ||
+            l.id === `loc_${String(info.district || '').toLowerCase()}`
+        );
+        if (matchedLoc) {
+          setDistrictId(matchedLoc.id);
+        }
+        setPincodeStatus(`Found: ${info.displayLabel}`);
+      } else {
+        setPincodeStatus('Pincode not found. You can enter area manually.');
+      }
+    } finally {
+      setPincodeLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const clean = pincode.replace(/\D/g, '');
+    if (clean.length !== 6) {
+      setPincodeInfo(null);
+      setPincodeStatus('');
+      return;
+    }
+    void runPincodeLookup(clean);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pincode]);
+
   const handleImageUpload = (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -263,10 +314,12 @@ export function JobAdsModule() {
     end.setDate(start.getDate() + days);
 
     const isBusiness = createType === 'business';
+    const cleanPincode = pincode.replace(/\D/g, '');
     createJobAd({
       ownerName: isBusiness ? companyName.trim() : 'Admin / Employer',
       companyName: companyName.trim(),
       place: place.trim() || 'Sangli',
+      ...(cleanPincode.length === 6 ? { pincode: cleanPincode } : {}),
       districtId,
       talukaId: null,
       villageId: null,
@@ -289,6 +342,9 @@ export function JobAdsModule() {
       openMode,
     });
     setCompanyName('');
+    setPincode('');
+    setPincodeInfo(null);
+    setPincodeStatus('');
     setPlace('');
     setPhone('');
     setImageUrl('');
@@ -419,13 +475,42 @@ export function JobAdsModule() {
               className="px-3.5 py-2.5 rounded-xl glass-input"
               required
             />
-            <input
-              type="text"
-              placeholder="Area / Place (e.g. Kupwad)"
-              value={place}
-              onChange={(e) => setPlace(e.target.value)}
-              className="px-3.5 py-2.5 rounded-xl glass-input"
-            />
+            <div className="relative flex items-center">
+              <MapPin className="w-3.5 h-3.5 text-[#FFB800] absolute left-3 pointer-events-none" />
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="Pincode (Auto-fills area)"
+                value={pincode}
+                onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                className="w-full pl-9 pr-9 py-2.5 rounded-xl glass-input"
+              />
+              <button
+                type="button"
+                onClick={() => void runPincodeLookup(pincode)}
+                disabled={pincodeLoading || pincode.replace(/\D/g, '').length !== 6}
+                aria-label="Lookup pincode"
+                className="absolute right-2.5 p-1 rounded-md text-slate-300 hover:text-white disabled:opacity-40"
+              >
+                {pincodeLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+            {pincodeInfo && pincodeInfo.villages?.length > 1 ? (
+              <ThemedSelect
+                value={place}
+                onChange={setPlace}
+                options={pincodeInfo.villages.map((v) => ({ value: v, label: v }))}
+              />
+            ) : (
+              <input
+                type="text"
+                placeholder="Area / Place (e.g. Kupwad)"
+                value={place}
+                onChange={(e) => setPlace(e.target.value)}
+                className="px-3.5 py-2.5 rounded-xl glass-input"
+              />
+            )}
             <ThemedSelect
               value={districtId}
               onChange={setDistrictId}
@@ -755,27 +840,29 @@ export function JobAdsModule() {
                 <span>Publish live immediately</span>
               </label>
 
-              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.06] border border-white/10">
-                <span className="px-2 text-[10.5px] font-semibold text-slate-400">On click:</span>
-                <button
-                  type="button"
-                  onClick={() => setOpenMode('specific')}
-                  className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold transition-colors ${
-                    openMode === 'specific' ? 'coral-pill-glow text-white' : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  Specific Ad
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOpenMode('section')}
-                  className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold transition-colors ${
-                    openMode === 'section' ? 'coral-pill-glow text-white' : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  Ads Section
-                </button>
-              </div>
+              {createType === 'job' && (
+                <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.06] border border-white/10">
+                  <span className="px-2 text-[10.5px] font-semibold text-slate-400">On click:</span>
+                  <button
+                    type="button"
+                    onClick={() => setOpenMode('specific')}
+                    className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold transition-colors ${
+                      openMode === 'specific' ? 'coral-pill-glow text-white' : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    Specific Ad
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOpenMode('section')}
+                    className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold transition-colors ${
+                      openMode === 'section' ? 'coral-pill-glow text-white' : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    Ads Section
+                  </button>
+                </div>
+              )}
             </div>
 
             <button
@@ -1070,18 +1157,21 @@ export function JobAdsModule() {
               >
                 <CalendarPlus className="w-3.5 h-3.5" /> Extend +2 Days
               </button>
-              <button
-                type="button"
-                onClick={() =>
-                  updateJobAdStatus(ad.id, ad.status, {
-                    openMode: ad.openMode === 'section' ? 'specific' : 'section',
-                  })
-                }
-                title="Choose what happens when someone taps this ad on the Home screen"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/12 border border-white/15 text-slate-200 text-xs font-bold transition-colors"
-              >
-                {ad.openMode === 'section' ? 'Tap: Ads Section' : 'Tap: Specific Ad'}
-              </button>
+              {!String(ad.jobType || '').toLowerCase().includes('business') &&
+                String(ad.companyName || '').trim().toLowerCase() !== 'business ad' && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateJobAdStatus(ad.id, ad.status, {
+                      openMode: ad.openMode === 'section' ? 'specific' : 'section',
+                    })
+                  }
+                  title="Choose what happens when someone taps this ad on the Home screen"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/12 border border-white/15 text-slate-200 text-xs font-bold transition-colors"
+                >
+                  {ad.openMode === 'section' ? 'Tap: Ads Section' : 'Tap: Specific Ad'}
+                </button>
+              )}
               {ad.status !== 'rejected' && (
                 <button
                   type="button"

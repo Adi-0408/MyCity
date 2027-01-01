@@ -42,12 +42,14 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
   if (ads.length === 0) return null;
 
   const handleAdClick = (ad: JobAdRecord) => {
-    const tab = isBusinessAdItem(ad) ? 'business_ads' : 'jobs';
+    // Business Ads stay on the Home screen and never redirect anywhere.
+    if (isBusinessAdItem(ad)) return;
+
     if (ad.openMode === 'section') {
-      navigate(`/jobs?tab=${tab}`);
+      navigate('/jobs');
       return;
     }
-    navigate(`/jobs?tab=${tab}&adId=${encodeURIComponent(ad.id)}`);
+    navigate(`/jobs?adId=${encodeURIComponent(ad.id)}`);
   };
 
   const handleMobileScroll = () => {
@@ -82,12 +84,16 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
           {ads.map((ad) => {
             const candidate = ad.photoUrl || ad.imageUrl || '';
             const img = isValidImageSrc(candidate) ? candidate : '';
+            const isBiz = isBusinessAdItem(ad);
 
             return (
               <article
                 key={`mob-${ad.id}`}
-                onClick={() => handleAdClick(ad)}
-                className="snap-start shrink-0 w-full relative aspect-[1024/500] rounded-[18px] overflow-hidden cursor-pointer bg-[var(--app-surface)] border border-[var(--app-border)]/60 shadow-[0_8px_22px_-12px_rgba(46,10,36,0.32)]"
+                onClick={isBiz ? undefined : () => handleAdClick(ad)}
+                className={cn(
+                  'snap-start shrink-0 w-full relative aspect-[1024/500] rounded-[18px] overflow-hidden bg-[var(--app-surface)] border border-[var(--app-border)]/60 shadow-[0_8px_22px_-12px_rgba(46,10,36,0.32)]',
+                  !isBiz && 'cursor-pointer'
+                )}
               >
                 {img ? (
                   <img
@@ -126,12 +132,16 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
           const img = isValidImageSrc(candidate) ? candidate : '';
           const isFav = favoriteAds.includes(ad.id);
           const posText = getPositionsSummary(ad.positions);
+          const isBiz = isBusinessAdItem(ad);
 
           return (
             <article
               key={ad.id}
-              onClick={() => handleAdClick(ad)}
-              className="snap-start shrink-0 w-[320px] md:w-[360px] app-card overflow-hidden cursor-pointer hover:border-[#ee6244]/50 transition-all group"
+              onClick={isBiz ? undefined : () => handleAdClick(ad)}
+              className={cn(
+                'snap-start shrink-0 w-[320px] md:w-[360px] app-card overflow-hidden transition-all group',
+                !isBiz && 'cursor-pointer hover:border-[#ee6244]/50'
+              )}
             >
               <div className="relative aspect-[1024/500] w-full bg-[var(--app-soft)] overflow-hidden">
                 {img ? (
