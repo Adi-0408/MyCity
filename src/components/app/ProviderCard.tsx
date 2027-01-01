@@ -1,12 +1,17 @@
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import {
   BadgeCheck,
+  ChevronLeft,
+  ChevronRight,
   Heart,
   MapPin,
   MessageCircle,
   MessageSquare,
   Phone,
   Star,
+  X,
 } from 'lucide-react';
 import type { ProviderRecord } from '@/types/models';
 import {
@@ -54,6 +59,64 @@ export function ProviderCard({
     ? provider.shopPhotoPath
     : '';
   const initial = name.charAt(0).toUpperCase();
+
+  // Collect all uploaded work/shop/vehicle/portfolio photos (never include Aadhaar/ID proof)
+  const uploadedPhotos = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    const add = (val: unknown) => {
+      if (typeof val !== 'string') return;
+      const trimmed = val.trim();
+      if (!isValidImageSrc(trimmed)) return;
+      if (seen.has(trimmed)) return;
+      seen.add(trimmed);
+      list.push(trimmed);
+    };
+    const addArr = (arr: unknown) => {
+      if (Array.isArray(arr)) arr.forEach(add);
+    };
+
+    const raw = provider as unknown as Record<string, unknown>;
+    add(provider.shopPhotoPath);
+    add(raw.shopPhotoUrl);
+    addArr(provider.workPhotoUrls);
+    addArr(provider.workPhotos);
+    addArr(provider.carPhotoUrls);
+    addArr(raw.carPhotos);
+    addArr(provider.vehiclePhotoUrls);
+    addArr(raw.vehiclePhotos);
+
+    const extraSources = [provider.extraFields, provider.answers];
+    extraSources.forEach((src) => {
+      if (!src || typeof src !== 'object') return;
+      Object.entries(src).forEach(([k, v]) => {
+        if (/aadhaar|aadhar|id.?proof|pan.?card/i.test(k)) return;
+        if (typeof v === 'string') add(v);
+        else if (Array.isArray(v)) v.forEach(add);
+      });
+    });
+
+    return list;
+  }, [provider]);
+
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (lightboxIdx === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxIdx(null);
+      if (e.key === 'ArrowRight') {
+        setLightboxIdx((i) => (i === null ? null : (i + 1) % uploadedPhotos.length));
+      }
+      if (e.key === 'ArrowLeft') {
+        setLightboxIdx((i) =>
+          i === null ? null : (i - 1 + uploadedPhotos.length) % uploadedPhotos.length
+        );
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxIdx, uploadedPhotos.length]);
 
   const handleCall = (e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -166,6 +229,30 @@ export function ProviderCard({
         </div>
       </div>
 
+      {uploadedPhotos.length > 0 && (
+        <div
+          className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {uploadedPhotos.map((src, idx) => (
+            <button
+              key={`${provider.id}-ph-${idx}`}
+              type="button"
+              onClick={() => setLightboxIdx(idx)}
+              aria-label={`View photo ${idx + 1} of ${name}`}
+              className="shrink-0 w-[72px] h-[72px] sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-[var(--app-border)] hover:border-[#ee6244] bg-[var(--app-soft)] transition-all hover:scale-[1.03]"
+            >
+              <img
+                src={src}
+                alt={`${name} photo ${idx + 1}`}
+                loading="lazy"
+                className="w-full h-full object-cover"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-[var(--app-border)]/70">
         <button
           type="button"
@@ -203,6 +290,78 @@ export function ProviderCard({
           <span>{copy.providers.reviews}</span>
         </button>
       </div>
+
+      {lightboxIdx !== null && uploadedPhotos[lightboxIdx] && createPortal(
+        <div
+          className="fixed inset-0 flex items-center justify-center p-4"
+          style={{
+            zIndex: 9999,
+            backgroundColor: 'rgba(18, 6, 16, 0.92)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+          }}
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            e.stopPropagation();
+            setLightboxIdx(null);
+          }}
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setLightboxIdx(null);
+            }}
+            aria-label="Close photo viewer"
+            className="fixed top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
+          >
+            <X className="w-5 h-5" />
+          </button>
+
+          {uploadedPhotos.length > 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIdx((i) =>
+                  i === null ? null : (i - 1 + uploadedPhotos.length) % uploadedPhotos.length
+                );
+              }}
+              aria-label="Previous photo"
+              className="fixed left-3 sm:left-6 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+          )}
+
+          <img
+            src={uploadedPhotos[lightboxIdx]}
+            alt={`${name} photo ${lightboxIdx + 1}`}
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[84vh] rounded-2xl object-contain shadow-2xl"
+          />
+
+          {uploadedPhotos.length > 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIdx((i) => (i === null ? null : (i + 1) % uploadedPhotos.length));
+              }}
+              aria-label="Next photo"
+              className="fixed right-3 sm:right-6 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          )}
+
+          <span className="fixed bottom-5 px-3 py-1 rounded-full bg-white/15 text-white text-xs font-bold">
+            {lightboxIdx + 1} / {uploadedPhotos.length}
+          </span>
+        </div>,
+        document.body
+      )}
     </motion.article>
   );
 }

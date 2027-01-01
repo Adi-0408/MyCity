@@ -14,6 +14,7 @@ import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOu
 import { auth, firestore, googleProvider } from '../lib/firebase';
 import { hasDevanagari, translateToMarathi } from '../lib/translate';
 import { invalidateLiveAdsCache } from './repositories/adsJobsRepo';
+import { isWeddingEventsService } from '../lib/weddingEventsConfig';
 import { INITIAL_DB } from './seedData';
 
 const ADMIN_EMAIL = 'admin@gmail.com';
@@ -29,6 +30,29 @@ const SETTINGS_DOC_ID = 'platform';
 const MAX_BATCH_OPS = 450;
 
 const SERVICES_COLLECTION = 'services';
+const SERVICE_SECTION_DOC = {
+  home: { id: 'home', order: 1, section: 'home', title: 'Home Services', titleMr: 'घरगुती सेवा' },
+  wedding: { id: 'wedding', order: 2, section: 'wedding', title: 'Wedding & Events', titleMr: 'लग्न आणि इव्हेंट्स' },
+};
+function getServiceSectionBucket(cat) {
+  if (!cat) return 'home';
+  const s = String(cat.section || '').trim().toLowerCase();
+  if (s === 'wedding' || s === 'wedding_events') return 'wedding';
+  if (s === 'home' || s === 'home_services') return 'home';
+  return isWeddingEventsService(cat) ? 'wedding' : 'home';
+}
+function getServiceItemRef(cat, idOverride) {
+  const bucket = getServiceSectionBucket(cat);
+  const id = idOverride || cat.id;
+  return doc(firestore, SERVICES_COLLECTION, bucket, 'items', id);
+}
+function clearServicesCache() {
+  try {
+    localStorage.removeItem('apnocity_cache_services_v1');
+  } catch {
+    // ignore storage errors
+  }
+}
 const COLLECTION_NAMES = [
   'locations',
   'categories',
@@ -433,11 +457,54 @@ export function StoreProvider({ children }) {
       attachSettings();
 
       for (const colName of COLLECTION_NAMES) {
-        if (colName === 'jobAds') continue;
+        if (colName === 'jobAds' || colName === 'categories') continue;
         attachCollection(colName, collection(firestore, getCollectionName(colName)));
       }
       attachJobCollection('jobAds');
       attachJobCollection('jobVacancies');
+
+      // Hierarchical services: services/home/items & services/wedding/items
+      // (with flat root services/{id} merged as legacy fallback, skipping container docs)
+      const serviceSources = { flat: [], home: [], wedding: [] };
+      const flushServices = () => {
+        const merged = new Map();
+        serviceSources.flat.forEach((item) => merged.set(item.id, item));
+        serviceSources.home.forEach((item) => merged.set(item.id, item));
+        serviceSources.wedding.forEach((item) => merged.set(item.id, item));
+        const normalized = sortCollectionItems(
+          'categories',
+          normalizeCollectionDocs('categories', Array.from(merged.values()))
+        );
+        setDb((prev) => ({ ...prev, categories: normalized }));
+        setDbStatus('connected');
+        setDbError(null);
+      };
+      const attachServiceSource = (sourceKey, pathSegments, defaultSection) => {
+        const unsub = onSnapshot(
+          collection(firestore, ...pathSegments),
+          (snapshot) => {
+            if (!active) return;
+            serviceSources[sourceKey] = snapshot.docs
+              .filter((d) => !(sourceKey === 'flat' && (d.id === 'home' || d.id === 'wedding')))
+              .map((d) => {
+                const data = d.data() || {};
+                return {
+                  ...data,
+                  id: d.id,
+                  section: defaultSection || data.section || getServiceSectionBucket({ ...data, id: d.id }),
+                };
+              });
+            flushServices();
+          },
+          () => {
+            // Keep non-fatal if subcollection has no records yet
+          }
+        );
+        unsubscribes.push(unsub);
+      };
+      attachServiceSource('flat', [SERVICES_COLLECTION], null);
+      attachServiceSource('home', [SERVICES_COLLECTION, 'home', 'items'], 'home');
+      attachServiceSource('wedding', [SERVICES_COLLECTION, 'wedding', 'items'], 'wedding');
 
       // Organized Flutter payment subcollections
       const attachPaymentSubcollection = (stateKey, pathSegments, defaultType) => {
@@ -827,12 +894,30 @@ export function StoreProvider({ children }) {
 
         const nextFieldIds = new Set(cleanedFields.map((f) => f.id));
         const obsoleteFields = prevFields.filter((f) => f.categoryId === catId && !nextFieldIds.has(f.id));
+        const bucket = getServiceSectionBucket(nextCategory);
+        const otherBucket = bucket === 'wedding' ? 'home' : 'wedding';
+        const prevBucket = prevCat ? getServiceSectionBucket(prevCat) : null;
+        const parentMeta = SERVICE_SECTION_DOC[bucket];
         const ops = [
-          { type: 'set', ref: doc(firestore, SERVICES_COLLECTION, catId), data: nextCategory },
+          {
+            type: 'set',
+            ref: doc(firestore, SERVICES_COLLECTION, bucket),
+            data: { ...parentMeta, updatedAt: new Date().toISOString() },
+            options: { merge: true },
+          },
+          {
+            type: 'set',
+            ref: doc(firestore, SERVICES_COLLECTION, bucket, 'items', catId),
+            data: { ...nextCategory, section: bucket },
+          },
+          ...(prevBucket && prevBucket !== bucket
+            ? [{ type: 'delete', ref: doc(firestore, SERVICES_COLLECTION, otherBucket, 'items', catId) }]
+            : []),
           ...obsoleteFields.map((f) => ({ type: 'delete', ref: doc(firestore, 'categoryFields', f.id) })),
           ...cleanedFields.map((f) => ({ type: 'set', ref: doc(firestore, 'categoryFields', f.id), data: f })),
         ];
         await commitInBatches(ops);
+        clearServicesCache();
       });
 
       return catId;
@@ -843,9 +928,11 @@ export function StoreProvider({ children }) {
   const toggleCategoryStatus = useCallback(
     (categoryId, status) =>
       runDbWrite(async () => {
+        const target = dbRef.current.categories.find((c) => c.id === categoryId) || { id: categoryId };
         await commitInBatches([
-          { type: 'update', ref: doc(firestore, SERVICES_COLLECTION, categoryId), data: { status } },
+          { type: 'set', ref: getServiceItemRef(target, categoryId), data: { status }, options: { merge: true } },
         ]);
+        clearServicesCache();
       }),
     [runDbWrite]
   );
@@ -858,15 +945,66 @@ export function StoreProvider({ children }) {
         const fieldsToRemove = dbRef.current.categoryFields.filter((f) => f.categoryId === categoryId);
         const childCats = dbRef.current.categories.filter((c) => c.parentId === categoryId);
         const ops = [
+          { type: 'delete', ref: doc(firestore, SERVICES_COLLECTION, 'home', 'items', categoryId) },
+          { type: 'delete', ref: doc(firestore, SERVICES_COLLECTION, 'wedding', 'items', categoryId) },
           { type: 'delete', ref: doc(firestore, SERVICES_COLLECTION, categoryId) },
           ...childCats.map((c) => ({
-            type: 'update',
-            ref: doc(firestore, SERVICES_COLLECTION, c.id),
+            type: 'set',
+            ref: getServiceItemRef(c, c.id),
             data: { parentId: null },
+            options: { merge: true },
           })),
           ...fieldsToRemove.map((f) => ({ type: 'delete', ref: doc(firestore, 'categoryFields', f.id) })),
         ];
         await commitInBatches(ops);
+        clearServicesCache();
+      }),
+    [runDbWrite]
+  );
+
+  /**
+   * Moves any flat legacy docs in `services/{id}` (except `home` and `wedding`)
+   * into `services/home/items/{id}` or `services/wedding/items/{id}` and deletes the flat copies.
+   */
+  const migrateServicesToHierarchy = useCallback(
+    () =>
+      runDbWrite(async () => {
+        const now = new Date().toISOString();
+        const flatSnap = await getDocs(collection(firestore, SERVICES_COLLECTION));
+        const ops = [
+          {
+            type: 'set',
+            ref: doc(firestore, SERVICES_COLLECTION, 'home'),
+            data: { ...SERVICE_SECTION_DOC.home, updatedAt: now },
+            options: { merge: true },
+          },
+          {
+            type: 'set',
+            ref: doc(firestore, SERVICES_COLLECTION, 'wedding'),
+            data: { ...SERVICE_SECTION_DOC.wedding, updatedAt: now },
+            options: { merge: true },
+          },
+        ];
+        let movedCount = 0;
+        flatSnap.docs.forEach((d) => {
+          if (d.id === 'home' || d.id === 'wedding') return;
+          const data = d.data() || {};
+          const bucket = getServiceSectionBucket({ ...data, id: d.id });
+          ops.push({
+            type: 'set',
+            ref: doc(firestore, SERVICES_COLLECTION, bucket, 'items', d.id),
+            data: { ...data, id: d.id, section: bucket, updatedAt: now },
+            options: { merge: true },
+          });
+          ops.push({
+            type: 'delete',
+            ref: doc(firestore, SERVICES_COLLECTION, d.id),
+          });
+          movedCount += 1;
+        });
+        await commitInBatches(ops);
+        clearServicesCache();
+        return { movedCount };
       }),
     [runDbWrite]
   );
@@ -1495,6 +1633,7 @@ export function StoreProvider({ children }) {
         saveCategory,
         toggleCategoryStatus,
         deleteCategory,
+        migrateServicesToHierarchy,
         saveSubscriptionPlan,
         deleteSubscriptionPlan,
         saveLocation,

@@ -1,15 +1,33 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowRight, Download, MapPin, Sparkles } from 'lucide-react';
+import {
+  ArrowRight,
+  Download,
+  MapPin,
+  Sparkles,
+  Search,
+  ShieldCheck,
+  Briefcase,
+  Star,
+} from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { WaveDivider } from './WaveDivider';
 import sangliHeritage from '../../assets/sangli-heritage.jpg';
 
+const QUICK_CATEGORIES = [
+  { label: 'Electrician', q: 'Electrician' },
+  { label: 'Plumber', q: 'Plumber' },
+  { label: 'Car Rental', q: 'Car Rental' },
+  { label: 'Caregivers', q: 'Caregiver' },
+  { label: 'Local Jobs', href: '/jobs' },
+];
+
 export function HeroSection({ onScrollTo }) {
   const { t } = useLanguage();
   const reducedMotion = usePrefersReducedMotion();
   const sectionRef = useRef(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -17,6 +35,8 @@ export function HeroSection({ onScrollTo }) {
   });
 
   const archY = useTransform(scrollYProgress, [0, 1], [0, -40]);
+  const floatCardTopY = useTransform(scrollYProgress, [0, 1], [0, -24]);
+  const floatCardBottomY = useTransform(scrollYProgress, [0, 1], [0, -56]);
 
   return (
     <section
@@ -101,6 +121,49 @@ export function HeroSection({ onScrollTo }) {
               {t.hero.subline}
             </p>
           </motion.div>
+
+          {/* Interactive Search Pill Bar */}
+          <motion.form
+            action="/app"
+            method="get"
+            initial={reducedMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.15 }}
+            className="max-w-xl"
+            role="search"
+            aria-label="Search local services and jobs"
+          >
+            <div className="flex items-center gap-2 p-1.5 pl-4 sm:pl-5 rounded-full bg-white border border-[#dfd5e1] shadow-[0_12px_30px_-14px_rgba(46,10,36,0.2)] focus-within:border-[#3d0e31]/45 focus-within:ring-4 focus-within:ring-[#ee6244]/12 transition-all">
+              <Search className="w-4 h-4 text-[#ee6244] shrink-0" aria-hidden="true" />
+              <input
+                type="search"
+                name="q"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Find electricians, drivers, jobs..."
+                className="flex-1 min-w-0 bg-transparent text-sm text-[#2e0a24] placeholder:text-[#8d7b8b] focus:outline-none py-2"
+              />
+              <button
+                type="submit"
+                className="btn-shimmer shrink-0 px-5 sm:px-6 py-2.5 rounded-full bg-[#ee6244] hover:bg-[#da5235] text-white font-bold text-xs sm:text-sm shadow-[0_6px_16px_-4px_rgba(238,98,68,0.5)] transition-all"
+              >
+                Search
+              </button>
+            </div>
+
+            {/* Quick Category Pills */}
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              {QUICK_CATEGORIES.map((cat) => (
+                <a
+                  key={cat.label}
+                  href={cat.href || `/app?q=${encodeURIComponent(cat.q)}`}
+                  className="px-3 py-1 rounded-full bg-white/85 hover:bg-[#3d0e31] border border-[#e3dae4] hover:border-[#3d0e31] text-[11.5px] font-semibold text-[#4d3a4b] hover:text-white transition-all shadow-sm hover:-translate-y-0.5"
+                >
+                  {cat.label}
+                </a>
+              ))}
+            </div>
+          </motion.form>
 
           {/* Elevated Dual CTAs */}
           <motion.div
@@ -199,6 +262,74 @@ export function HeroSection({ onScrollTo }) {
                   Local services &amp; jobs, crafted for your city.
                 </p>
               </div>
+            </div>
+          </motion.div>
+
+          {/* Floating Notification Card — Top Left (Verified Pro) */}
+          <motion.div
+            style={reducedMotion ? undefined : { y: floatCardTopY }}
+            initial={reducedMotion ? false : { opacity: 0, x: -20, y: 10 }}
+            animate={
+              reducedMotion
+                ? { opacity: 1 }
+                : { opacity: 1, x: 0, y: [0, -6, 0] }
+            }
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : {
+                    opacity: { duration: 0.5, delay: 0.32 },
+                    x: { duration: 0.5, delay: 0.32 },
+                    y: { duration: 5, repeat: Infinity, ease: 'easeInOut' },
+                  }
+            }
+            className="hidden sm:flex items-center gap-2.5 absolute top-14 -left-2 lg:-left-6 z-20 px-3.5 py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#e3dae4] shadow-[0_14px_30px_-10px_rgba(46,10,36,0.22)]"
+          >
+            <span className="w-8 h-8 rounded-xl bg-[#e3efe0] border border-[#c4dfc0] text-[#245320] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-4 h-4" />
+            </span>
+            <div className="text-left leading-tight">
+              <p className="text-[11.5px] font-bold text-[#2e0a24] whitespace-nowrap">
+                Verified Electrician
+              </p>
+              <p className="text-[10.5px] font-semibold text-[#245320] inline-flex items-center gap-1 whitespace-nowrap">
+                <Star className="w-3 h-3 fill-[#f59e0b] text-[#f59e0b]" />
+                4.9 • Nearby
+              </p>
+            </div>
+          </motion.div>
+
+          {/* Floating Notification Card — Bottom Right (Live Jobs) */}
+          <motion.div
+            style={reducedMotion ? undefined : { y: floatCardBottomY }}
+            initial={reducedMotion ? false : { opacity: 0, x: 20, y: 12 }}
+            animate={
+              reducedMotion
+                ? { opacity: 1 }
+                : { opacity: 1, x: 0, y: [0, 6, 0] }
+            }
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : {
+                    opacity: { duration: 0.5, delay: 0.44 },
+                    x: { duration: 0.5, delay: 0.44 },
+                    y: { duration: 5.8, repeat: Infinity, ease: 'easeInOut' },
+                  }
+            }
+            className="hidden sm:flex items-center gap-2.5 absolute bottom-10 -right-2 lg:-right-4 z-20 px-3.5 py-2.5 rounded-2xl bg-[#3d0e31]/95 backdrop-blur-md border border-white/20 shadow-[0_16px_34px_-12px_rgba(46,10,36,0.45)]"
+          >
+            <span className="w-8 h-8 rounded-xl bg-[#ee6244] text-white flex items-center justify-center shrink-0">
+              <Briefcase className="w-4 h-4" />
+            </span>
+            <div className="text-left leading-tight">
+              <p className="text-[11.5px] font-bold text-white whitespace-nowrap">
+                Live Local Jobs
+              </p>
+              <p className="text-[10.5px] font-semibold text-[#f5b8a8] inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Updated daily
+              </p>
             </div>
           </motion.div>
         </div>

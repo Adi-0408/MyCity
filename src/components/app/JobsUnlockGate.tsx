@@ -194,6 +194,8 @@ export function JobsUnlockGate({ onUnlocked }: { onUnlocked: () => void }) {
             value={aadhaarPhoto}
             onChange={setAadhaarPhoto}
             aspectClass="h-36"
+            uploadFolder="kyc"
+            uploadLabel="aadhaar_front"
           />
         </div>
 

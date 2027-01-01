@@ -1,0 +1,88 @@
+rules_version = '2';
+
+// ===============================================================
+// ApnoCity / My City Firebase Storage Security Rules (mycity-89136)
+// ===============================================================
+// Well-defined folder & label structure:
+//   1. users/{uid}/profile/avatar_{ts}.jpg                (label: profile_photo)
+//   2. users/{uid}/kyc/aadhaar_front_{ts}.jpg             (label: aadhaar_front - PRIVATE)
+//   3. users/{uid}/kyc/aadhaar_back_{ts}.jpg              (label: aadhaar_back - PRIVATE)
+//   4. providers/{uid}/{categoryId}/shop_{ts}.jpg         (label: shop_photo)
+//   5. providers/{uid}/{categoryId}/work_{ts}.jpg         (label: work_photo)
+//   6. providers/{uid}/{categoryId}/vehicle_{ts}.jpg      (label: vehicle_photo)
+//   7. jobAds/{uid}/ad_{ts}.jpg                           (label: business_ad_banner)
+//   8. weddingEvents/{uid}/{categoryId}/event_{ts}.jpg    (label: wedding_photo)
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isStaff() {
+      return isAuthenticated() && (
+        ('role' in request.auth.token &&
+          request.auth.token.role in ['super_admin', 'moderator', 'accounts']) ||
+        ('email' in request.auth.token &&
+          request.auth.token.email_verified == true &&
+          request.auth.token.email in [
+            'aditya@mycitysangli.in',
+            'priya@mycitysangli.in',
+            'sanket@mycitysangli.in'
+          ])
+      );
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null &&
+             request.resource.size > 0 &&
+             request.resource.size <= 5 * 1024 * 1024 &&
+             request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
+    }
+
+    // 1. User Profile Avatars (owner write, authenticated read)
+    match /users/{uid}/profile/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if (isOwner(uid) || isStaff()) && isValidImageUpload();
+      allow delete: if isOwner(uid) || isStaff();
+    }
+
+    // 2. Private KYC / Aadhaar Documents (STRICTLY owner + staff read/write only)
+    match /users/{uid}/kyc/{fileName} {
+      allow read: if isOwner(uid) || isStaff();
+      allow write: if (isOwner(uid) || isStaff()) && isValidImageUpload();
+      allow delete: if isOwner(uid) || isStaff();
+    }
+
+    // 3. Service Provider Photos (shop, work, vehicle, dynamic fields)
+    match /providers/{uid}/{categoryId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if (isOwner(uid) || isStaff()) && isValidImageUpload();
+      allow delete: if isOwner(uid) || isStaff();
+    }
+
+    // 4. Business & Job Ad Posters
+    match /jobAds/{uid}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if (isOwner(uid) || isStaff()) && isValidImageUpload();
+      allow delete: if isOwner(uid) || isStaff();
+    }
+
+    // 5. Wedding & Event Service Photos
+    match /weddingEvents/{uid}/{categoryId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if (isOwner(uid) || isStaff()) && isValidImageUpload();
+      allow delete: if isOwner(uid) || isStaff();
+    }
+
+    // Deny everything else by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

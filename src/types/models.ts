@@ -52,6 +52,7 @@ export interface ServiceCategory {
   status?: string;
   subscriptionPrice?: number;
   pricePerDay?: number;
+  requiredPhotos?: number;
   aadhaarRequired?: boolean;
   requireProfilePhoto?: boolean;
   requireVehiclePhoto?: boolean;

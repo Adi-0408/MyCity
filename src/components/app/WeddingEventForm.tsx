@@ -1,11 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { CheckCircle2, Loader2, Plus, ShieldCheck, Trash2, Video } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { getRegistrationLabels } from '@/i18n/registrationTranslations';
 import { formatINR } from '@/lib/pricingUtils';
 import { getPhoneError } from '@/lib/phoneUtils';
+import { getTermsText, getTermsTitle } from '@/lib/legalTerms';
 import { PhoneInput } from './PhoneInput';
 import { ImageUploadField } from './ImageUploadField';
+import { ModalDialog } from './ModalDialog';
 import type { ServiceCategory } from '@/types/models';
 
 export interface WeddingFieldDef {
@@ -45,6 +47,7 @@ interface WeddingEventFormProps {
     experience: string;
     profilePhotoPath: string;
     shopPhotoPath: string;
+    aadhaarPhotoUrl: string;
     extraFields: Record<string, unknown>;
   }) => void;
 }
@@ -62,12 +65,36 @@ export function WeddingEventForm({
   const selectedCity = useAppStore((s) => s.selectedCity);
   const L = getRegistrationLabels(lang);
 
+  const adminRequiredPhotos =
+    typeof service.requiredPhotos === 'number' &&
+    Number.isFinite(service.requiredPhotos) &&
+    service.requiredPhotos >= 0
+      ? Math.round(service.requiredPhotos)
+      : null;
+
+  const effectiveFields = useMemo(() => {
+    if (adminRequiredPhotos === null) return config.fields;
+    return config.fields.map((f) => {
+      if (f.fieldType !== 'multi_photo') return f;
+      // Keep the separate 2 Shop Photos requirement on Wedding Invitation Cards
+      if (config.id === 'srv_wedding_invitation' && f.key === 'shop_photos') return f;
+      const cleanBase = f.labelEn.replace(/\s*\([^)]*photos?[^)]*\)/i, '').trim();
+      return {
+        ...f,
+        required: adminRequiredPhotos > 0,
+        minItems: adminRequiredPhotos,
+        maxItems: Math.max(adminRequiredPhotos, 1),
+        labelEn: `${cleanBase} (${adminRequiredPhotos} ${adminRequiredPhotos === 1 ? 'Photo' : 'Photos'})`,
+      };
+    });
+  }, [config.fields, config.id, adminRequiredPhotos]);
+
   const [values, setValues] = useState<Record<string, unknown>>(() => {
     const init: Record<string, unknown> = {};
-    config.fields.forEach((f) => {
+    effectiveFields.forEach((f) => {
       if (f.fieldType === 'multiselect') init[f.key] = [];
       else if (f.fieldType === 'multi_photo') {
-        const count = f.minItems && f.minItems > 0 ? Math.min(f.minItems, f.maxItems || 4) : 1;
+        const count = f.minItems && f.minItems > 0 ? Math.min(f.minItems, f.maxItems || 4) : 0;
         init[f.key] = Array.from({ length: count }, () => '');
       } else if (f.fieldType === 'multi_video') {
         init[f.key] = Array.from({ length: f.maxItems || 2 }, () => '');
@@ -88,8 +115,32 @@ export function WeddingEventForm({
     return init;
   });
 
+  // Sync photo upload slots if Admin updates requiredPhotos live from Firestore
+  useEffect(() => {
+    if (adminRequiredPhotos === null) return;
+    setValues((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      effectiveFields.forEach((f) => {
+        if (f.fieldType !== 'multi_photo') return;
+        if (config.id === 'srv_wedding_invitation' && f.key === 'shop_photos') return;
+        const current = Array.isArray(prev[f.key]) ? (prev[f.key] as string[]) : [];
+        if (current.length !== adminRequiredPhotos) {
+          changed = true;
+          next[f.key] =
+            current.length > adminRequiredPhotos
+              ? current.slice(0, adminRequiredPhotos)
+              : [...current, ...Array.from({ length: adminRequiredPhotos - current.length }, () => '')];
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [adminRequiredPhotos, effectiveFields, config.id]);
+
   const [otherText, setOtherText] = useState<Record<string, string>>({});
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [aadhaarPhoto, setAadhaarPhoto] = useState(userProfile?.aadhaarPhotoUrl || '');
   const [error, setError] = useState<string | null>(null);
 
   const setVal = (key: string, next: unknown) =>
@@ -99,7 +150,7 @@ export function WeddingEventForm({
     e.preventDefault();
     setError(null);
 
-    for (const f of config.fields) {
+    for (const f of effectiveFields) {
       const val = values[f.key];
       if (f.fieldType === 'phone') {
         const err = getPhoneError(String(val || ''), {
@@ -156,9 +207,25 @@ export function WeddingEventForm({
       return;
     }
 
+    const existingAadhaarKey = effectiveFields.find((f) => /aadhaar|aadhar/i.test(f.key))?.key;
+    const resolvedAadhaar = String(
+      (existingAadhaarKey ? values[existingAadhaarKey] : '') || aadhaarPhoto || ''
+    ).trim();
+    if (!resolvedAadhaar) {
+      setError(
+        lang === 'mr'
+          ? 'आधार कार्ड फोटो अपलोड करणे अनिवार्य आहे.'
+          : lang === 'hi'
+          ? 'आधार कार्ड फोटो अपलोड करना अनिवार्य है।'
+          : 'Aadhaar Card photo is required for all services.'
+      );
+      return;
+    }
+
     const cleanedExtra: Record<string, unknown> = {
       service_section: 'wedding_events',
       profile_status: 'active',
+      aadhaar_card: resolvedAadhaar,
       ...(config.hasVerificationBadge ? { verification_status: 'pending' } : {}),
       ...(config.hasTerms ? { terms_accepted: true } : {}),
     };
@@ -166,7 +233,7 @@ export function WeddingEventForm({
     let firstPhoto = '';
     let profilePhoto = '';
 
-    config.fields.forEach((f) => {
+    effectiveFields.forEach((f) => {
       const val = values[f.key];
       if (f.fieldType === 'multi_photo' || f.fieldType === 'multi_video') {
         const arr = (Array.isArray(val) ? (val as string[]) : []).filter((s) => String(s || '').trim());
@@ -213,6 +280,7 @@ export function WeddingEventForm({
       experience: values.work_experience_years ? String(values.work_experience_years) : '',
       profilePhotoPath: profilePhoto || firstPhoto,
       shopPhotoPath: firstPhoto || profilePhoto,
+      aadhaarPhotoUrl: resolvedAadhaar,
       extraFields: cleanedExtra,
     });
   };
@@ -236,7 +304,7 @@ export function WeddingEventForm({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {config.fields.map((field) => {
+        {effectiveFields.map((field) => {
           const val = values[field.key];
           const req = Boolean(field.required);
 
@@ -373,6 +441,9 @@ export function WeddingEventForm({
                   value={String(val || '')}
                   onChange={(url) => setVal(field.key, url)}
                   aspectClass="h-36"
+                  uploadFolder={/aadhaar|aadhar/i.test(field.key) ? 'kyc' : 'wedding'}
+                  uploadLabel={/aadhaar|aadhar/i.test(field.key) ? 'aadhaar_front' : 'wedding_photo'}
+                  categoryId={category.id}
                 />
               </div>
             );
@@ -409,6 +480,9 @@ export function WeddingEventForm({
                           setVal(field.key, next);
                         }}
                         aspectClass="h-28"
+                        uploadFolder="wedding"
+                        uploadLabel="wedding_photo"
+                        categoryId={category.id}
                       />
                       {list.length > (field.minItems || 1) && (
                         <button
@@ -492,20 +566,61 @@ export function WeddingEventForm({
         })}
       </div>
 
-      {config.hasTerms && (
-        <label className="flex items-start gap-2.5 p-3.5 rounded-[14px] bg-[var(--app-soft)] border border-[var(--app-border)] text-xs text-[var(--app-heading)] cursor-pointer">
-          <input
-            type="checkbox"
+      {!effectiveFields.some((f) => /aadhaar|aadhar/i.test(f.key)) && (
+        <div className="max-w-sm">
+          <ImageUploadField
+            label={
+              lang === 'mr'
+                ? 'आधार कार्ड फोटो *'
+                : lang === 'hi'
+                ? 'आधार कार्ड फोटो *'
+                : 'Aadhaar Card Photo *'
+            }
             required
-            checked={termsAccepted}
-            onChange={(e) => setTermsAccepted(e.target.checked)}
-            className="w-4 h-4 mt-0.5 accent-[#ee6244] shrink-0"
+            value={aadhaarPhoto}
+            onChange={setAadhaarPhoto}
+            aspectClass="h-36"
+            uploadFolder="kyc"
+            uploadLabel="aadhaar_front"
+            categoryId={category.id}
           />
-          <span>
-            {L.termsText} <span className="text-[#ee6244]">*</span>
-          </span>
-        </label>
+        </div>
       )}
+
+      {config.hasTerms && (
+        <div className="p-3.5 rounded-[14px] bg-[var(--app-soft)] border border-[var(--app-border)] text-xs text-[var(--app-heading)] space-y-2">
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              required
+              checked={termsAccepted}
+              onChange={(e) => setTermsAccepted(e.target.checked)}
+              className="w-4 h-4 mt-0.5 accent-[#ee6244] shrink-0"
+            />
+            <span>
+              {L.termsText} <span className="text-[#ee6244]">*</span>
+            </span>
+          </label>
+          <button
+            type="button"
+            onClick={() => setTermsOpen(true)}
+            className="ml-6 font-bold text-[#ee6244] hover:underline"
+          >
+            {lang === 'mr' ? 'नियम व अटी वाचा' : 'Read Terms & Conditions'}
+          </button>
+        </div>
+      )}
+
+      <ModalDialog
+        open={termsOpen}
+        onClose={() => setTermsOpen(false)}
+        title={getTermsTitle(lang)}
+        maxWidthClass="max-w-lg"
+      >
+        <p className="text-sm text-[var(--app-text)] leading-relaxed whitespace-pre-line max-h-[60vh] overflow-y-auto">
+          {getTermsText(lang)}
+        </p>
+      </ModalDialog>
 
       {/* Subscription Fee Summary */}
       <div

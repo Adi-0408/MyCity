@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogFocus } from '../../components/admin/useDialogFocus';
 import {
   Plus,
@@ -35,6 +36,7 @@ import { SENIOR_CAREGIVER_CANONICAL_FIELDS, isSeniorCaregiverService } from '../
 import { TRADE_SERVICE_CANONICAL_FIELDS, isTradeService } from '../../lib/tradeServiceConfig';
 import {
   getWeddingEventConfig,
+  getRequiredPhotoCount,
   isWeddingEventsService,
 } from '../../lib/weddingEventsConfig';
 
@@ -299,7 +301,7 @@ function snapshot(cat, fields) {
     parentId: cat?.parentId || null,
     subscriptionPrice: Number(cat?.subscriptionPrice ?? 199),
     pricePerDay: Number(cat?.pricePerDay ?? 0),
-    aadhaarRequired: Boolean(cat?.aadhaarRequired),
+    aadhaarRequired: true,
     allTowns: Boolean(cat?.allTowns),
     townIds: Array.isArray(cat?.townIds) ? [...cat.townIds].sort() : [],
     fields: (fields || []).map((f) => ({
@@ -321,7 +323,8 @@ function statusLabel(status) {
 }
 
 export function CategoriesModule() {
-  const { db, saveCategory, toggleCategoryStatus, deleteCategory } = useMyCityStore();
+  const { db, saveCategory, toggleCategoryStatus, deleteCategory, migrateServicesToHierarchy } = useMyCityStore();
+  const [migratingHierarchy, setMigratingHierarchy] = useState(false);
   const realCategories = useMemo(
     () => db.categories.filter((c) => c && c.id !== 'home' && c.id !== 'wedding'),
     [db.categories]
@@ -955,6 +958,33 @@ export function CategoriesModule() {
             })}
           </div>
 
+          <button
+            type="button"
+            disabled={migratingHierarchy}
+            onClick={async () => {
+              setMigratingHierarchy(true);
+              try {
+                const res = await migrateServicesToHierarchy();
+                if (res?.ok) {
+                  const n = res.result?.movedCount ?? 0;
+                  setSavedToast(
+                    n > 0
+                      ? `Moved ${n} service(s) into services/home/items & services/wedding/items and removed flat duplicates.`
+                      : 'Firestore services are already organized under home/items & wedding/items.'
+                  );
+                } else {
+                  setSavedToast(res?.error || 'Could not migrate services.');
+                }
+                setTimeout(() => setSavedToast(''), 5000);
+              } finally {
+                setMigratingHierarchy(false);
+              }
+            }}
+            className="w-full py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 text-[11px] font-bold transition-colors disabled:opacity-50"
+          >
+            {migratingHierarchy ? 'Organizing Firestore...' : 'Organize Firestore (home / wedding)'}
+          </button>
+
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -1008,8 +1038,10 @@ export function CategoriesModule() {
                       )}
                     </p>
                     <p className={`text-[10px] truncate ${active ? 'text-white/80' : 'text-slate-400'}`}>
-                      {fieldCount} Qs • ₹
-                      {cat.type === 'job_ad' ? `${cat.pricePerDay || 100}/day` : `${cat.subscriptionPrice ?? 199}/mo`}
+                      {fieldCount} Qs •{' '}
+                      {cat.type === 'job_ad'
+                        ? `₹${cat.pricePerDay || 100}/day`
+                        : `₹${cat.subscriptionPrice ?? 199}/mo • ${getRequiredPhotoCount(cat)} photos`}
                     </p>
                   </div>
                   <span
@@ -1165,6 +1197,26 @@ export function CategoriesModule() {
                 />
               </div>
 
+              {draftCat.type !== 'job_ad' && (
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1.5">
+                    Required Photos
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={20}
+                    step={1}
+                    value={getRequiredPhotoCount(draftCat)}
+                    onChange={(e) => {
+                      const n = Math.max(0, Math.min(20, Math.round(Number(e.target.value) || 0)));
+                      setDraftCat({ ...draftCat, requiredPhotos: n });
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-medium"
+                  />
+                </div>
+              )}
+
               <div className="sm:col-span-3">
                 <label className="block font-semibold text-slate-300 mb-1.5">Short Description (shown to customers)</label>
                 <input
@@ -1308,14 +1360,14 @@ export function CategoriesModule() {
               )}
             </div>
 
-            <label className="flex items-center gap-2.5 p-3 rounded-xl bg-white/[0.04] border border-white/10 font-semibold text-slate-200 cursor-pointer">
+            <label className="flex items-center gap-2.5 p-3 rounded-xl bg-white/[0.04] border border-white/10 font-semibold text-slate-200">
               <input
                 type="checkbox"
-                checked={!!draftCat.aadhaarRequired}
-                onChange={(e) => setDraftCat({ ...draftCat, aadhaarRequired: e.target.checked })}
+                checked
+                disabled
                 className="accent-[#9333EA] w-4 h-4"
               />
-              <span>Ask providers to upload Aadhaar Card when signing up</span>
+              <span>Aadhaar Card Upload is mandatory for all services</span>
             </label>
           </section>
 
@@ -1676,15 +1728,25 @@ export function CategoriesModule() {
       </div>
 
       {/* Starter Template Picker Modal */}
-      {showTemplateModal && (
+      {showTemplateModal && createPortal(
         <div
           ref={templateDialogRef}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 flex items-center justify-center p-3 sm:p-4"
+          style={{
+            zIndex: 9999,
+            backgroundColor: 'rgba(18, 6, 16, 0.72)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+          }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="template-modal-title"
+          onClick={() => setShowTemplateModal(false)}
         >
-          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto thin-scroll glass-panel rounded-[22px] sm:rounded-[24px] p-5 sm:p-6 space-y-4">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl max-h-[90vh] overflow-y-auto thin-scroll rounded-[22px] sm:rounded-[24px] bg-white dark:bg-[#230b1d] border border-[#dfd5e1] dark:border-white/15 shadow-2xl p-5 sm:p-6 space-y-4"
+          >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 id="template-modal-title" className="font-heading font-bold text-lg text-white">
@@ -1748,19 +1810,30 @@ export function CategoriesModule() {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Unsaved Changes Confirmation Dialog */}
-      {pendingAction && (
+      {pendingAction && createPortal(
         <div
           ref={unsavedDialogRef}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 flex items-center justify-center p-3 sm:p-4"
+          style={{
+            zIndex: 9999,
+            backgroundColor: 'rgba(18, 6, 16, 0.72)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+          }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="unsaved-modal-title"
+          onClick={() => setPendingAction(null)}
         >
-          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto thin-scroll glass-panel rounded-[22px] p-5 sm:p-6 space-y-4">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto thin-scroll rounded-[22px] bg-white dark:bg-[#230b1d] border border-[#dfd5e1] dark:border-white/15 shadow-2xl p-5 sm:p-6 space-y-4"
+          >
             <h3 id="unsaved-modal-title" className="font-heading font-bold text-lg text-white">
               Unsaved changes
             </h3>
@@ -1789,19 +1862,30 @@ export function CategoriesModule() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Delete Confirmation Dialog */}
-      {confirmDeleteCat && (
+      {confirmDeleteCat && createPortal(
         <div
           ref={deleteDialogRef}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 flex items-center justify-center p-3 sm:p-4"
+          style={{
+            zIndex: 9999,
+            backgroundColor: 'rgba(18, 6, 16, 0.72)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+          }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-cat-title"
+          onClick={() => setConfirmDeleteCat(null)}
         >
-          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto thin-scroll glass-panel rounded-[22px] p-5 sm:p-6 space-y-4">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto thin-scroll rounded-[22px] bg-white dark:bg-[#230b1d] border border-[#dfd5e1] dark:border-white/15 shadow-2xl p-5 sm:p-6 space-y-4"
+          >
             <h3 id="delete-cat-title" className="font-heading font-bold text-lg text-white">
               Delete &ldquo;{confirmDeleteCat.nameEn}&rdquo;?
             </h3>
@@ -1835,19 +1919,30 @@ export function CategoriesModule() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Adjust Custom Logo Modal */}
-      {logoAdjustOpen && (logoRawSrc || draftCat.iconUrl) && (
+      {logoAdjustOpen && (logoRawSrc || draftCat.iconUrl) && createPortal(
         <div
           ref={logoAdjustDialogRef}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 flex items-center justify-center p-3 sm:p-4"
+          style={{
+            zIndex: 9999,
+            backgroundColor: 'rgba(18, 6, 16, 0.72)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+          }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="adjust-logo-title"
+          onClick={() => setLogoAdjustOpen(false)}
         >
-          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto thin-scroll glass-panel rounded-[22px] p-5 sm:p-6 space-y-4">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto thin-scroll rounded-[22px] bg-white dark:bg-[#230b1d] border border-[#dfd5e1] dark:border-white/15 shadow-2xl p-5 sm:p-6 space-y-4"
+          >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 id="adjust-logo-title" className="font-heading font-bold text-lg text-white">
@@ -1985,7 +2080,8 @@ export function CategoriesModule() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -22,7 +22,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
 import { submitBusinessAd, subscribeMyJobAds } from '@/data/repositories/adsJobsRepo';
 import { calculateAdPricing, formatINR } from '@/lib/pricingUtils';
-import { compressImageToBase64, isValidImageSrc } from '@/lib/imageUpload';
+import { isValidImageSrc, uploadImageToStorage } from '@/lib/imageUpload';
 import { getPhoneError } from '@/lib/phoneUtils';
 import { lookupIndianPincode, type PincodeInfo } from '@/lib/pincodeLookup';
 import { isAdLiveAndActive } from '@/lib/dateUtils';
@@ -171,8 +171,11 @@ export function BusinessAdPage() {
     setError(null);
     setUploadingPhoto(true);
     try {
-      const dataUrl = await compressImageToBase64(file);
-      setPhotoDataUrl(dataUrl);
+      const url = await uploadImageToStorage(file, {
+        folder: 'job_ad',
+        label: 'business_ad_banner',
+      });
+      setPhotoDataUrl(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not process image.');
     } finally {

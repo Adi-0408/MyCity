@@ -16,7 +16,13 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { compressImageToBase64, isValidImageSrc } from '@/lib/imageUpload';
+import {
+  compressImageToBase64,
+  isValidImageSrc,
+  uploadImageToStorage,
+  type StorageImageFolder,
+  type StorageImageLabel,
+} from '@/lib/imageUpload';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
 import { cn } from './cn';
@@ -29,6 +35,9 @@ interface ImageUploadFieldProps {
   required?: boolean;
   className?: string;
   aspectClass?: string;
+  uploadFolder?: StorageImageFolder;
+  uploadLabel?: StorageImageLabel;
+  categoryId?: string;
 }
 
 const MIN_ZOOM = 0.5;
@@ -47,6 +56,9 @@ export function ImageUploadField({
   required = false,
   className,
   aspectClass = 'h-36',
+  uploadFolder = 'provider',
+  uploadLabel = 'service_attachment',
+  categoryId,
 }: ImageUploadFieldProps) {
   const lang = useAppStore((s) => s.lang);
   const copy = getAppCopy(lang);
@@ -141,15 +153,26 @@ export function ImageUploadField({
             dataUrl = canvas.toDataURL('image/jpeg', q);
             if (dataUrl.length <= 320_000) break;
           }
-          exportingRef.current = true;
-          onChange(dataUrl);
+          uploadImageToStorage(dataUrl, {
+            folder: uploadFolder,
+            label: uploadLabel,
+            categoryId,
+          })
+            .then((url) => {
+              exportingRef.current = true;
+              onChange(url);
+            })
+            .catch(() => {
+              exportingRef.current = true;
+              onChange(dataUrl);
+            });
         } catch {
           // If cross-origin canvas export is blocked for an external URL, leave original untouched
         }
       };
       img.src = src;
     },
-    [onChange]
+    [onChange, uploadFolder, uploadLabel, categoryId]
   );
 
   const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -164,7 +187,13 @@ export function ImageUploadField({
       setZoom(1);
       setOffset({ x: 0, y: 0 });
       setAdjusting(false);
-      onChange(dataUrl);
+      const url = await uploadImageToStorage(dataUrl, {
+        folder: uploadFolder,
+        label: uploadLabel,
+        categoryId,
+      });
+      setSourceSrc(url);
+      onChange(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : copy.ad.submitError);
     } finally {

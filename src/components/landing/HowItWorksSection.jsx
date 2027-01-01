@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import {
   Search,
   ShieldCheck,
@@ -23,8 +23,15 @@ const STEP_TINTS = [
 export function HowItWorksSection() {
   const { t } = useLanguage();
   const reducedMotion = usePrefersReducedMotion();
+  const sectionRef = useRef(null);
   const [activeStep, setActiveStep] = useState(0);
   const [callSeconds, setCallSeconds] = useState(124);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start 0.85', 'center 0.45'],
+  });
+  const pathLength = useTransform(scrollYProgress, [0, 1], [0.15, 1]);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -44,7 +51,7 @@ export function HowItWorksSection() {
   const ActiveIcon = STEP_ICONS[activeStep] || Search;
 
   return (
-    <section id="how-it-works" className="relative pt-16 sm:pt-20 pb-0 bg-[#efeaf0] overflow-hidden">
+    <section id="how-it-works" ref={sectionRef} className="relative pt-16 sm:pt-20 pb-0 bg-[#efeaf0] overflow-hidden">
       <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 space-y-12">
         {/* Editorial Section Header */}
         <motion.div
@@ -69,6 +76,61 @@ export function HowItWorksSection() {
             {t.howItWorks.subtitle}
           </p>
         </motion.div>
+
+        {/* Scroll-Drawn Horizontal Timeline Strip (Desktop/Tablet) */}
+        <div className="hidden md:block relative py-2 px-6 lg:px-14">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 900 56"
+            className="w-full h-14 overflow-visible pointer-events-none"
+            fill="none"
+            preserveAspectRatio="none"
+          >
+            {/* Track path */}
+            <path
+              d="M 40 28 C 200 4, 300 52, 450 28 C 600 4, 700 52, 860 28"
+              stroke="#dfd5e1"
+              strokeWidth="2.5"
+              strokeDasharray="6 8"
+              strokeLinecap="round"
+            />
+            {/* Animated scroll-drawn coral dotted connector */}
+            <motion.path
+              d="M 40 28 C 200 4, 300 52, 450 28 C 600 4, 700 52, 860 28"
+              stroke="#ee6244"
+              strokeWidth="3"
+              strokeDasharray="7 8"
+              strokeLinecap="round"
+              style={reducedMotion ? undefined : { pathLength }}
+            />
+          </svg>
+          <div className="absolute inset-0 flex items-center justify-between px-4 lg:px-12">
+            {t.howItWorks.steps.map((step, idx) => {
+              const isActive = activeStep === idx;
+              return (
+                <button
+                  key={step.num}
+                  type="button"
+                  onClick={() => setActiveStep(idx)}
+                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all ${
+                    isActive
+                      ? 'bg-[#3d0e31] border-[#3d0e31] text-white shadow-[0_8px_20px_-6px_rgba(61,14,49,0.5)] scale-105'
+                      : 'bg-white border-[#dfd5e1] text-[#5d4c5b] hover:border-[#ee6244]/50 hover:text-[#2e0a24]'
+                  }`}
+                >
+                  <span
+                    className={`w-5 h-5 rounded-full text-[10px] font-extrabold flex items-center justify-center tabular-nums ${
+                      isActive ? 'bg-[#ee6244] text-white' : 'bg-[#f8f4f9] text-[#3d0e31]'
+                    }`}
+                  >
+                    {step.num}
+                  </span>
+                  <span className="whitespace-nowrap">{step.title}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* Interactive 3-Step Bento */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">

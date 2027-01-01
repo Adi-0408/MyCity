@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, MapPin, Search, ShieldCheck } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
 import { getRegistrationLabels } from '@/i18n/registrationTranslations';
@@ -9,6 +9,7 @@ import { fetchCategoryFields, fetchServiceById } from '@/data/repositories/catal
 import { registerServiceProvider } from '@/data/repositories/providerRepo';
 import { formatINR, getServiceRegistrationPrice } from '@/lib/pricingUtils';
 import { getPhoneError, sanitizePhoneInput } from '@/lib/phoneUtils';
+import { lookupIndianPincode, type PincodeInfo } from '@/lib/pincodeLookup';
 import { getServiceDisplayName } from '@/lib/searchFilterUtils';
 import {
   CAR_PHOTO_SLOTS,
@@ -53,7 +54,9 @@ import { PhoneInput } from '@/components/app/PhoneInput';
 import { ImageUploadField } from '@/components/app/ImageUploadField';
 import { RazorpayCheckoutModal } from '@/components/app/RazorpayCheckoutModal';
 import { WeddingEventForm } from '@/components/app/WeddingEventForm';
-import { getWeddingEventConfig } from '@/lib/weddingEventsConfig';
+import { ModalDialog } from '@/components/app/ModalDialog';
+import { getWeddingEventConfig, getRequiredPhotoCount } from '@/lib/weddingEventsConfig';
+import { getTermsText, getTermsTitle } from '@/lib/legalTerms';
 
 function getOptionValue(opt: string | CategoryFieldOption): string {
   return typeof opt === 'string' ? opt : opt.en;
@@ -189,6 +192,7 @@ export function RegisterServicePage() {
   const [experience, setExperience] = useState('');
   const [profilePhoto, setProfilePhoto] = useState(userProfile?.profilePhotoPath || '');
   const [shopPhoto, setShopPhoto] = useState(userProfile?.shopPhotoPath || '');
+  const [aadhaarPhoto, setAadhaarPhoto] = useState(userProfile?.aadhaarPhotoUrl || '');
   const [extraValues, setExtraValues] = useState<Record<string, unknown>>({});
 
   // Car Rental / Four Wheeler specific fields
@@ -201,6 +205,7 @@ export function RegisterServicePage() {
   const [outsideMaharashtra, setOutsideMaharashtra] = useState<boolean | null>(null);
   const [carPhotos, setCarPhotos] = useState<string[]>(['', '', '', '']);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
 
   // Tempo / Goods Transport & Shifting specific fields
   const [tempoVehicleType, setTempoVehicleType] = useState('');
@@ -226,6 +231,9 @@ export function RegisterServicePage() {
   const [workType, setWorkType] = useState('');
 
   // Trade / Skilled Service (15 services) specific fields
+  const [tradePincode, setTradePincode] = useState('');
+  const [tradePincodeInfo, setTradePincodeInfo] = useState<PincodeInfo | null>(null);
+  const [tradePincodeLoading, setTradePincodeLoading] = useState(false);
   const [tradeCity, setTradeCity] = useState(
     selectedCity !== 'All Cities' ? selectedCity : userProfile?.city || ''
   );
@@ -235,7 +243,58 @@ export function RegisterServicePage() {
   const [stateName, setStateName] = useState('Maharashtra');
   const [workDetailsText, setWorkDetailsText] = useState('');
   const [workingDaysPreset, setWorkingDaysPreset] = useState<string[]>([]);
-  const [workPhotos, setWorkPhotos] = useState<string[]>(['', '', '', '']);
+  const requiredWorkPhotoCount = useMemo(
+    () => getRequiredPhotoCount(service || serviceId || ''),
+    [service, serviceId]
+  );
+  const dynamicWorkPhotoSlots = useMemo(
+    () =>
+      Array.from({ length: requiredWorkPhotoCount }, (_, i) => ({
+        key: `work_photo_${i + 1}`,
+        label: WORK_PHOTO_SLOTS[i]?.label || `Work Photo ${i + 1}`,
+      })),
+    [requiredWorkPhotoCount]
+  );
+  const [workPhotos, setWorkPhotos] = useState<string[]>(() =>
+    Array.from({ length: requiredWorkPhotoCount }, () => '')
+  );
+
+  useEffect(() => {
+    setWorkPhotos((prev) => {
+      if (prev.length === requiredWorkPhotoCount) return prev;
+      if (prev.length > requiredWorkPhotoCount) return prev.slice(0, requiredWorkPhotoCount);
+      return [...prev, ...Array.from({ length: requiredWorkPhotoCount - prev.length }, () => '')];
+    });
+  }, [requiredWorkPhotoCount]);
+
+  // Auto-fill City, Taluka, Village & State when a 6-digit pincode is entered
+  const runTradePincodeLookup = async (raw: string) => {
+    const clean = raw.replace(/\D/g, '');
+    if (clean.length !== 6) return;
+    setTradePincodeLoading(true);
+    try {
+      const info = await lookupIndianPincode(clean);
+      setTradePincodeInfo(info);
+      if (info) {
+        if (info.district) setTradeCity(info.district);
+        if (info.city) setTaluka(info.city);
+        if (info.state) setStateName(info.state);
+        if (info.villages.length > 0) setVillage(info.villages[0]);
+      }
+    } finally {
+      setTradePincodeLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const clean = tradePincode.replace(/\D/g, '');
+    if (clean.length !== 6) {
+      setTradePincodeInfo(null);
+      return;
+    }
+    void runTradePincodeLookup(clean);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tradePincode]);
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -578,7 +637,9 @@ export function RegisterServicePage() {
       }
       const missingWorkIdx = workPhotos.findIndex((p) => !p.trim());
       if (missingWorkIdx !== -1) {
-        setError(`Please upload all 4 work photos (${WORK_PHOTO_SLOTS[missingWorkIdx].label} is missing).`);
+        setError(
+          `Please upload all ${requiredWorkPhotoCount} work photos (${dynamicWorkPhotoSlots[missingWorkIdx]?.label || `Photo ${missingWorkIdx + 1}`} is missing).`
+        );
         return false;
       }
       if (!termsAccepted) {
@@ -613,6 +674,19 @@ export function RegisterServicePage() {
           return false;
         }
       }
+    }
+    const aadhaarFieldVal = Object.entries(extraValues).find(
+      ([k, v]) => /aadhaar|aadhar/i.test(k) && String(v || '').trim()
+    )?.[1];
+    if (!aadhaarPhoto.trim() && !String(aadhaarFieldVal || '').trim()) {
+      setError(
+        lang === 'mr'
+          ? 'आधार कार्ड फोटो अपलोड करणे अनिवार्य आहे.'
+          : lang === 'hi'
+          ? 'आधार कार्ड फोटो अपलोड करना अनिवार्य है।'
+          : 'Aadhaar Card photo is required for all services.'
+      );
+      return false;
     }
     return true;
   };
@@ -707,6 +781,9 @@ export function RegisterServicePage() {
           : {}),
         ...(isTrade
           ? {
+              ...(tradePincode.replace(/\D/g, '').length === 6
+                ? { pincode: tradePincode.replace(/\D/g, '') }
+                : {}),
               city: tradeCity.trim(),
               taluka: taluka.trim(),
               village: village.trim(),
@@ -724,6 +801,13 @@ export function RegisterServicePage() {
             }
           : {}),
       };
+      const resolvedAadhaar =
+        aadhaarPhoto.trim() ||
+        String(
+          Object.entries(extraValues).find(
+            ([k, v]) => /aadhaar|aadhar/i.test(k) && String(v || '').trim()
+          )?.[1] || ''
+        ).trim();
       await registerServiceProvider({
         userId: authUser.uid,
         service,
@@ -742,6 +826,7 @@ export function RegisterServicePage() {
         workTime,
         experience,
         profilePhotoPath: profilePhoto,
+        aadhaarPhotoUrl: resolvedAadhaar,
         shopPhotoPath:
           shopPhoto ||
           (isCarRental
@@ -835,7 +920,10 @@ export function RegisterServicePage() {
               termsAccepted,
             }
           : {}),
-        extraFields: mergedExtraFields,
+        extraFields: {
+          ...mergedExtraFields,
+          aadhaar_card: resolvedAadhaar,
+        },
       });
       if (userProfile) {
         setUserProfile({
@@ -942,6 +1030,7 @@ export function RegisterServicePage() {
                 experience: payload.experience,
                 profilePhotoPath: payload.profilePhotoPath,
                 shopPhotoPath: payload.shopPhotoPath,
+                aadhaarPhotoUrl: payload.aadhaarPhotoUrl,
                 termsAccepted: Boolean(payload.extraFields.terms_accepted),
                 extraFields: payload.extraFields,
               })
@@ -1275,6 +1364,9 @@ export function RegisterServicePage() {
                       })
                     }
                     aspectClass="h-32"
+                    uploadFolder="provider"
+                    uploadLabel="vehicle_photo"
+                    categoryId={serviceId}
                   />
                 ))}
               </div>
@@ -1453,6 +1545,9 @@ export function RegisterServicePage() {
                       })
                     }
                     aspectClass="h-32"
+                    uploadFolder="provider"
+                    uploadLabel="vehicle_photo"
+                    categoryId={serviceId}
                   />
                 ))}
               </div>
@@ -1693,6 +1788,64 @@ export function RegisterServicePage() {
               </div>
             </div>
 
+            {/* Pincode Auto-fill */}
+            <div className="space-y-2">
+              <label htmlFor="trade-pincode" className="block text-xs font-semibold text-[var(--app-heading)]">
+                Pincode (Auto-fills City, Taluka, Village &amp; State)
+              </label>
+              <div className="relative flex items-center">
+                <MapPin className="w-4 h-4 text-[#ee6244] absolute left-3.5 pointer-events-none" />
+                <input
+                  id="trade-pincode"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={tradePincode}
+                  onChange={(e) => setTradePincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="Enter 6-digit pincode (e.g. 416416)"
+                  className="app-input w-full min-h-[44px] pl-10 pr-10 text-sm font-medium"
+                />
+                <button
+                  type="button"
+                  onClick={() => void runTradePincodeLookup(tradePincode)}
+                  disabled={tradePincodeLoading || tradePincode.replace(/\D/g, '').length !== 6}
+                  aria-label="Lookup pincode"
+                  className="absolute right-2.5 p-1.5 rounded-full text-[#3d0e31] dark:text-[#f06343] hover:bg-[var(--app-soft)] disabled:opacity-40"
+                >
+                  {tradePincodeLoading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Search className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+              {tradePincodeInfo && (
+                <div className="px-3.5 py-2.5 rounded-2xl bg-[#efeaf0] dark:bg-[#5d1d4a]/25 border border-[#dfd5e1] dark:border-white/10 space-y-1.5 text-xs">
+                  <p className="font-bold text-[#3d0e31] dark:text-white">
+                    {tradePincodeInfo.displayLabel} ({tradePincodeInfo.pincode})
+                  </p>
+                  {tradePincodeInfo.villages.length > 1 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {tradePincodeInfo.villages.map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => setVillage(v)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                            village === v
+                              ? 'bg-[#3d0e31] border-[#3d0e31] text-white dark:bg-[#ee6244] dark:border-[#ee6244]'
+                              : 'bg-white/85 dark:bg-white/10 border-[#dfd5e1] dark:border-white/15 text-[#3d0e31] dark:text-white/90 hover:border-[#ee6244]/50'
+                          }`}
+                        >
+                          {v}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label htmlFor="trade-city" className="block text-xs font-semibold text-[var(--app-heading)]">
@@ -1839,13 +1992,16 @@ export function RegisterServicePage() {
               </div>
             </div>
 
-            {/* 4 Work Photo Slots */}
+            {/* Work Photo Slots */}
             <div className="space-y-2.5 pt-2">
               <p className="text-xs font-semibold text-[var(--app-heading)]">
-                {L.workPhotos4} <span className="text-[#ee6244]">*</span>
+                {requiredWorkPhotoCount === 4
+                  ? L.workPhotos4
+                  : `Work Photos (${requiredWorkPhotoCount} Photos)`}{' '}
+                <span className="text-[#ee6244]">*</span>
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {WORK_PHOTO_SLOTS.map((slot, idx) => (
+                {dynamicWorkPhotoSlots.map((slot, idx) => (
                   <ImageUploadField
                     key={slot.key}
                     label={slot.label}
@@ -1858,6 +2014,9 @@ export function RegisterServicePage() {
                       })
                     }
                     aspectClass="h-32"
+                    uploadFolder="provider"
+                    uploadLabel="work_photo"
+                    categoryId={serviceId}
                   />
                 ))}
               </div>
@@ -2000,6 +2159,7 @@ export function RegisterServicePage() {
                   }
 
                   if (fType === 'photo' || fType === 'document') {
+                    const isAadhaarField = /aadhaar|aadhar/i.test(key);
                     return (
                       <ImageUploadField
                         key={field.id}
@@ -2009,6 +2169,15 @@ export function RegisterServicePage() {
                           setExtraValues((prev) => ({ ...prev, [key]: url }))
                         }
                         aspectClass="h-32"
+                        uploadFolder={isAadhaarField ? 'kyc' : 'provider'}
+                        uploadLabel={
+                          isAadhaarField
+                            ? /back/i.test(key)
+                              ? 'aadhaar_back'
+                              : 'aadhaar_front'
+                            : 'service_attachment'
+                        }
+                        categoryId={serviceId}
                       />
                     );
                   }
@@ -2069,6 +2238,9 @@ export function RegisterServicePage() {
             value={profilePhoto}
             onChange={setProfilePhoto}
             aspectClass="h-32"
+            uploadFolder="profile"
+            uploadLabel="profile_photo"
+            categoryId={serviceId}
           />
           {!hasTermsStep && (
             <ImageUploadField
@@ -2076,25 +2248,64 @@ export function RegisterServicePage() {
               value={shopPhoto}
               onChange={setShopPhoto}
               aspectClass="h-32"
+              uploadFolder="provider"
+              uploadLabel="shop_photo"
+              categoryId={serviceId}
             />
           )}
+          <ImageUploadField
+            label={
+              lang === 'mr'
+                ? 'आधार कार्ड फोटो *'
+                : lang === 'hi'
+                ? 'आधार कार्ड फोटो *'
+                : 'Aadhaar Card Photo *'
+            }
+            required
+            value={aadhaarPhoto}
+            onChange={setAadhaarPhoto}
+            aspectClass="h-32"
+            uploadFolder="kyc"
+            uploadLabel="aadhaar_front"
+            categoryId={serviceId}
+          />
         </div>
 
         {/* Terms & Conditions */}
         {hasTermsStep && (
-          <label className="flex items-start gap-2.5 p-3.5 rounded-[14px] bg-[var(--app-soft)] border border-[var(--app-border)] text-xs text-[var(--app-heading)] cursor-pointer">
-            <input
-              type="checkbox"
-              required
-              checked={termsAccepted}
-              onChange={(e) => setTermsAccepted(e.target.checked)}
-              className="w-4 h-4 mt-0.5 accent-[#ee6244] shrink-0"
-            />
-            <span>
-              {L.termsText} <span className="text-[#ee6244]">*</span>
-            </span>
-          </label>
+          <div className="p-3.5 rounded-[14px] bg-[var(--app-soft)] border border-[var(--app-border)] text-xs text-[var(--app-heading)] space-y-2">
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                required
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="w-4 h-4 mt-0.5 accent-[#ee6244] shrink-0"
+              />
+              <span>
+                {L.termsText} <span className="text-[#ee6244]">*</span>
+              </span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setTermsOpen(true)}
+              className="ml-6 font-bold text-[#ee6244] hover:underline"
+            >
+              {lang === 'mr' ? 'नियम व अटी वाचा' : 'Read Terms & Conditions'}
+            </button>
+          </div>
         )}
+
+        <ModalDialog
+          open={termsOpen}
+          onClose={() => setTermsOpen(false)}
+          title={getTermsTitle(lang)}
+          maxWidthClass="max-w-lg"
+        >
+          <p className="text-sm text-[var(--app-text)] leading-relaxed whitespace-pre-line max-h-[60vh] overflow-y-auto">
+            {getTermsText(lang)}
+          </p>
+        </ModalDialog>
 
         {/* Summary Card */}
         <div
@@ -2174,6 +2385,7 @@ export function RegisterServicePage() {
                 experience: pendingWeddingPayload.experience,
                 profilePhotoPath: pendingWeddingPayload.profilePhotoPath,
                 shopPhotoPath: pendingWeddingPayload.shopPhotoPath,
+                aadhaarPhotoUrl: pendingWeddingPayload.aadhaarPhotoUrl,
                 termsAccepted: Boolean(pendingWeddingPayload.extraFields.terms_accepted),
                 extraFields: pendingWeddingPayload.extraFields,
               });

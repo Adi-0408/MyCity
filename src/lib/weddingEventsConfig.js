@@ -77,7 +77,7 @@ export const WEDDING_EVENTS_SERVICES = [
     fields: [
       { key: 'catering_business_name', labelEn: 'Catering Business Name', fieldType: 'text', required: true, showOnCard: true },
       { key: 'owner_name', labelEn: 'Owner Name', fieldType: 'text', required: true, showOnCard: true },
-      { key: 'catering_photos', labelEn: 'Catering Photos (4–10 Photos)', fieldType: 'multi_photo', required: true, minItems: 4, maxItems: 10, showOnCard: false },
+      { key: 'catering_photos', labelEn: 'Catering Photos (10 Photos)', fieldType: 'multi_photo', required: true, minItems: 10, maxItems: 10, showOnCard: false },
       { key: 'phone', labelEn: 'Mobile Number', fieldType: 'phone', required: true, showOnCard: true },
       { key: 'whatsapp', labelEn: 'WhatsApp Number', fieldType: 'phone', required: true, showOnCard: false },
       {
@@ -152,7 +152,7 @@ export const WEDDING_EVENTS_SERVICES = [
     fields: [
       { key: 'shop_name', labelEn: 'Shop / Business Name', fieldType: 'text', required: true, showOnCard: true },
       { key: 'owner_name', labelEn: 'Owner Name', fieldType: 'text', required: true, showOnCard: true },
-      { key: 'shop_photos', labelEn: 'Shop / Business Photos (4–10 Photos)', fieldType: 'multi_photo', required: true, minItems: 4, maxItems: 10, showOnCard: false },
+      { key: 'shop_photos', labelEn: 'Shop / Business Photos (10 Photos)', fieldType: 'multi_photo', required: true, minItems: 10, maxItems: 10, showOnCard: false },
       { key: 'phone', labelEn: 'Mobile Number', fieldType: 'phone', required: true, showOnCard: true },
       { key: 'whatsapp', labelEn: 'WhatsApp Number', fieldType: 'phone', required: true, showOnCard: false },
       {
@@ -200,7 +200,7 @@ export const WEDDING_EVENTS_SERVICES = [
     fields: [
       { key: 'shop_name', labelEn: 'Shop / Business Name', fieldType: 'text', required: true, showOnCard: true },
       { key: 'owner_name', labelEn: 'Owner Name', fieldType: 'text', required: true, showOnCard: true },
-      { key: 'shop_photos', labelEn: 'Shop Photos (4 Photos)', fieldType: 'multi_photo', required: true, minItems: 4, maxItems: 4, showOnCard: false },
+      { key: 'shop_photos', labelEn: 'Shop Photos (2 Photos)', fieldType: 'multi_photo', required: true, minItems: 2, maxItems: 2, showOnCard: false },
       { key: 'phone', labelEn: 'Mobile Number', fieldType: 'phone', required: true, showOnCard: true },
       { key: 'whatsapp', labelEn: 'WhatsApp Number', fieldType: 'phone', required: true, showOnCard: false },
       {
@@ -222,7 +222,7 @@ export const WEDDING_EVENTS_SERVICES = [
           opt('Other', 'इतर (कृपया नमूद करा)'),
         ],
       },
-      { key: 'card_photos', labelEn: 'Wedding Invitation Card Photos (Up to 10 Photos)', fieldType: 'multi_photo', required: false, minItems: 0, maxItems: 10, showOnCard: false },
+      { key: 'card_photos', labelEn: 'Wedding Invitation Card Photos (10 Photos)', fieldType: 'multi_photo', required: true, minItems: 10, maxItems: 10, showOnCard: false },
       { key: 'invitation_videos', labelEn: 'Wedding Invitation Videos / Reels (2 Videos)', fieldType: 'multi_video', required: false, maxItems: 2, showOnCard: false },
       { key: 'custom_design_available', labelEn: 'Custom Design Available', fieldType: 'boolean', required: true, showOnCard: true },
       { key: 'printing_services_available', labelEn: 'Printing Services Available', fieldType: 'boolean', required: true, showOnCard: true },
@@ -252,7 +252,7 @@ export const WEDDING_EVENTS_SERVICES = [
       { key: 'full_name', labelEn: 'Full Name', fieldType: 'text', required: true, showOnCard: true },
       { key: 'profile_photo', labelEn: 'Profile Photo', fieldType: 'photo', required: true, showOnCard: true },
       { key: 'stage_name', labelEn: 'Professional Name / Stage Name (Optional)', fieldType: 'text', required: false, showOnCard: true },
-      { key: 'profile_photos', labelEn: 'Profile Photos (Up to 10 Photos)', fieldType: 'multi_photo', required: false, minItems: 0, maxItems: 10, showOnCard: false },
+      { key: 'profile_photos', labelEn: 'Profile Photos (4 Photos)', fieldType: 'multi_photo', required: true, minItems: 4, maxItems: 4, showOnCard: false },
       { key: 'event_videos', labelEn: 'Event Videos / Reels (2 Videos)', fieldType: 'multi_video', required: false, maxItems: 2, showOnCard: false },
       { key: 'phone', labelEn: 'Mobile Number', fieldType: 'phone', required: true, showOnCard: true },
       { key: 'whatsapp', labelEn: 'WhatsApp Number', fieldType: 'phone', required: true, showOnCard: false },
@@ -326,7 +326,7 @@ export const WEDDING_EVENTS_SERVICES = [
       { key: 'full_name', labelEn: 'Full Name', fieldType: 'text', required: true, showOnCard: true },
       { key: 'profile_photo', labelEn: 'Profile Photo', fieldType: 'photo', required: true, showOnCard: true },
       { key: 'stage_name', labelEn: 'Professional Name / Stage Name (Optional)', fieldType: 'text', required: false, showOnCard: true },
-      { key: 'performance_photos', labelEn: 'Performance Photos (Up to 10 Photos)', fieldType: 'multi_photo', required: false, minItems: 0, maxItems: 10, showOnCard: false },
+      { key: 'performance_photos', labelEn: 'Performance Photos (4 Photos)', fieldType: 'multi_photo', required: true, minItems: 4, maxItems: 4, showOnCard: false },
       { key: 'performance_videos', labelEn: 'Performance Videos / Reels (2 Videos)', fieldType: 'multi_video', required: false, maxItems: 2, showOnCard: false },
       { key: 'phone', labelEn: 'Mobile Number', fieldType: 'phone', required: true, showOnCard: true },
       { key: 'whatsapp', labelEn: 'WhatsApp Number', fieldType: 'phone', required: true, showOnCard: false },
@@ -394,7 +394,7 @@ export const WEDDING_EVENTS_SERVICES = [
     fields: [
       { key: 'business_name', labelEn: 'Business / Group Name', fieldType: 'text', required: true, showOnCard: true },
       { key: 'owner_name', labelEn: 'Owner Name', fieldType: 'text', required: true, showOnCard: true },
-      { key: 'group_photos', labelEn: 'Business / Group Photos (Up to 10 Photos)', fieldType: 'multi_photo', required: false, minItems: 0, maxItems: 10, showOnCard: false },
+      { key: 'group_photos', labelEn: 'Business / Group Photos (4 Photos)', fieldType: 'multi_photo', required: true, minItems: 4, maxItems: 4, showOnCard: false },
       { key: 'event_videos', labelEn: 'Event Videos / Reels (2 Videos)', fieldType: 'multi_video', required: false, maxItems: 2, showOnCard: false },
       { key: 'phone', labelEn: 'Mobile Number', fieldType: 'phone', required: true, showOnCard: true },
       { key: 'whatsapp', labelEn: 'WhatsApp Number', fieldType: 'phone', required: true, showOnCard: false },
@@ -459,7 +459,7 @@ export const WEDDING_EVENTS_SERVICES = [
     fields: [
       { key: 'full_name', labelEn: 'Full Name', fieldType: 'text', required: true, showOnCard: true },
       { key: 'profile_photo', labelEn: 'Profile Photo', fieldType: 'photo', required: true, showOnCard: true },
-      { key: 'work_photos', labelEn: 'Work Photos (4 Photos)', fieldType: 'multi_photo', required: true, minItems: 4, maxItems: 4, showOnCard: false },
+      { key: 'work_photos', labelEn: 'Work Photos (8 Photos)', fieldType: 'multi_photo', required: true, minItems: 8, maxItems: 8, showOnCard: false },
       { key: 'work_videos', labelEn: 'Work Videos / Reels (2 Videos)', fieldType: 'multi_video', required: false, maxItems: 2, showOnCard: false },
       { key: 'phone', labelEn: 'Mobile Number', fieldType: 'phone', required: true, showOnCard: true },
       { key: 'whatsapp', labelEn: 'WhatsApp Number', fieldType: 'phone', required: true, showOnCard: false },
@@ -489,7 +489,7 @@ export const WEDDING_EVENTS_SERVICES = [
     fields: [
       { key: 'full_name', labelEn: 'Full Name', fieldType: 'text', required: true, showOnCard: true },
       { key: 'profile_photo', labelEn: 'Profile Photo', fieldType: 'photo', required: true, showOnCard: true },
-      { key: 'work_photos', labelEn: 'Work Photos (4 Photos)', fieldType: 'multi_photo', required: true, minItems: 4, maxItems: 4, showOnCard: false },
+      { key: 'work_photos', labelEn: 'Work Photos (8 Photos)', fieldType: 'multi_photo', required: true, minItems: 8, maxItems: 8, showOnCard: false },
       { key: 'work_videos', labelEn: 'Work Videos / Reels (2 Videos)', fieldType: 'multi_video', required: false, maxItems: 2, showOnCard: false },
       { key: 'phone', labelEn: 'Mobile Number', fieldType: 'phone', required: true, showOnCard: true },
       { key: 'whatsapp', labelEn: 'WhatsApp Number', fieldType: 'phone', required: true, showOnCard: false },
@@ -519,7 +519,7 @@ export const WEDDING_EVENTS_SERVICES = [
     fields: [
       { key: 'full_name', labelEn: 'Full Name', fieldType: 'text', required: true, showOnCard: true },
       { key: 'profile_photo', labelEn: 'Profile Photo', fieldType: 'photo', required: true, showOnCard: true },
-      { key: 'work_photos', labelEn: 'Work Photos (4 Photos)', fieldType: 'multi_photo', required: true, minItems: 4, maxItems: 4, showOnCard: false },
+      { key: 'work_photos', labelEn: 'Work Photos (8 Photos)', fieldType: 'multi_photo', required: true, minItems: 8, maxItems: 8, showOnCard: false },
       { key: 'work_videos', labelEn: 'Work Videos / Reels (2 Videos)', fieldType: 'multi_video', required: false, maxItems: 2, showOnCard: false },
       { key: 'phone', labelEn: 'Mobile Number', fieldType: 'phone', required: true, showOnCard: true },
       { key: 'whatsapp', labelEn: 'WhatsApp Number', fieldType: 'phone', required: true, showOnCard: false },
@@ -548,7 +548,7 @@ export const WEDDING_EVENTS_SERVICES = [
     keywords: ['horse', 'ghodi', 'barat', 'घोडा', 'घोडी', 'वरात'],
     fields: [
       { key: 'owner_name', labelEn: 'Owner Name', fieldType: 'text', required: true, showOnCard: true },
-      { key: 'horse_photos', labelEn: 'Horse Photos (4 Photos)', fieldType: 'multi_photo', required: true, minItems: 4, maxItems: 4, showOnCard: false },
+      { key: 'horse_photos', labelEn: 'Horse Photos (8 Photos)', fieldType: 'multi_photo', required: true, minItems: 8, maxItems: 8, showOnCard: false },
       { key: 'horse_videos', labelEn: 'Horse Videos / Reels (2 Videos)', fieldType: 'multi_video', required: false, maxItems: 2, showOnCard: false },
       { key: 'phone', labelEn: 'Mobile Number', fieldType: 'phone', required: true, showOnCard: true },
       { key: 'horse_details', labelEn: 'Horse Details', fieldType: 'textarea', required: true, showOnCard: true, placeholderEn: 'Breed, decoration, dancing horse, timings, charges' },
@@ -600,6 +600,7 @@ export const WEDDING_EVENTS_SERVICES = [
     keywords: ['decoration', 'mandap', 'stage', 'flower', 'डेकोरेशन', 'मंडप'],
     fields: [
       { key: 'business_name', labelEn: 'Business Name', fieldType: 'text', required: true, showOnCard: true },
+      { key: 'decoration_photos', labelEn: 'Decoration Photos (10 Photos)', fieldType: 'multi_photo', required: true, minItems: 10, maxItems: 10, showOnCard: false },
       { key: 'phone', labelEn: 'Mobile Number / WhatsApp Number', fieldType: 'phone', required: true, showOnCard: true },
       {
         key: 'decoration_services',
@@ -644,7 +645,7 @@ export const WEDDING_EVENTS_SERVICES = [
     keywords: ['hall', 'lawn', 'marriage hall', 'banquet', 'मंगल कार्यालय', 'लॉन'],
     fields: [
       { key: 'hall_name', labelEn: 'Hall / Lawn Name', fieldType: 'text', required: true, showOnCard: true },
-      { key: 'hall_photos', labelEn: 'Hall / Lawn Photos (Up to 10 Photos)', fieldType: 'multi_photo', required: false, minItems: 0, maxItems: 10, showOnCard: false },
+      { key: 'hall_photos', labelEn: 'Hall / Lawn Photos (4 Photos)', fieldType: 'multi_photo', required: true, minItems: 4, maxItems: 4, showOnCard: false },
       { key: 'phone', labelEn: 'Mobile Number', fieldType: 'phone', required: true, showOnCard: true },
       { key: 'whatsapp', labelEn: 'WhatsApp Number', fieldType: 'phone', required: true, showOnCard: false },
       { key: 'seating_capacity', labelEn: 'Seating Capacity (Number of Guests)', fieldType: 'number', required: true, showOnCard: true, placeholderEn: 'e.g. 500' },
@@ -675,4 +676,54 @@ export function getWeddingEventConfig(serviceOrId) {
   if (!serviceOrId) return null;
   const id = typeof serviceOrId === 'string' ? serviceOrId : serviceOrId.id;
   return WEDDING_EVENTS_SERVICES.find((s) => s.id === id) || null;
+}
+
+/**
+ * Single source of truth for required work photo count by service name/ID.
+ * Falls back to 4 photos for all remaining services.
+ */
+export function getRequiredPhotoCount(serviceOrName) {
+  if (
+    serviceOrName &&
+    typeof serviceOrName === 'object' &&
+    typeof serviceOrName.requiredPhotos === 'number' &&
+    Number.isFinite(serviceOrName.requiredPhotos) &&
+    serviceOrName.requiredPhotos >= 0
+  ) {
+    return Math.round(serviceOrName.requiredPhotos);
+  }
+
+  const key = (
+    typeof serviceOrName === 'string'
+      ? serviceOrName
+      : `${serviceOrName?.id || ''} ${serviceOrName?.nameEn || ''} ${serviceOrName?.slug || ''}`
+  )
+    .trim()
+    .toLowerCase();
+
+  if (
+    key.includes('catering') ||
+    key.includes('clothing_rental') ||
+    key.includes('clothing rental') ||
+    key.includes('jewellery') ||
+    key.includes('jewelry') ||
+    key.includes('invitation') ||
+    key.includes('event_decoration') ||
+    key.includes('event decoration') ||
+    key.includes('decoration_services')
+  ) {
+    return 10;
+  }
+
+  if (
+    key.includes('pheta') ||
+    key.includes('rangoli') ||
+    key.includes('lighting') ||
+    key.includes('mehndi') ||
+    key.includes('horse')
+  ) {
+    return 8;
+  }
+
+  return 4;
 }

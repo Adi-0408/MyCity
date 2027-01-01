@@ -635,6 +635,8 @@ export function ProfilePage() {
             value={avatar}
             onChange={setAvatar}
             aspectClass="h-28"
+            uploadFolder="profile"
+            uploadLabel="profile_photo"
           />
           <input
             type="text"

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Briefcase, ChevronDown, MapPin, Megaphone, MessageCircle, Phone, Search } from 'lucide-react';
+import { Briefcase, ChevronDown, MapPin, MessageCircle, Phone, Search } from 'lucide-react';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { useAppStore } from '@/store/useAppStore';
 import { getAppCopy } from '@/i18n/appTranslations';
@@ -19,8 +18,6 @@ import { JobAdCard } from '@/components/app/JobAdCard';
 import { QuickApplyModal } from '@/components/app/QuickApplyModal';
 import { ModalDialog } from '@/components/app/ModalDialog';
 import { cn } from '@/components/app/cn';
-
-type JobsTab = 'jobs' | 'business_ads';
 
 const JOB_FIELDS = [
   'Sales & Marketing',
@@ -60,12 +57,8 @@ export function JobsPage() {
   const copy = getAppCopy(lang);
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const tabParam = searchParams.get('tab');
   const adIdParam = searchParams.get('adId');
 
-  const [activeTab, setActiveTab] = useState<JobsTab>(
-    tabParam === 'business_ads' ? 'business_ads' : 'jobs'
-  );
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedField, setSelectedField] = useState('all');
   const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
@@ -134,19 +127,11 @@ export function JobsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync tab when navigated from Home carousel
-  useEffect(() => {
-    if (tabParam === 'business_ads' || tabParam === 'jobs') {
-      setActiveTab(tabParam);
-    }
-  }, [tabParam]);
-
   // Open the specific ad modal when navigated with ?adId=...
   useEffect(() => {
     if (!adIdParam || loading || ads.length === 0) return;
     const found = ads.find((a) => a.id === adIdParam);
     if (!found) return;
-    setActiveTab(isBusinessAd(found) ? 'business_ads' : 'jobs');
     setPreviewAd(found);
   }, [adIdParam, loading, ads]);
 
@@ -173,20 +158,18 @@ export function JobsPage() {
       { selectedCity: cityFilter === 'All Cities' ? '' : cityFilter }
     );
 
-    const byTab = base.filter((ad) =>
-      activeTab === 'business_ads' ? isBusinessAd(ad) : !isBusinessAd(ad)
-    );
+    const onlyJobs = base.filter((ad) => !isBusinessAd(ad));
 
-    if (selectedField === 'all') return byTab;
+    if (selectedField === 'all') return onlyJobs;
 
     const fieldLower = selectedField.toLowerCase();
-    return byTab.filter((ad) => {
+    return onlyJobs.filter((ad) => {
       const jt = String(ad.jobType || '').toLowerCase();
       const pos = getPositionsSummary(ad.positions).toLowerCase();
       const desc = String(ad.descriptionEn || '').toLowerCase();
       return jt.includes(fieldLower) || pos.includes(fieldLower) || desc.includes(fieldLower);
     });
-  }, [ads, activeTab, searchQuery, cityFilter, selectedField]);
+  }, [ads, searchQuery, cityFilter, selectedField]);
 
   const cityDisplay =
     cityFilter === 'All Cities'
@@ -201,59 +184,8 @@ export function JobsPage() {
     <div className="max-w-4xl mx-auto space-y-4">
       {/* Header */}
       <h1 className="font-heading font-extrabold text-2xl text-[var(--app-heading)] px-0.5">
-        {activeTab === 'jobs'
-          ? copy.nav.jobs
-          : lang === 'mr'
-          ? 'व्यवसाय जाहिराती'
-          : lang === 'hi'
-          ? 'बिज़नेस विज्ञापन'
-          : 'Business Ads'}
+        {copy.nav.jobs}
       </h1>
-
-      {/* Segmented Pill Switcher: Jobs | Business Ads */}
-      <div className="inline-grid grid-cols-2 w-full sm:w-auto sm:min-w-[300px] p-1 rounded-full bg-[var(--app-soft)] border border-[var(--app-border)]">
-        {(
-          [
-            {
-              id: 'jobs',
-              label: lang === 'mr' ? 'जॉब्स' : lang === 'hi' ? 'जॉब्स' : 'Jobs',
-            },
-            {
-              id: 'business_ads',
-              label:
-                lang === 'mr'
-                  ? 'व्यवसाय जाहिराती'
-                  : lang === 'hi'
-                  ? 'बिज़नेस विज्ञापन'
-                  : 'Business Ads',
-            },
-          ] as Array<{ id: JobsTab; label: string }>
-        ).map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                'relative py-2.5 px-5 rounded-full text-xs sm:text-sm font-bold transition-colors',
-                isActive
-                  ? 'text-white'
-                  : 'text-[var(--app-heading)]/75 hover:text-[var(--app-heading)]'
-              )}
-            >
-              {isActive && (
-                <motion.span
-                  layoutId="jobs-page-tab-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full bg-[#3d0e31] dark:bg-[#ee6244] shadow-sm"
-                />
-              )}
-              <span className="relative z-10">{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
 
       {/* Search Pill */}
       <div className="relative">
@@ -437,77 +369,18 @@ export function JobsPage() {
       ) : filteredList.length === 0 ? (
         <div className="min-h-[46vh] flex flex-col items-center justify-center text-center px-6 py-12 space-y-3">
           <div className="w-20 h-20 rounded-full bg-[#efeaf0] dark:bg-[#5d1d4a]/35 border border-[#dfd5e1] dark:border-[#f06343]/25 flex items-center justify-center text-[#3d0e31] dark:text-[#f06343]">
-            {activeTab === 'jobs' ? (
-              <Briefcase className="w-8 h-8" strokeWidth={2} />
-            ) : (
-              <Megaphone className="w-8 h-8" strokeWidth={2} />
-            )}
+            <Briefcase className="w-8 h-8" strokeWidth={2} />
           </div>
           <h2 className="font-heading font-bold text-lg text-[var(--app-heading)]">
-            {activeTab === 'jobs'
-              ? lang === 'mr'
-                ? 'सध्या कोणतेही जॉब्स उपलब्ध नाहीत'
-                : lang === 'hi'
-                ? 'अभी कोई जॉब उपलब्ध नहीं है'
-                : 'No jobs found right now'
-              : lang === 'mr'
-              ? 'सध्या कोणत्याही व्यवसाय जाहिराती नाहीत'
+            {lang === 'mr'
+              ? 'सध्या कोणतेही जॉब्स उपलब्ध नाहीत'
               : lang === 'hi'
-              ? 'अभी कोई बिज़नेस विज्ञापन नहीं है'
-              : 'No business ads found right now'}
+              ? 'अभी कोई जॉब उपलब्ध नहीं है'
+              : 'No jobs found right now'}
           </h2>
           <p className="text-sm text-[var(--app-muted)] max-w-xs leading-relaxed">
-            {activeTab === 'jobs'
-              ? `No approved job vacancies in ${cityDisplay} yet. Try switching city or field filter.`
-              : `No approved business ads in ${cityDisplay} yet. Try switching city or field filter.`}
+            {`No approved job vacancies in ${cityDisplay} yet. Try switching city or field filter.`}
           </p>
-        </div>
-      ) : activeTab === 'business_ads' ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-          {filteredList.map((ad) => {
-            const candidate = ad.photoUrl || ad.imageUrl || '';
-            const img = isValidImageSrc(candidate) ? candidate : '';
-            return (
-              <div key={ad.id} className="space-y-2.5">
-                <article
-                  onClick={() => setPreviewAd(ad)}
-                  className="relative aspect-[1024/500] rounded-[18px] overflow-hidden cursor-pointer bg-[var(--app-surface)] border border-[var(--app-border)]/70 shadow-[0_8px_22px_-12px_rgba(46,10,36,0.28)] hover:border-[#ee6244]/50 transition-all"
-                >
-                  {img ? (
-                    <img
-                      src={img}
-                      alt={ad.companyName}
-                      loading="lazy"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : null}
-                </article>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => openPhoneDialer(ad.phone)}
-                    className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] text-sm font-semibold text-[var(--app-heading)] shadow-[0_4px_14px_-8px_rgba(46,10,36,0.14)] hover:border-[#ee6244]/50 transition-colors"
-                  >
-                    <Phone className="w-4 h-4 text-[#3d0e31] dark:text-[#f06343]" />
-                    <span>{copy.common.call}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openWhatsAppChat(
-                        ad.whatsapp || ad.phone,
-                        `Hi ${ad.companyName}, I saw your ad on ApnoCity.`
-                      )
-                    }
-                    className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] text-sm font-semibold text-[var(--app-heading)] shadow-[0_4px_14px_-8px_rgba(46,10,36,0.14)] hover:border-[#10B981]/50 transition-colors"
-                  >
-                    <MessageCircle className="w-4 h-4 text-[#16A34A]" />
-                    <span>{copy.common.whatsapp}</span>
-                  </button>
-                </div>
-              </div>
-            );
-          })}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">

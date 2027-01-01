@@ -16,6 +16,7 @@ import { useLanguage } from '../../hooks/useLanguage';
 import { useMyCityStore } from '../../data/store';
 import { CONFIG } from '../../data/config';
 import { BrandLogo } from './Navbar';
+import { TERMS_AND_CONDITIONS_EN, TERMS_AND_CONDITIONS_MR } from '../../lib/legalTerms';
 import sangliHeritage from '../../assets/sangli-heritage.jpg';
 
 export function DownloadFooterSection() {
@@ -207,10 +208,7 @@ export function DownloadFooterSection() {
                       db.settings?.privacyEn || 'ApnoCity protects your account data and contact details.',
                       db.settings?.privacyMr
                     )
-                  : tr(
-                      db.settings?.termsEn || 'Use ApnoCity responsibly for local services and verified job listings.',
-                      db.settings?.termsMr
-                    )}
+                  : tr(TERMS_AND_CONDITIONS_EN, TERMS_AND_CONDITIONS_MR)}
               </p>
             </motion.div>
           </motion.div>

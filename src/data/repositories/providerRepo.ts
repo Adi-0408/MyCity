@@ -260,10 +260,22 @@ export interface RegisterServiceInput {
   workDetailsText?: string;
   workingDays?: string;
   termsAccepted?: boolean;
+  aadhaarPhotoUrl?: string;
   extraFields: Record<string, unknown>;
 }
 
 export async function registerServiceProvider(input: RegisterServiceInput): Promise<ProviderRecord> {
+  const resolvedAadhaarUrl = String(
+    input.aadhaarPhotoUrl ||
+      input.extraFields?.aadhaar_card ||
+      input.extraFields?.aadhaarImageUrl ||
+      input.extraFields?.aadhaarPhotoUrl ||
+      ''
+  ).trim();
+  if (!resolvedAadhaarUrl) {
+    throw new Error('Aadhaar Card photo is mandatory for all service registrations.');
+  }
+
   const providerId = makeId('prv');
   const now = new Date().toISOString();
   const isPaidFlow = input.subscriptionAmount > 0;
@@ -313,6 +325,8 @@ export async function registerServiceProvider(input: RegisterServiceInput): Prom
     experience: input.experience.trim(),
     isVerified: false,
     aadhaarVerified: false,
+    aadhaarImageUrl: resolvedAadhaarUrl,
+    aadhaarPhotoUrl: resolvedAadhaarUrl,
     verificationStatus: 'pending',
     profileStatus: 'active',
     isLive: true,
