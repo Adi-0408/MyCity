@@ -23,6 +23,8 @@ export interface UserProfile {
   paymentStatus?: string;
   profilePhotoPath?: string;
   shopPhotoPath?: string;
+  aadhaarPhotoUrl?: string;
+  aadhaarPhotoPath?: string;
   shopName?: string;
   workTime?: string;
   favoriteProviders: string[];
@@ -125,6 +127,7 @@ export interface ProviderRecord {
   experience?: string;
   isVerified?: boolean;
   aadhaarVerified?: boolean;
+  aadhaarImageUrl?: string;
   verified?: boolean;
   verificationStatus?: 'pending' | 'verified' | 'rejected' | string;
   profileStatus?: 'active' | 'inactive' | string;
@@ -138,6 +141,8 @@ export interface ProviderRecord {
   razorpayPaymentId?: string;
   profilePhotoPath?: string;
   shopPhotoPath?: string;
+  aadhaarPhotoUrl?: string;
+  aadhaarPhotoPath?: string;
   photoUrl?: string;
   carPhotoUrls?: string[];
   carPhotos?: string[];

@@ -443,7 +443,7 @@ export function WeddingEventForm({
                   aspectClass="h-36"
                   uploadFolder={/aadhaar|aadhar/i.test(field.key) ? 'kyc' : 'wedding'}
                   uploadLabel={/aadhaar|aadhar/i.test(field.key) ? 'aadhaar_front' : 'wedding_photo'}
-                  categoryId={category.id}
+                  categoryId={service.id}
                 />
               </div>
             );
@@ -482,7 +482,7 @@ export function WeddingEventForm({
                         aspectClass="h-28"
                         uploadFolder="wedding"
                         uploadLabel="wedding_photo"
-                        categoryId={category.id}
+                        categoryId={service.id}
                       />
                       {list.length > (field.minItems || 1) && (
                         <button
@@ -582,7 +582,7 @@ export function WeddingEventForm({
             aspectClass="h-36"
             uploadFolder="kyc"
             uploadLabel="aadhaar_front"
-            categoryId={category.id}
+            categoryId={service.id}
           />
         </div>
       )}

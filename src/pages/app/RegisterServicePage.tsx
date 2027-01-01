@@ -103,6 +103,7 @@ export function RegisterServicePage() {
     experience: string;
     profilePhotoPath: string;
     shopPhotoPath: string;
+    aadhaarPhotoUrl: string;
     extraFields: Record<string, unknown>;
   } | null>(null);
 
