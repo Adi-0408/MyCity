@@ -832,6 +832,12 @@ export function StoreProvider({ children }) {
         ]);
 
         const cleanedPhotoSlots = normalizePhotoSlots(category.photoSlots);
+        const resolvedMaxPhotos =
+          cleanedPhotoSlots.length > 0
+            ? cleanedPhotoSlots.length
+            : catType === 'job_ad'
+            ? 0
+            : Math.max(4, Number(category.maxPhotos || 0), Number(category.requiredPhotos || 0));
         const nextCategory = {
           ...category,
           id: catId,
@@ -845,7 +851,7 @@ export function StoreProvider({ children }) {
           requireProfilePhoto: category.requireProfilePhoto ?? catType !== 'job_ad',
           requireVehiclePhoto: category.requireVehiclePhoto ?? catType === 'vehicle_service',
           photoSlots: cleanedPhotoSlots,
-          maxPhotos: cleanedPhotoSlots.length > 0 ? cleanedPhotoSlots.length : Number(category.maxPhotos || 0),
+          maxPhotos: resolvedMaxPhotos,
           keywords:
             Array.isArray(category.keywords) && category.keywords.length > 0
               ? category.keywords.map((k) => String(k).trim().toLowerCase().slice(0, 60)).filter(Boolean).slice(0, 25)

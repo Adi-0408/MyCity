@@ -555,8 +555,10 @@ export function CategoriesModule() {
       const defaultSlots = getDefaultPhotoSlotsForService(cat);
       const needsFieldsSync = existing.length === 0 && getCanonicalFieldsForCategory(cat).length > 0;
       const needsSlotsSync = existingSlots.length === 0 && defaultSlots.length > 0;
+      const needsRequiredPhotosSync = typeof cat.requiredPhotos !== 'number' || cat.requiredPhotos < 4;
+      const needsMaxPhotosFix = Number(cat.maxPhotos || 0) < 4;
 
-      if (!needsFieldsSync && !needsSlotsSync) {
+      if (!needsFieldsSync && !needsSlotsSync && !needsRequiredPhotosSync && !needsMaxPhotosFix) {
         autoSyncedCatIdsRef.current.add(cat.id);
         return;
       }
@@ -579,10 +581,18 @@ export function CategoriesModule() {
         : existing;
 
       const nextSlots = needsSlotsSync ? defaultSlots : existingSlots;
+      const nextRequiredPhotos = needsRequiredPhotosSync
+        ? Math.max(4, getRequiredPhotoCount(cat))
+        : cat.requiredPhotos;
+      const nextMaxPhotos =
+        nextSlots.length > 0
+          ? nextSlots.length
+          : Math.max(4, Number(cat.maxPhotos || 0), Number(nextRequiredPhotos || 4));
       const nextCat = {
         ...cat,
+        requiredPhotos: nextRequiredPhotos,
         photoSlots: nextSlots,
-        maxPhotos: nextSlots.length > 0 ? nextSlots.length : Number(cat.maxPhotos || 0),
+        maxPhotos: nextMaxPhotos,
       };
 
       saveCategory(nextCat, fieldsPayload);
@@ -590,11 +600,12 @@ export function CategoriesModule() {
         if (needsFieldsSync) {
           setDraftFields(fieldsPayload.map((f) => ({ ...f, isCustomNew: false })));
         }
-        if (needsSlotsSync) {
+        if (needsSlotsSync || needsRequiredPhotosSync) {
           setDraftCat((prev) => ({
             ...prev,
+            requiredPhotos: nextRequiredPhotos,
             photoSlots: nextSlots,
-            maxPhotos: nextSlots.length,
+            maxPhotos: nextCat.maxPhotos,
           }));
         }
       }
@@ -610,7 +621,10 @@ export function CategoriesModule() {
     setDraftCat((prev) => ({
       ...prev,
       photoSlots: nextSlots,
-      maxPhotos: nextSlots.length,
+      maxPhotos:
+        nextSlots.length > 0
+          ? nextSlots.length
+          : Math.max(4, Number(prev.requiredPhotos || 0)),
     }));
   };
 
@@ -659,7 +673,12 @@ export function CategoriesModule() {
         labelEn: rest.labelEn.trim(),
         key: rest.key || slugKey(rest.labelEn, `field_${idx + 1}`),
       }));
-    const payload = { ...draftCat, nameEn: draftCat.nameEn.trim(), status: statusToSave };
+    const payload = {
+      ...draftCat,
+      nameEn: draftCat.nameEn.trim(),
+      status: statusToSave,
+      ...(draftCat.type !== 'job_ad' ? { requiredPhotos: getRequiredPhotoCount(draftCat) } : {}),
+    };
     const savedId = saveCategory(payload, cleanFields);
     const updatedCat = { ...payload, id: savedId || payload.id };
     if (savedId && !draftCat.id) {
@@ -1543,7 +1562,7 @@ export function CategoriesModule() {
                   <Camera className="w-4 h-4 text-[#FFB800]" />
                   <span>3. Labeled Photo Slots ({draftPhotoSlots.length})</span>
                   <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold text-slate-200">
-                    maxPhotos: {draftPhotoSlots.length}
+                    maxPhotos: {draftPhotoSlots.length > 0 ? draftPhotoSlots.length : Math.max(4, getRequiredPhotoCount(draftCat))}
                   </span>
                 </h3>
                 <p className="text-[11px] text-slate-400 mt-0.5">
