@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogFocus } from '../../components/admin/useDialogFocus';
 import {
@@ -541,53 +541,20 @@ export function CategoriesModule() {
     setDraftFields((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const currentCanonicalFields = useMemo(
-    () => getCanonicalFieldsForCategory(draftCat),
-    [draftCat]
-  );
+  const autoSyncedCatIdsRef = useRef(new Set());
 
-  const handleLoadDefaultFields = () => {
-    if (currentCanonicalFields.length === 0) return;
-    setDraftFields((prev) => {
-      const existingKeys = new Set(prev.map((f) => f.key || f.fieldKey));
-      const toAdd = currentCanonicalFields
-        .filter((f) => !existingKeys.has(f.key))
-        .map((f, idx) => ({
-          id: `cf_${draftCat.id || 'new'}_${f.key}_${Date.now()}_${idx}`,
-          key: f.key,
-          fieldKey: f.key,
-          labelEn: f.labelEn,
-          labelMr: f.labelMr || '',
-          placeholderEn: f.placeholderEn || '',
-          fieldType: f.fieldType || 'text',
-          required: Boolean(f.required),
-          showOnCard: f.showOnCard !== false,
-          options: Array.isArray(f.options) ? f.options.map((o) => ({ ...o })) : [],
-          isCustomNew: false,
-        }));
-      return [...prev, ...toAdd];
-    });
-    setSavedToast(`Loaded ${currentCanonicalFields.length} default fields — click Save Changes to publish.`);
-    setTimeout(() => setSavedToast(''), 4000);
-  };
-
-  const emptyCanonicalCount = useMemo(
-    () =>
-      db.categories.filter((cat) => {
-        if (cat.type === 'job_ad') return false;
-        const hasFields = db.categoryFields.some((f) => f.categoryId === cat.id);
-        return !hasFields && getCanonicalFieldsForCategory(cat).length > 0;
-      }).length,
-    [db.categories, db.categoryFields]
-  );
-
-  const handleSyncAllDefaultFields = () => {
-    let synced = 0;
+  useEffect(() => {
     db.categories.forEach((cat) => {
-      if (cat.type === 'job_ad') return;
+      if (cat.type === 'job_ad' || !cat.id || autoSyncedCatIdsRef.current.has(cat.id)) return;
       const existing = db.categoryFields.filter((f) => f.categoryId === cat.id);
+      if (existing.length > 0) {
+        autoSyncedCatIdsRef.current.add(cat.id);
+        return;
+      }
       const canonical = getCanonicalFieldsForCategory(cat);
-      if (existing.length > 0 || canonical.length === 0) return;
+      if (canonical.length === 0) return;
+
+      autoSyncedCatIdsRef.current.add(cat.id);
       const fieldsPayload = canonical.map((f, idx) => ({
         id: `cf_${cat.id}_${f.key}`,
         key: f.key,
@@ -602,18 +569,11 @@ export function CategoriesModule() {
         order: idx + 1,
       }));
       saveCategory(cat, fieldsPayload);
-      synced += 1;
       if (cat.id === selectedId) {
         setDraftFields(fieldsPayload.map((f) => ({ ...f, isCustomNew: false })));
       }
     });
-    setSavedToast(
-      synced > 0
-        ? `Synced default form fields for ${synced} categories to Firestore.`
-        : 'All matching categories already have form fields.'
-    );
-    setTimeout(() => setSavedToast(''), 4000);
-  };
+  }, [db.categories, db.categoryFields, saveCategory, selectedId]);
 
   const handleSave = (overrideStatus) => {
     if (!draftCat.nameEn?.trim()) {
@@ -861,16 +821,6 @@ export function CategoriesModule() {
           Select a service category to update its name, price, icon, or signup questions.
         </p>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
-          {emptyCanonicalCount > 0 && (
-            <button
-              type="button"
-              onClick={handleSyncAllDefaultFields}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold min-h-[42px] whitespace-nowrap"
-            >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>Sync Default Fields ({emptyCanonicalCount})</span>
-            </button>
-          )}
           <button
             type="button"
             onClick={() => setShowPreviewMobile((v) => !v)}
@@ -1383,15 +1333,6 @@ export function CategoriesModule() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {currentCanonicalFields.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleLoadDefaultFields}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-700 dark:text-emerald-200 font-bold"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" /> Load Default Fields ({currentCanonicalFields.length})
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() => addField()}
