@@ -33,6 +33,13 @@ export interface UserProfile {
   updatedAt?: DateValue;
 }
 
+export interface PhotoSlot {
+  labelEn: string;
+  labelMr: string;
+  labelHi: string;
+  required: boolean;
+}
+
 export interface ServiceCategory {
   id: string;
   slug?: string;
@@ -55,6 +62,8 @@ export interface ServiceCategory {
   subscriptionPrice?: number;
   pricePerDay?: number;
   requiredPhotos?: number;
+  maxPhotos?: number;
+  photoSlots?: PhotoSlot[];
   aadhaarRequired?: boolean;
   requireProfilePhoto?: boolean;
   requireVehiclePhoto?: boolean;

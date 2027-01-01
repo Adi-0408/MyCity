@@ -24,10 +24,15 @@ import {
   SlidersHorizontal,
   RotateCw,
   RotateCcw,
+  Camera,
 } from 'lucide-react';
 import { useMyCityStore } from '../../data/store';
 import { ThemedSelect } from '../../components/common/ThemedSelect';
 import { AVAILABLE_ICON_NAMES, CategoryIcon } from '../../components/common/CategoryIcon';
+import {
+  getDefaultPhotoSlotsForService,
+  normalizePhotoSlots,
+} from '../../lib/photoSlotsConfig';
 import { CAR_RENTAL_CANONICAL_FIELDS, isCarRentalService } from '../../lib/carRentalConfig';
 import { TEMPO_RENTAL_CANONICAL_FIELDS, isTempoRentalService } from '../../lib/tempoRentalConfig';
 import { HOUSEKEEPING_CANONICAL_FIELDS, isHousekeepingService } from '../../lib/housekeepingConfig';
@@ -323,8 +328,7 @@ function statusLabel(status) {
 }
 
 export function CategoriesModule() {
-  const { db, saveCategory, toggleCategoryStatus, deleteCategory, migrateServicesToHierarchy } = useMyCityStore();
-  const [migratingHierarchy, setMigratingHierarchy] = useState(false);
+  const { db, saveCategory, toggleCategoryStatus, deleteCategory } = useMyCityStore();
   const realCategories = useMemo(
     () => db.categories.filter((c) => c && c.id !== 'home' && c.id !== 'wedding'),
     [db.categories]
@@ -547,33 +551,99 @@ export function CategoriesModule() {
     db.categories.forEach((cat) => {
       if (cat.type === 'job_ad' || !cat.id || autoSyncedCatIdsRef.current.has(cat.id)) return;
       const existing = db.categoryFields.filter((f) => f.categoryId === cat.id);
-      if (existing.length > 0) {
+      const existingSlots = normalizePhotoSlots(cat.photoSlots);
+      const defaultSlots = getDefaultPhotoSlotsForService(cat);
+      const needsFieldsSync = existing.length === 0 && getCanonicalFieldsForCategory(cat).length > 0;
+      const needsSlotsSync = existingSlots.length === 0 && defaultSlots.length > 0;
+
+      if (!needsFieldsSync && !needsSlotsSync) {
         autoSyncedCatIdsRef.current.add(cat.id);
         return;
       }
-      const canonical = getCanonicalFieldsForCategory(cat);
-      if (canonical.length === 0) return;
 
       autoSyncedCatIdsRef.current.add(cat.id);
-      const fieldsPayload = canonical.map((f, idx) => ({
-        id: `cf_${cat.id}_${f.key}`,
-        key: f.key,
-        fieldKey: f.key,
-        labelEn: f.labelEn,
-        labelMr: f.labelMr || '',
-        placeholderEn: f.placeholderEn || '',
-        fieldType: f.fieldType || 'text',
-        required: Boolean(f.required),
-        showOnCard: f.showOnCard !== false,
-        options: Array.isArray(f.options) ? f.options.map((o) => ({ ...o })) : [],
-        order: idx + 1,
-      }));
-      saveCategory(cat, fieldsPayload);
+      const fieldsPayload = needsFieldsSync
+        ? getCanonicalFieldsForCategory(cat).map((f, idx) => ({
+            id: `cf_${cat.id}_${f.key}`,
+            key: f.key,
+            fieldKey: f.key,
+            labelEn: f.labelEn,
+            labelMr: f.labelMr || '',
+            placeholderEn: f.placeholderEn || '',
+            fieldType: f.fieldType || 'text',
+            required: Boolean(f.required),
+            showOnCard: f.showOnCard !== false,
+            options: Array.isArray(f.options) ? f.options.map((o) => ({ ...o })) : [],
+            order: idx + 1,
+          }))
+        : existing;
+
+      const nextSlots = needsSlotsSync ? defaultSlots : existingSlots;
+      const nextCat = {
+        ...cat,
+        photoSlots: nextSlots,
+        maxPhotos: nextSlots.length > 0 ? nextSlots.length : Number(cat.maxPhotos || 0),
+      };
+
+      saveCategory(nextCat, fieldsPayload);
       if (cat.id === selectedId) {
-        setDraftFields(fieldsPayload.map((f) => ({ ...f, isCustomNew: false })));
+        if (needsFieldsSync) {
+          setDraftFields(fieldsPayload.map((f) => ({ ...f, isCustomNew: false })));
+        }
+        if (needsSlotsSync) {
+          setDraftCat((prev) => ({
+            ...prev,
+            photoSlots: nextSlots,
+            maxPhotos: nextSlots.length,
+          }));
+        }
       }
     });
   }, [db.categories, db.categoryFields, saveCategory, selectedId]);
+
+  const draftPhotoSlots = useMemo(
+    () => normalizePhotoSlots(draftCat.photoSlots),
+    [draftCat.photoSlots]
+  );
+
+  const setPhotoSlots = (nextSlots) => {
+    setDraftCat((prev) => ({
+      ...prev,
+      photoSlots: nextSlots,
+      maxPhotos: nextSlots.length,
+    }));
+  };
+
+  const addPhotoSlot = () => {
+    const nextIdx = draftPhotoSlots.length + 1;
+    setPhotoSlots([
+      ...draftPhotoSlots,
+      {
+        labelEn: `Photo ${nextIdx}`,
+        labelMr: '',
+        labelHi: '',
+        required: true,
+      },
+    ]);
+  };
+
+  const updatePhotoSlot = (idx, patch) => {
+    setPhotoSlots(
+      draftPhotoSlots.map((slot, i) => (i === idx ? { ...slot, ...patch } : slot))
+    );
+  };
+
+  const movePhotoSlot = (idx, dir) => {
+    const next = [...draftPhotoSlots];
+    const target = idx + dir;
+    if (target < 0 || target >= next.length) return;
+    [next[idx], next[target]] = [next[target], next[idx]];
+    setPhotoSlots(next);
+  };
+
+  const removePhotoSlot = (idx) => {
+    setPhotoSlots(draftPhotoSlots.filter((_, i) => i !== idx));
+  };
 
   const handleSave = (overrideStatus) => {
     if (!draftCat.nameEn?.trim()) {
@@ -907,33 +977,6 @@ export function CategoriesModule() {
               );
             })}
           </div>
-
-          <button
-            type="button"
-            disabled={migratingHierarchy}
-            onClick={async () => {
-              setMigratingHierarchy(true);
-              try {
-                const res = await migrateServicesToHierarchy();
-                if (res?.ok) {
-                  const n = res.result?.movedCount ?? 0;
-                  setSavedToast(
-                    n > 0
-                      ? `Moved ${n} service(s) into services/home/items & services/wedding/items and removed flat duplicates.`
-                      : 'Firestore services are already organized under home/items & wedding/items.'
-                  );
-                } else {
-                  setSavedToast(res?.error || 'Could not migrate services.');
-                }
-                setTimeout(() => setSavedToast(''), 5000);
-              } finally {
-                setMigratingHierarchy(false);
-              }
-            }}
-            className="w-full py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 text-[11px] font-bold transition-colors disabled:opacity-50"
-          >
-            {migratingHierarchy ? 'Organizing Firestore...' : 'Organize Firestore (home / wedding)'}
-          </button>
 
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1487,6 +1530,115 @@ export function CategoriesModule() {
               {draftFields.length === 0 && (
                 <p className="text-center text-slate-400 py-6 border border-dashed border-white/10 rounded-2xl">
                   No extra questions yet. Tap a Quick Add button above or click <strong>Add Question</strong>.
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* Section 3: Labeled Compulsory Photo Slots */}
+          <section className="space-y-3.5 text-xs border-t border-white/10 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-heading font-bold text-sm text-white flex items-center gap-2">
+                  <Camera className="w-4 h-4 text-[#FFB800]" />
+                  <span>3. Labeled Photo Slots ({draftPhotoSlots.length})</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold text-slate-200">
+                    maxPhotos: {draftPhotoSlots.length}
+                  </span>
+                </h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Each slot shows its EN / MR / HI label below the photo upload box in the app and during admin review.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={addPhotoSlot}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#9333EA]/25 hover:bg-[#9333EA]/35 border border-[#9333EA]/40 text-[#F5D0FE] font-bold"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Photo Slot
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {draftPhotoSlots.map((slot, idx) => (
+                <div
+                  key={`photo-slot-${idx}`}
+                  className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-slate-200 text-[11px]">
+                      Slot #{idx + 1}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => updatePhotoSlot(idx, { required: !slot.required })}
+                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition-colors ${
+                          slot.required
+                            ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                            : 'bg-white/[0.06] border-white/15 text-slate-300'
+                        }`}
+                      >
+                        {slot.required ? 'Required' : 'Optional'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => movePhotoSlot(idx, -1)}
+                        disabled={idx === 0}
+                        className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/10 text-slate-300 disabled:opacity-35"
+                        aria-label={`Move photo slot ${idx + 1} up`}
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => movePhotoSlot(idx, 1)}
+                        disabled={idx === draftPhotoSlots.length - 1}
+                        className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/10 text-slate-300 disabled:opacity-35"
+                        aria-label={`Move photo slot ${idx + 1} down`}
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removePhotoSlot(idx)}
+                        className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/15"
+                        aria-label={`Delete photo slot ${idx + 1}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      value={slot.labelEn}
+                      onChange={(e) => updatePhotoSlot(idx, { labelEn: e.target.value })}
+                      placeholder="English label (e.g. Car Front)"
+                      className="px-3 py-2 rounded-xl glass-input"
+                    />
+                    <input
+                      type="text"
+                      value={slot.labelMr}
+                      onChange={(e) => updatePhotoSlot(idx, { labelMr: e.target.value })}
+                      placeholder="Marathi label (मराठी)"
+                      className="px-3 py-2 rounded-xl glass-input"
+                    />
+                    <input
+                      type="text"
+                      value={slot.labelHi}
+                      onChange={(e) => updatePhotoSlot(idx, { labelHi: e.target.value })}
+                      placeholder="Hindi label (हिंदी)"
+                      className="px-3 py-2 rounded-xl glass-input"
+                    />
+                  </div>
+                </div>
+              ))}
+
+              {draftPhotoSlots.length === 0 && (
+                <p className="text-center text-slate-400 py-5 border border-dashed border-white/10 rounded-2xl">
+                  No custom photo slots configured. Click <strong>Add Photo Slot</strong> to define labeled upload slots.
                 </p>
               )}
             </div>

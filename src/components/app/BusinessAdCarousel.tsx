@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Heart, MapPin, Phone, MessageCircle, Briefcase, ChevronRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Heart, MapPin, Phone, MessageCircle, Briefcase } from 'lucide-react';
 import type { JobAdRecord } from '@/types/models';
 import { getPositionsSummary } from '@/lib/searchFilterUtils';
 import { isValidImageSrc } from '@/lib/imageUpload';
@@ -65,13 +65,6 @@ export function BusinessAdCarousel({ ads, onApply }: BusinessAdCarouselProps) {
         <h2 className="app-editorial font-bold text-lg sm:text-xl text-[var(--app-heading)]">
           {copy.home.liveAds}
         </h2>
-        <Link
-          to="/jobs"
-          className="inline-flex items-center gap-1 text-xs font-bold text-[#ee6244] hover:underline"
-        >
-          <span>{copy.home.viewAll}</span>
-          <ChevronRight className="w-3.5 h-3.5" />
-        </Link>
       </div>
 
       {/* Mobile clean landscape banner carousel (matches mobile app) */}

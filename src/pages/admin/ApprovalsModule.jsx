@@ -26,6 +26,10 @@ import {
   resolveProviderCategory,
   resolveProviderTown,
 } from '../../components/admin/providerLookup';
+import {
+  getDefaultPhotoSlotsForService,
+  normalizePhotoSlots,
+} from '../../lib/photoSlotsConfig';
 
 const PRESET_REASONS = [
   'Aadhaar photo is blurry — please re-upload clearly.',
@@ -218,18 +222,52 @@ export function ApprovalsModule() {
     galleryPhotos.push({ src: trimmed, label });
   };
   if (selected) {
-    pushGalleryPhoto(
+    const customSlots = normalizePhotoSlots(category?.photoSlots);
+    const resolvedPhotoSlots =
+      customSlots.length > 0 ? customSlots : getDefaultPhotoSlotsForService(category);
+    const getSlotLabel = (idx, fallback) => {
+      const slot = resolvedPhotoSlots[idx];
+      if (!slot) return fallback;
+      const subs = [slot.labelMr, slot.labelHi].filter(Boolean).join(' • ');
+      return { label: slot.labelEn || fallback, subLabel: subs };
+    };
+
+    const pushLabeledPhoto = (src, labelOrObj) => {
+      if (!isWebImageUrl(src)) return;
+      const trimmed = src.trim();
+      if (seenPhotoSrcs.has(trimmed)) return;
+      seenPhotoSrcs.add(trimmed);
+      if (typeof labelOrObj === 'string') {
+        galleryPhotos.push({ src: trimmed, label: labelOrObj, subLabel: '' });
+      } else {
+        galleryPhotos.push({
+          src: trimmed,
+          label: labelOrObj.label,
+          subLabel: labelOrObj.subLabel || '',
+        });
+      }
+    };
+
+    pushLabeledPhoto(
       selected.profilePhotoUrl || selected.profilePhotoPath || selected.photoUrl || '',
       'Profile Photo'
     );
-    pushGalleryPhoto(selected.shopPhotoUrl || selected.shopPhotoPath || '', 'Shop / Work Photo');
+    pushLabeledPhoto(selected.shopPhotoUrl || selected.shopPhotoPath || '', 'Shop / Work Photo');
+    ['carPhotoUrls', 'vehiclePhotoUrls', 'workPhotoUrls'].forEach((arrKey) => {
+      const arr = selected[arrKey];
+      if (Array.isArray(arr)) {
+        arr.forEach((item, idx) => {
+          pushLabeledPhoto(item, getSlotLabel(idx, `Photo ${idx + 1}`));
+        });
+      }
+    });
     fields.forEach((f) => {
       const val = selectedAnswers[f.key];
       const lbl = formatImageLabel(f.labelEn);
-      if (isWebImageUrl(val)) pushGalleryPhoto(val, lbl);
+      if (isWebImageUrl(val)) pushLabeledPhoto(val, lbl);
       else if (Array.isArray(val)) {
         val.forEach((item, idx) => {
-          if (isWebImageUrl(item)) pushGalleryPhoto(item, `${lbl} ${idx + 1}`);
+          if (isWebImageUrl(item)) pushLabeledPhoto(item, getSlotLabel(idx, `${lbl} ${idx + 1}`));
         });
       }
     });
@@ -238,10 +276,10 @@ export function ApprovalsModule() {
       const lbl = formatImageLabel(
         k.replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ').trim()
       );
-      if (isWebImageUrl(val)) pushGalleryPhoto(val, lbl);
+      if (isWebImageUrl(val)) pushLabeledPhoto(val, lbl);
       else if (Array.isArray(val)) {
         val.forEach((item, idx) => {
-          if (isWebImageUrl(item)) pushGalleryPhoto(item, `${lbl} ${idx + 1}`);
+          if (isWebImageUrl(item)) pushLabeledPhoto(item, getSlotLabel(idx, `${lbl} ${idx + 1}`));
         });
       }
     });
@@ -541,9 +579,16 @@ export function ApprovalsModule() {
                     />
                   </div>
                   <div className="px-2.5 py-1.5 bg-white/[0.04] border-t border-white/10 flex items-center justify-between gap-1.5">
-                    <span className="text-[11px] font-semibold text-slate-200 truncate capitalize">
-                      {photo.label}
-                    </span>
+                    <div className="min-w-0">
+                      <span className="block text-[11px] font-semibold text-slate-200 truncate capitalize">
+                        {photo.label}
+                      </span>
+                      {photo.subLabel && (
+                        <span className="block text-[10px] text-slate-400 truncate">
+                          {photo.subLabel}
+                        </span>
+                      )}
+                    </div>
                     <Maximize2 className="w-3 h-3 text-slate-400 shrink-0 group-hover:text-white" />
                   </div>
                 </button>

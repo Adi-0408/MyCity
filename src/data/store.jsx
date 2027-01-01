@@ -16,6 +16,7 @@ import { hasDevanagari, translateToMarathi } from '../lib/translate';
 import { invalidateLiveAdsCache } from './repositories/adsJobsRepo';
 import { isWeddingEventsService } from '../lib/weddingEventsConfig';
 import { INITIAL_DB } from './seedData';
+import { normalizePhotoSlots } from '../lib/photoSlotsConfig';
 
 const ADMIN_EMAIL = 'admin@gmail.com';
 const ADMIN_ACCOUNT = {
@@ -830,6 +831,7 @@ export function StoreProvider({ children }) {
           ),
         ]);
 
+        const cleanedPhotoSlots = normalizePhotoSlots(category.photoSlots);
         const nextCategory = {
           ...category,
           id: catId,
@@ -842,6 +844,8 @@ export function StoreProvider({ children }) {
           billingUnit: catType === 'job_ad' ? 'per_day' : 'per_month',
           requireProfilePhoto: category.requireProfilePhoto ?? catType !== 'job_ad',
           requireVehiclePhoto: category.requireVehiclePhoto ?? catType === 'vehicle_service',
+          photoSlots: cleanedPhotoSlots,
+          maxPhotos: cleanedPhotoSlots.length > 0 ? cleanedPhotoSlots.length : Number(category.maxPhotos || 0),
           keywords:
             Array.isArray(category.keywords) && category.keywords.length > 0
               ? category.keywords.map((k) => String(k).trim().toLowerCase().slice(0, 60)).filter(Boolean).slice(0, 25)

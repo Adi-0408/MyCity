@@ -57,6 +57,7 @@ import { WeddingEventForm } from '@/components/app/WeddingEventForm';
 import { ModalDialog } from '@/components/app/ModalDialog';
 import { getWeddingEventConfig, getRequiredPhotoCount } from '@/lib/weddingEventsConfig';
 import { getTermsText, getTermsTitle } from '@/lib/legalTerms';
+import { getPhotoSlotLabel, normalizePhotoSlots } from '@/lib/photoSlotsConfig';
 
 function getOptionValue(opt: string | CategoryFieldOption): string {
   return typeof opt === 'string' ? opt : opt.en;
@@ -114,6 +115,28 @@ export function RegisterServicePage() {
     () => isCarRentalService(service || serviceId),
     [service, serviceId]
   );
+  const effectiveCarPhotoSlots = useMemo(() => {
+    const custom = normalizePhotoSlots(service?.photoSlots);
+    if (custom.length > 0) {
+      return custom.map((s, idx) => ({
+        key: `car_slot_${idx}`,
+        label: getPhotoSlotLabel(s, lang) || s.labelEn,
+        required: s.required,
+      }));
+    }
+    return CAR_PHOTO_SLOTS.map((s) => ({ ...s, required: true }));
+  }, [service?.photoSlots, lang]);
+  const effectiveTempoPhotoSlots = useMemo(() => {
+    const custom = normalizePhotoSlots(service?.photoSlots);
+    if (custom.length > 0) {
+      return custom.map((s, idx) => ({
+        key: `tempo_slot_${idx}`,
+        label: getPhotoSlotLabel(s, lang) || s.labelEn,
+        required: s.required,
+      }));
+    }
+    return TEMPO_PHOTO_SLOTS.map((s) => ({ ...s, required: true }));
+  }, [service?.photoSlots, lang]);
   const isTempoRental = useMemo(
     () => !isCarRental && isTempoRentalService(service || serviceId),
     [isCarRental, service, serviceId]
@@ -391,9 +414,11 @@ export function RegisterServicePage() {
         setError('Please select whether Outside Maharashtra Travel is available (Yes / No).');
         return false;
       }
-      const missingPhotoIdx = carPhotos.findIndex((p) => !p.trim());
+      const missingPhotoIdx = effectiveCarPhotoSlots.findIndex(
+        (slot, idx) => slot.required && !(carPhotos[idx] || '').trim()
+      );
       if (missingPhotoIdx !== -1) {
-        setError(`Please upload all 4 car photos (${CAR_PHOTO_SLOTS[missingPhotoIdx].label} is missing).`);
+        setError(`Please upload required car photo (${effectiveCarPhotoSlots[missingPhotoIdx].label} is missing).`);
         return false;
       }
       if (!termsAccepted) {
@@ -452,9 +477,11 @@ export function RegisterServicePage() {
         setError('Please select Shop & Commercial Goods Transport availability (Yes / No).');
         return false;
       }
-      const missingTempoIdx = tempoPhotos.findIndex((p) => !p.trim());
+      const missingTempoIdx = effectiveTempoPhotoSlots.findIndex(
+        (slot, idx) => slot.required && !(tempoPhotos[idx] || '').trim()
+      );
       if (missingTempoIdx !== -1) {
-        setError(`Please upload all 4 vehicle photos (${TEMPO_PHOTO_SLOTS[missingTempoIdx].label} is missing).`);
+        setError(`Please upload required vehicle photo (${effectiveTempoPhotoSlots[missingTempoIdx].label} is missing).`);
         return false;
       }
       if (!termsAccepted) {
@@ -1352,11 +1379,12 @@ export function RegisterServicePage() {
                 {L.carPhotos4} <span className="text-[#ee6244]">*</span>
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {CAR_PHOTO_SLOTS.map((slot, idx) => (
+                {effectiveCarPhotoSlots.map((slot, idx) => (
                   <ImageUploadField
                     key={slot.key}
-                    label={slot.label}
-                    value={carPhotos[idx]}
+                    label={`${slot.label}${slot.required ? ' *' : ''}`}
+                    required={slot.required}
+                    value={carPhotos[idx] || ''}
                     onChange={(url) =>
                       setCarPhotos((prev) => {
                         const next = [...prev];
@@ -1533,11 +1561,12 @@ export function RegisterServicePage() {
                 {L.vehiclePhotos4} <span className="text-[#ee6244]">*</span>
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {TEMPO_PHOTO_SLOTS.map((slot, idx) => (
+                {effectiveTempoPhotoSlots.map((slot, idx) => (
                   <ImageUploadField
                     key={slot.key}
-                    label={slot.label}
-                    value={tempoPhotos[idx]}
+                    label={`${slot.label}${slot.required ? ' *' : ''}`}
+                    required={slot.required}
+                    value={tempoPhotos[idx] || ''}
                     onChange={(url) =>
                       setTempoPhotos((prev) => {
                         const next = [...prev];
