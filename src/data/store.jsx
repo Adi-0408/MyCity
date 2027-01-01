@@ -82,7 +82,11 @@ const byAscNum = (field, fallbackField = null) => (a, b) =>
 
 const SORT_COMPARATORS = {
   locations: byAscNum('order'),
-  categories: byAscNum('order'),
+  categories: (a, b) => {
+    const diff = (a.order ?? a.sortOrder ?? 999) - (b.order ?? b.sortOrder ?? 999);
+    if (diff !== 0) return diff;
+    return String(a.nameEn || '').localeCompare(String(b.nameEn || ''));
+  },
   categoryFields: byAscNum('order'),
   providers: byDescIso('createdAt'),
   jobAds: byDescIso('createdAt'),
@@ -905,6 +909,13 @@ export function StoreProvider({ children }) {
         const nextFieldIds = new Set(cleanedFields.map((f) => f.id));
         const obsoleteFields = prevFields.filter((f) => f.categoryId === catId && !nextFieldIds.has(f.id));
         const bucket = getServiceSectionBucket(nextCategory);
+        const defaultOrder =
+          typeof nextCategory.order === 'number'
+            ? nextCategory.order
+            : prevCat?.order ??
+              prevCategories.filter((c) => c && c.id !== 'home' && c.id !== 'wedding' && getServiceSectionBucket(c) === bucket).length + 1;
+        nextCategory.order = defaultOrder;
+        nextCategory.sortOrder = typeof nextCategory.sortOrder === 'number' ? nextCategory.sortOrder : defaultOrder;
         const otherBucket = bucket === 'wedding' ? 'home' : 'wedding';
         const prevBucket = prevCat ? getServiceSectionBucket(prevCat) : null;
         const parentMeta = SERVICE_SECTION_DOC[bucket];
@@ -943,6 +954,31 @@ export function StoreProvider({ children }) {
           { type: 'set', ref: getServiceItemRef(target, categoryId), data: { status }, options: { merge: true } },
         ]);
         clearServicesCache();
+      }),
+    [runDbWrite]
+  );
+
+  const reorderCategories = useCallback(
+    (sectionBucket, orderedIds) =>
+      runDbWrite(async () => {
+        const bucket = sectionBucket === 'wedding' ? 'wedding' : 'home';
+        const ids = Array.isArray(orderedIds) ? orderedIds.filter(Boolean) : [];
+        if (ids.length === 0) return { count: 0 };
+        const now = new Date().toISOString();
+        const ops = ids.map((id, idx) => ({
+          type: 'set',
+          ref: doc(firestore, SERVICES_COLLECTION, bucket, 'items', id),
+          data: {
+            order: idx + 1,
+            sortOrder: idx + 1,
+            section: bucket,
+            updatedAt: now,
+          },
+          options: { merge: true },
+        }));
+        await commitInBatches(ops);
+        clearServicesCache();
+        return { count: ids.length };
       }),
     [runDbWrite]
   );
@@ -1642,6 +1678,7 @@ export function StoreProvider({ children }) {
         logAadhaarView,
         saveCategory,
         toggleCategoryStatus,
+        reorderCategories,
         deleteCategory,
         migrateServicesToHierarchy,
         saveSubscriptionPlan,

@@ -45,9 +45,22 @@ Query active locations (`where('active', '==', true)`), sort by `order` ascendin
 - `showInJobsPicker === true`: show in the Jobs district picker (`Sangli`, `Karad`, `Satara`, `Pune`).
 - Use `districtId`, `level` (`'district' | 'taluka' | 'village'`), and `parentId` to build cascading address pickers.
 
-### C. Categories & Dynamic Forms (`categories` + `categoryFields`)
-1. Subscribe to `query(collection(db, 'categories'), where('status', '==', 'published'))` and sort client-side by `order` ascending.
-2. When a user taps a category (`catId`):
+### C. Categories & Dynamic Forms (`services` / `categories` + `categoryFields`)
+1. Read `services/home/items` and `services/wedding/items` (with fallback to flat `services` or `categories` where `status` is `'published'`, `'active'`, or `'live'` and `isActive != false`).
+2. When the Admin Panel saves a new card arrangement via **Arrange → Save Order**, it writes **both** `order` and `sortOrder` (`1, 2, 3... N`) to each document in a single batch.
+3. Sort client-side (no composite Firestore index needed):
+   ```dart
+   int orderOf(Map<String, dynamic> d) =>
+       ((d['order'] ?? d['sortOrder'] ?? 999) as num).toInt();
+
+   items.sort((a, b) {
+     final diff = orderOf(a).compareTo(orderOf(b));
+     if (diff != 0) return diff;
+     return (a['nameEn'] ?? '').toString().compareTo((b['nameEn'] ?? '').toString());
+   });
+   ```
+   Use `.snapshots()` on `services/home/items` and `services/wedding/items` (or refresh on pull-to-refresh / app resume) so order changes appear immediately in the mobile app.
+4. When a user taps a category (`catId`):
    - **If `type === 'job_ad'`**: open the Jobs & Vacancies feed (`jobAds`).
    - **If `type === 'service_profile'` or `'vehicle_service'`**:
      - Directory view: show live providers matching `categoryId` (and optional `townId` / `districtId`), using `categoryFields` where `showOnCard === true` to render dynamic specs from `provider.answers[field.key]`.

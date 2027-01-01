@@ -6,6 +6,7 @@ import { DashboardModule } from './DashboardModule';
 import { ApprovalsModule } from './ApprovalsModule';
 import { ProvidersModule } from './ProvidersModule';
 import { CategoriesModule } from './CategoriesModule';
+import { CardOrderModule } from './CardOrderModule';
 import { LocationsModule } from './LocationsModule';
 import { JobAdsModule } from './JobAdsModule';
 import { CustomersModule } from './CustomersModule';
@@ -22,6 +23,7 @@ export default function AdminRoutes() {
           <Route path="approvals" element={<ApprovalsModule />} />
           <Route path="providers" element={<ProvidersModule />} />
           <Route path="categories" element={<CategoriesModule />} />
+          <Route path="card-order" element={<CardOrderModule />} />
           <Route path="locations" element={<LocationsModule />} />
           <Route path="ads" element={<JobAdsModule />} />
           <Route path="customers" element={<CustomersModule />} />

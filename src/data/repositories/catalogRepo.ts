@@ -61,7 +61,11 @@ export async function fetchServices(forceRefresh = false): Promise<ServiceCatego
           }
           return true;
         })
-        .sort((a, b) => (a.order ?? a.sortOrder ?? 999) - (b.order ?? b.sortOrder ?? 999));
+        .sort((a, b) => {
+          const diff = (a.order ?? a.sortOrder ?? 999) - (b.order ?? b.sortOrder ?? 999);
+          if (diff !== 0) return diff;
+          return String(a.nameEn || '').localeCompare(String(b.nameEn || ''));
+        });
     },
     { forceRefresh }
   );

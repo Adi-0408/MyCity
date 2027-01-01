@@ -12,6 +12,8 @@ import {
   Search,
   ArrowUp,
   ArrowDown,
+  ArrowUpDown,
+  GripVertical,
   Wrench,
   Car,
   GraduationCap,
@@ -328,7 +330,7 @@ function statusLabel(status) {
 }
 
 export function CategoriesModule() {
-  const { db, saveCategory, toggleCategoryStatus, deleteCategory } = useMyCityStore();
+  const { db, saveCategory, toggleCategoryStatus, reorderCategories, deleteCategory } = useMyCityStore();
   const realCategories = useMemo(
     () => db.categories.filter((c) => c && c.id !== 'home' && c.id !== 'wedding'),
     [db.categories]
@@ -347,6 +349,11 @@ export function CategoriesModule() {
     () => realCategories[0]?.id || null
   );
   const [searchQuery, setSearchQuery] = useState('');
+  const [reorderMode, setReorderMode] = useState(false);
+  const [draftOrderIds, setDraftOrderIds] = useState([]);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [draggedId, setDraggedId] = useState(null);
+  const [dragOverId, setDragOverId] = useState(null);
   const [previewTab, setPreviewTab] = useState('form');
   const [showPreviewMobile, setShowPreviewMobile] = useState(false);
   const [savedToast, setSavedToast] = useState('');
@@ -385,14 +392,97 @@ export function CategoriesModule() {
   const isNew = selectedId === '__new__' || !draftCat.id;
   const isDirty = useMemo(() => snapshot(draftCat, draftFields) !== baselineSnap, [draftCat, draftFields, baselineSnap]);
 
-  const filteredCategories = (sectionTab === 'wedding' ? weddingCategories : homeCategories).filter((cat) => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      (cat.nameEn || '').toLowerCase().includes(q) ||
-      (cat.nameMr || '').toLowerCase().includes(q)
-    );
-  });
+  const sectionCategories = sectionTab === 'wedding' ? weddingCategories : homeCategories;
+
+  const isOrderDirty = useMemo(() => {
+    if (!reorderMode) return false;
+    const baseline = sectionCategories.map((c) => c.id);
+    if (draftOrderIds.length !== baseline.length) return false;
+    return draftOrderIds.some((id, idx) => id !== baseline[idx]);
+  }, [reorderMode, draftOrderIds, sectionCategories]);
+
+  const orderedSectionCategories = useMemo(() => {
+    if (!reorderMode || draftOrderIds.length === 0) return sectionCategories;
+    const byId = new Map(sectionCategories.map((c) => [c.id, c]));
+    const ordered = draftOrderIds.map((id) => byId.get(id)).filter(Boolean);
+    const seen = new Set(ordered.map((c) => c.id));
+    sectionCategories.forEach((c) => {
+      if (!seen.has(c.id)) ordered.push(c);
+    });
+    return ordered;
+  }, [reorderMode, draftOrderIds, sectionCategories]);
+
+  const filteredCategories = reorderMode
+    ? orderedSectionCategories
+    : sectionCategories.filter((cat) => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return true;
+        return (
+          (cat.nameEn || '').toLowerCase().includes(q) ||
+          (cat.nameMr || '').toLowerCase().includes(q)
+        );
+      });
+
+  const enterReorderMode = () => {
+    setSearchQuery('');
+    setDraftOrderIds(sectionCategories.map((c) => c.id));
+    setReorderMode(true);
+    setDraggedId(null);
+    setDragOverId(null);
+  };
+
+  const exitReorderMode = () => {
+    setReorderMode(false);
+    setDraftOrderIds([]);
+    setDraggedId(null);
+    setDragOverId(null);
+  };
+
+  const moveOrderItem = (fromIdx, toIdx) => {
+    setDraftOrderIds((prev) => {
+      if (toIdx < 0 || toIdx >= prev.length || fromIdx === toIdx) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  };
+
+  const handleOrderDrop = (targetId) => {
+    if (!draggedId || draggedId === targetId) {
+      setDraggedId(null);
+      setDragOverId(null);
+      return;
+    }
+    setDraftOrderIds((prev) => {
+      const fromIdx = prev.indexOf(draggedId);
+      const toIdx = prev.indexOf(targetId);
+      if (fromIdx === -1 || toIdx === -1) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+    setDraggedId(null);
+    setDragOverId(null);
+  };
+
+  const handleSaveOrder = async () => {
+    if (!isOrderDirty || savingOrder) return;
+    setSavingOrder(true);
+    const label = sectionTab === 'wedding' ? 'Wedding & Events' : 'Home Services';
+    const res = await reorderCategories(sectionTab, draftOrderIds);
+    setSavingOrder(false);
+    if (res?.ok) {
+      setReorderMode(false);
+      setDraftOrderIds([]);
+      setSavedToast(`Saved ${label} order (${draftOrderIds.length} cards) — live in app!`);
+      setTimeout(() => setSavedToast(''), 4000);
+    } else {
+      setSavedToast(`Error saving order: ${res?.error || 'Please try again.'}`);
+      setTimeout(() => setSavedToast(''), 4500);
+    }
+  };
 
   const guardUnsaved = (action) => {
     if (isDirty) {
@@ -953,11 +1043,51 @@ export function CategoriesModule() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Categories List */}
         <div className="lg:col-span-3 min-w-0 glass-card rounded-[22px] p-3.5 space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="font-heading font-bold text-sm text-white">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h2 className="font-heading font-bold text-sm text-white truncate">
               {sectionTab === 'wedding' ? 'Wedding & Events' : 'Home Services'} ({filteredCategories.length})
             </h2>
+            {sectionCategories.length > 1 && (
+              <button
+                type="button"
+                onClick={() => (reorderMode ? exitReorderMode() : enterReorderMode())}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition-colors shrink-0 ${
+                  reorderMode
+                    ? 'bg-amber-500/20 border-amber-400/40 text-amber-200 hover:bg-amber-500/30'
+                    : 'bg-white/[0.06] border-white/15 text-slate-200 hover:bg-white/10'
+                }`}
+              >
+                <ArrowUpDown className="w-3 h-3 shrink-0" />
+                <span>{reorderMode ? 'Done' : 'Arrange'}</span>
+              </button>
+            )}
           </div>
+
+          {reorderMode && (
+            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 space-y-2">
+              <p className="text-[11px] text-amber-100 leading-snug">
+                Drag cards or use arrows to arrange how they appear in the app.
+              </p>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={!isOrderDirty || savingOrder}
+                  onClick={handleSaveOrder}
+                  className="flex-1 px-3 py-1.5 rounded-full coral-pill-glow text-white text-[11px] font-bold disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  {savingOrder ? 'Saving...' : 'Save Order'}
+                </button>
+                <button
+                  type="button"
+                  disabled={savingOrder}
+                  onClick={exitReorderMode}
+                  className="px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 border border-white/15 text-slate-200 text-[11px] font-semibold disabled:opacity-45"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* 2 Side-by-Side Section Tabs matching Home Page */}
           <div role="tablist" aria-label="Service sections" className="grid grid-cols-2 gap-1.5">
@@ -974,9 +1104,17 @@ export function CategoriesModule() {
                   aria-selected={isAct}
                   onClick={() => {
                     if (sectionTab === tab.id) return;
-                    setSectionTab(tab.id);
-                    const list = tab.id === 'wedding' ? weddingCategories : homeCategories;
-                    if (list[0]) guardUnsaved(() => loadCategory(list[0]));
+                    const switchTab = () => {
+                      exitReorderMode();
+                      setSectionTab(tab.id);
+                      const list = tab.id === 'wedding' ? weddingCategories : homeCategories;
+                      if (list[0]) guardUnsaved(() => loadCategory(list[0]));
+                    };
+                    if (isOrderDirty) {
+                      setPendingAction(() => switchTab);
+                    } else {
+                      switchTab();
+                    }
                   }}
                   className={`px-2.5 py-2 rounded-xl border text-xs font-bold flex items-center justify-between gap-1.5 transition-colors ${
                     isAct
@@ -997,21 +1135,101 @@ export function CategoriesModule() {
             })}
           </div>
 
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl glass-input text-xs"
-            />
-          </div>
+          {!reorderMode && (
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search..."
+                className="w-full pl-8 pr-3 py-2 rounded-xl glass-input text-xs"
+              />
+            </div>
+          )}
 
-          <div className="space-y-1.5 max-h-[240px] lg:max-h-[68vh] overflow-y-auto thin-scroll pr-1">
-            {filteredCategories.map((cat) => {
-              const active = selectedId === cat.id;
+          <div className="space-y-1.5 max-h-[320px] lg:max-h-[68vh] overflow-y-auto thin-scroll pr-1">
+            {filteredCategories.map((cat, idx) => {
+              const active = !reorderMode && selectedId === cat.id;
               const fieldCount = db.categoryFields.filter((f) => f.categoryId === cat.id).length;
+              const isDragging = draggedId === cat.id;
+              const isDragOver = dragOverId === cat.id && draggedId !== cat.id;
+
+              if (reorderMode) {
+                return (
+                  <div
+                    key={cat.id}
+                    draggable
+                    onDragStart={(e) => {
+                      setDraggedId(cat.id);
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', cat.id);
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (dragOverId !== cat.id) setDragOverId(cat.id);
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverId === cat.id) setDragOverId(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      handleOrderDrop(cat.id);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedId(null);
+                      setDragOverId(null);
+                    }}
+                    className={`w-full p-2 rounded-2xl border transition-all flex items-center gap-2 cursor-grab active:cursor-grabbing select-none ${
+                      isDragging
+                        ? 'opacity-45 bg-white/[0.08] border-amber-400/50'
+                        : isDragOver
+                        ? 'bg-amber-500/15 border-amber-400 ring-1 ring-amber-400/50'
+                        : 'bg-white/[0.05] border-white/10 text-slate-200 hover:bg-white/[0.09]'
+                    }`}
+                  >
+                    <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span className="w-6 text-center text-[10px] font-extrabold text-amber-300 shrink-0">
+                      #{idx + 1}
+                    </span>
+                    <div
+                      className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0 border border-white/15 overflow-hidden"
+                      style={{ backgroundColor: cat.iconUrl ? 'transparent' : cat.color || '#1B0642' }}
+                    >
+                      <CategoryIcon
+                        name={cat.icon}
+                        iconUrl={cat.iconUrl}
+                        className={cat.iconUrl ? 'w-full h-full object-cover' : 'w-3.5 h-3.5'}
+                      />
+                    </div>
+                    <p className="font-semibold text-xs truncate flex-1 min-w-0">{cat.nameEn}</p>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveOrderItem(idx, idx - 1)}
+                        className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/15 text-slate-200 disabled:opacity-25 disabled:pointer-events-none"
+                        aria-label={`Move ${cat.nameEn} up`}
+                        title="Move up"
+                      >
+                        <ArrowUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === filteredCategories.length - 1}
+                        onClick={() => moveOrderItem(idx, idx + 1)}
+                        className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/15 text-slate-200 disabled:opacity-25 disabled:pointer-events-none"
+                        aria-label={`Move ${cat.nameEn} down`}
+                        title="Move down"
+                      >
+                        <ArrowDown className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              }
+
               return (
                 <button
                   key={cat.id}
@@ -1026,6 +1244,13 @@ export function CategoriesModule() {
                       : 'bg-white/[0.04] border-white/10 text-slate-200 hover:bg-white/[0.08]'
                   }`}
                 >
+                  <span
+                    className={`text-[10px] font-bold w-5 text-center shrink-0 ${
+                      active ? 'text-white/85' : 'text-slate-400'
+                    }`}
+                  >
+                    #{idx + 1}
+                  </span>
                   <div
                     className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 border border-white/15 overflow-hidden"
                     style={{ backgroundColor: cat.iconUrl ? 'transparent' : cat.color || '#1B0642' }}
